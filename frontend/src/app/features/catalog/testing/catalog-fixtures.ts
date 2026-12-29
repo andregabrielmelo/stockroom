@@ -5,10 +5,10 @@ export function aCategory(id: number, name: string, overrides: Partial<Category>
   return {
     id,
     name,
-    archived: false,
     version: 0,
     created_at: '2026-12-29T10:00:00+00:00',
     updated_at: '2026-12-29T10:00:00+00:00',
+    deleted_at: null,
     ...overrides,
   };
 }
@@ -26,10 +26,10 @@ export function aProduct(id: number, sku: string, overrides: Partial<Product> = 
     reserved: 0,
     available: 0,
     low_stock: false,
-    archived: false,
     version: 0,
     created_at: '2026-12-29T10:00:00+00:00',
     updated_at: '2026-12-29T10:00:00+00:00',
+    deleted_at: null,
     category: aCategory(1, 'Peripherals'),
     ...overrides,
   };

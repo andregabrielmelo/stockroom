@@ -14,13 +14,18 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/products?page=1&limit=10&expand=category&archived=false';
-const CATEGORIES_URL = 'api/categories?archived=false&sort=name&limit=100';
+const LIST_URL = 'api/products?page=1&limit=10&expand=category';
+const DELETED_URL = `${LIST_URL}&deleted=true`;
+const CATEGORIES_URL = 'api/categories?sort=name&limit=100';
 
 describe('ProductListPage', () => {
   afterEach(() => clearToasts());
 
-  async function setup(permissions: string[], items: Product[] = [aProduct(7, 'KB-1')]) {
+  async function setup(
+    permissions: string[],
+    items: Product[] = [aProduct(7, 'KB-1')],
+    deleted = false,
+  ) {
     TestBed.configureTestingModule({
       imports: [ProductListPage],
       providers: [
@@ -39,8 +44,11 @@ describe('ProductListPage', () => {
     const fixture = TestBed.createComponent(ProductListPage);
     const httpMock = TestBed.inject(HttpTestingController);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    if (deleted) {
+      fixture.componentRef.setInput('deleted', true);
+    }
     TestBed.tick();
-    httpMock.expectOne(LIST_URL).flush(aPage(items));
+    httpMock.expectOne(deleted ? DELETED_URL : LIST_URL).flush(aPage(items));
     // The page's category filter and the dialog's choices.
     for (const request of httpMock.match(CATEGORIES_URL)) {
       request.flush(aPage([aCategory(1, 'Peripherals'), aCategory(2, 'Cables')]));
@@ -87,6 +95,82 @@ describe('ProductListPage', () => {
     );
   });
 
+  it('puts the deleted filter in the URL', async () => {
+    const { element, navigate } = await setup([Permission.ProductsRead]);
+
+    element.querySelector<HTMLButtonElement>('#products-deleted')!.click();
+
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { deleted: 'true', page: null } }),
+    );
+  });
+
+  it('deletes a product once confirmed, then reloads the list', async () => {
+    const { fixture, httpMock, element } = await setup([
+      Permission.ProductsRead,
+      Permission.ProductsWrite,
+    ]);
+
+    button(element, 'Delete Product KB-1')!.click();
+    await fixture.whenStable();
+    httpMock.expectNone('api/products/7');
+    button(dialog('Delete Product KB-1?')!, 'Delete')!.click();
+    const remove = httpMock.expectOne('api/products/7');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    httpMock.expectOne(LIST_URL).flush(aPage([]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('No products yet.');
+    expect(toastTitles()).toEqual(['Deleted Product KB-1']);
+  });
+
+  it('lists the deleted products with Restore instead of Edit and Delete', async () => {
+    const { fixture, httpMock, element } = await setup(
+      [Permission.ProductsRead, Permission.ProductsWrite],
+      [aProduct(7, 'KB-1', { deleted_at: '2026-12-29T11:00:00+00:00' })],
+      true,
+    );
+
+    expect(button(element, 'Edit Product KB-1')).toBeUndefined();
+    expect(button(element, 'Delete Product KB-1')).toBeUndefined();
+    button(element, 'Restore Product KB-1')!.click();
+    const restore = httpMock.expectOne('api/products/7/restore');
+    expect(restore.request.method).toBe('POST');
+    restore.flush(aProduct(7, 'KB-1', { version: 2 }));
+    await settle();
+    httpMock.expectOne(DELETED_URL).flush(aPage([]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('No deleted products.');
+    expect(toastTitles()).toEqual(['Restored Product KB-1']);
+  });
+
+  it('explains a failed delete above the list', async () => {
+    const { fixture, httpMock, element } = await setup([
+      Permission.ProductsRead,
+      Permission.ProductsWrite,
+    ]);
+
+    button(element, 'Delete Product KB-1')!.click();
+    await fixture.whenStable();
+    button(dialog('Delete Product KB-1?')!, 'Delete')!.click();
+    httpMock
+      .expectOne('api/products/7')
+      .flush({ message: "This item doesn't exist." }, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      "This item doesn't exist.",
+    );
+    expect(toastTitles()).toEqual([]);
+  });
+
   it('creates a product in the first category, then reloads the list', async () => {
     const { fixture, httpMock, element } = await setup([
       Permission.ProductsRead,
@@ -106,7 +190,6 @@ describe('ProductListPage', () => {
       category_id: 1,
       unit_price: '19.9',
       min_stock: 0,
-      archived: false,
     });
     create.flush(aProduct(9, 'CB-2', { name: 'USB-C cable' }));
     await settle();

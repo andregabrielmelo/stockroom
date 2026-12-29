@@ -9,11 +9,12 @@ export interface Customer {
   email: string | null;
   /** A tax or company number. */
   document: string | null;
-  archived: boolean;
   /** Send it back on update to catch conflicting changes (409). */
   version: number;
   created_at: string;
   updated_at: string;
+  /** When it was deleted (DELETE), or null; POST .../restore brings them back. */
+  deleted_at: string | null;
 }
 
 export type CustomerPage = Page<Customer>;
@@ -23,7 +24,6 @@ export interface CustomerRequest {
   name: string;
   email: string | null;
   document: string | null;
-  archived?: boolean;
   version?: number;
 }
 

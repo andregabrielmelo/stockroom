@@ -18,7 +18,7 @@ export class ProductsService {
       params: {
         ...toQueryParams(query),
         expand: 'category',
-        archived: String(filters.archived ?? false),
+        ...(filters.deleted === true ? { deleted: 'true' } : {}),
         ...(filters.categoryId === undefined ? {} : { category_id: filters.categoryId }),
         ...(filters.lowStock === true ? { low_stock: 'true' } : {}),
       },
@@ -32,5 +32,14 @@ export class ProductsService {
   /** Send the version the change was based on: a product changed since is a 409. */
   update(id: number, request: Partial<ProductRequest>): Observable<Product> {
     return this.http.patch<Product>(`${BASE}/${id}`, request);
+  }
+
+  /** Soft-deletes it: it takes no new stock or orders, but its movements and orders keep it. */
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/${id}`);
+  }
+
+  restore(id: number): Observable<Product> {
+    return this.http.post<Product>(`${BASE}/${id}/restore`, null);
   }
 }

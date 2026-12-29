@@ -15,14 +15,12 @@ describe('ProductsService', () => {
     };
   }
 
-  it('asks for active products with their category by default', () => {
+  it("asks for the products that aren't deleted, with their category, by default", () => {
     const { service, httpMock } = setup();
 
     service.list({ page: 1, perPage: 10 }).subscribe();
 
-    httpMock
-      .expectOne('api/products?page=1&limit=10&expand=category&archived=false')
-      .flush(aPage([]));
+    httpMock.expectOne('api/products?page=1&limit=10&expand=category').flush(aPage([]));
     httpMock.verify();
   });
 
@@ -32,15 +30,26 @@ describe('ProductsService', () => {
     service
       .list(
         { page: 2, perPage: 20, sort: '-unit_price', q: 'cable' },
-        { categoryId: 3, lowStock: true, archived: true },
+        { categoryId: 3, lowStock: true, deleted: true },
       )
       .subscribe();
 
     httpMock
       .expectOne(
-        'api/products?page=2&limit=20&sort=-unit_price&q=cable&expand=category&archived=true&category_id=3&low_stock=true',
+        'api/products?page=2&limit=20&sort=-unit_price&q=cable&expand=category&deleted=true&category_id=3&low_stock=true',
       )
       .flush(aPage([]));
+    httpMock.verify();
+  });
+
+  it('soft-deletes and restores', () => {
+    const { service, httpMock } = setup();
+
+    service.delete(7).subscribe();
+    expect(httpMock.expectOne('api/products/7').request.method).toBe('DELETE');
+    service.restore(7).subscribe();
+    const restore = httpMock.expectOne('api/products/7/restore');
+    expect(restore.request.method).toBe('POST');
     httpMock.verify();
   });
 

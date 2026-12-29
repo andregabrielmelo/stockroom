@@ -43,13 +43,6 @@
         <app-field-errors [field]="form.document" for="customer-document" />
       </hlm-field>
 
-      @if (editing() !== null) {
-        <hlm-field orientation="horizontal">
-          <hlm-checkbox inputId="customer-archived" [formField]="form.archived" />
-          <label hlmFieldLabel for="customer-archived">Archived (hidden from new orders)</label>
-        </hlm-field>
-      }
-
       <hlm-dialog-footer>
         <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
         <button hlmBtn type="submit" [disabled]="form().submitting()">

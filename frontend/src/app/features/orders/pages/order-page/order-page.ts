@@ -126,7 +126,7 @@ export class OrderPage {
 
   private readonly customerOptions = rxResource({ stream: () => this.customersService.active() });
   private readonly productOptions = rxResource({ stream: () => this.ordersService.products() });
-  /** The active customers, and the order's own if it was archived since. */
+  /** The customers that aren't deleted, and the order's own if it was deleted since. */
   protected readonly customers = computed<Customer[]>(() => {
     const active = this.customerOptions.hasValue() ? this.customerOptions.value().items : [];
     const own = this.order()?.customer;
@@ -134,7 +134,7 @@ export class OrderPage {
       ? active
       : [...active, own];
   });
-  /** The active products, and the order's own that were archived since. */
+  /** The products that aren't deleted, and the order's own that were deleted since. */
   protected readonly products = computed<OrderProduct[]>(() => {
     const active = this.productOptions.hasValue() ? this.productOptions.value().items : [];
     const own = (this.order()?.lines ?? []).flatMap((line) =>

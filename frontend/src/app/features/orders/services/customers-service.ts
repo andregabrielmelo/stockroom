@@ -12,18 +12,16 @@ const BASE = `${API_BASE}/customers`;
 export class CustomersService {
   private readonly http = inject(HttpClient);
 
-  /** One page: the archived customers when `archived`, the active ones otherwise. */
-  list(query: TableQuery, archived = false): Observable<CustomerPage> {
+  /** One page: the deleted customers when `deleted`, the others otherwise. */
+  list(query: TableQuery, deleted = false): Observable<CustomerPage> {
     return this.http.get<CustomerPage>(BASE, {
-      params: { ...toQueryParams(query), archived: String(archived) },
+      params: { ...toQueryParams(query), ...(deleted ? { deleted: 'true' } : {}) },
     });
   }
 
-  /** The active customers by name, to choose from (the first 100). */
+  /** The customers that aren't deleted, by name, to choose from (the first 100). */
   active(): Observable<CustomerPage> {
-    return this.http.get<CustomerPage>(BASE, {
-      params: { archived: 'false', sort: 'name', limit: 100 },
-    });
+    return this.http.get<CustomerPage>(BASE, { params: { sort: 'name', limit: 100 } });
   }
 
   create(request: CustomerRequest): Observable<Customer> {
@@ -33,5 +31,14 @@ export class CustomersService {
   /** Send the version the change was based on: a customer changed since is a 409. */
   update(id: number, request: Partial<CustomerRequest>): Observable<Customer> {
     return this.http.patch<Customer>(`${BASE}/${id}`, request);
+  }
+
+  /** Soft-deletes them: no new order can be theirs, but their orders keep them. */
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/${id}`);
+  }
+
+  restore(id: number): Observable<Customer> {
+    return this.http.post<Customer>(`${BASE}/${id}/restore`, null);
   }
 }

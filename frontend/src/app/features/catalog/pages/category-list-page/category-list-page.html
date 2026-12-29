@@ -12,10 +12,14 @@
     }
   </header>
 
+  @if (actionError(); as message) {
+    <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+  }
+
   <app-data-table
     label="Categories"
     filterPlaceholder="Search categories…"
-    [emptyMessage]="archived() ? 'No archived categories.' : 'No categories yet.'"
+    [emptyMessage]="deleted() ? 'No deleted categories.' : 'No categories yet.'"
     noResultsMessage="No categories match your search."
     paginated
     [table]="table"
@@ -24,11 +28,11 @@
   >
     <hlm-field dataTableToolbar orientation="horizontal" class="w-auto">
       <hlm-checkbox
-        inputId="categories-archived"
-        [checked]="archived()"
-        (checkedChange)="showArchived($event)"
+        inputId="categories-deleted"
+        [checked]="deleted()"
+        (checkedChange)="showDeleted($event)"
       />
-      <label hlmFieldLabel for="categories-archived">Archived only</label>
+      <label hlmFieldLabel for="categories-deleted">Deleted only</label>
     </hlm-field>
   </app-data-table>
 </div>
@@ -41,19 +45,61 @@
 
 <ng-template #actionsCell let-context>
   <div class="flex items-center justify-end gap-2">
-    @if (context.row.original.archived) {
-      <span hlmBadge variant="secondary">Archived</span>
+    @if (context.row.original.deleted_at === null) {
+      <button
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        type="button"
+        [attr.aria-label]="'Edit ' + context.row.original.name"
+        (click)="edit(context.row.original)"
+      >
+        <ng-icon name="lucidePencil" aria-hidden="true" />
+        Edit
+      </button>
+      <button
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        type="button"
+        [attr.aria-label]="'Delete ' + context.row.original.name"
+        (click)="confirmDelete(context.row.original)"
+      >
+        <ng-icon name="lucideTrash2" aria-hidden="true" />
+        Delete
+      </button>
+    } @else {
+      <button
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        type="button"
+        [attr.aria-label]="'Restore ' + context.row.original.name"
+        (click)="restore(context.row.original)"
+      >
+        <ng-icon name="lucideRotateCcw" aria-hidden="true" />
+        Restore
+      </button>
     }
-    <button
-      hlmBtn
-      variant="ghost"
-      size="sm"
-      type="button"
-      [attr.aria-label]="'Edit ' + context.row.original.name"
-      (click)="edit(context.row.original)"
-    >
-      <ng-icon name="lucidePencil" aria-hidden="true" />
-      Edit
-    </button>
   </div>
 </ng-template>
+
+<hlm-alert-dialog #deleteDialog="hlmAlertDialog">
+  <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+    <hlm-alert-dialog-header>
+      @if (deleting(); as category) {
+        <h2 hlmAlertDialogTitle>Delete {{ category.name }}?</h2>
+      }
+      <p hlmAlertDialogDescription>
+        Its products keep it, but no product can be added to it. You can restore it from the deleted
+        categories.
+      </p>
+    </hlm-alert-dialog-header>
+    <hlm-alert-dialog-footer>
+      <button hlmAlertDialogCancel variant="outline">Cancel</button>
+      <button hlmAlertDialogAction variant="destructive" (click)="deleteCategory(ctx.close)">
+        Delete
+      </button>
+    </hlm-alert-dialog-footer>
+  </hlm-alert-dialog-content>
+</hlm-alert-dialog>

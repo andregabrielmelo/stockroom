@@ -12,12 +12,13 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/customers?page=1&limit=10&archived=false';
+const LIST_URL = 'api/customers?page=1&limit=10';
+const DELETED_URL = `${LIST_URL}&deleted=true`;
 
 describe('CustomerListPage', () => {
   afterEach(() => clearToasts());
 
-  async function setup(permissions: string[]) {
+  async function setup(permissions: string[], deleted = false) {
     TestBed.configureTestingModule({
       imports: [CustomerListPage],
       providers: [
@@ -35,10 +36,19 @@ describe('CustomerListPage', () => {
     });
     const fixture = TestBed.createComponent(CustomerListPage);
     const httpMock = TestBed.inject(HttpTestingController);
+    if (deleted) {
+      fixture.componentRef.setInput('deleted', true);
+    }
     TestBed.tick();
-    httpMock
-      .expectOne(LIST_URL)
-      .flush(aPage([aCustomer(1, 'Acme Ltd.', { email: 'buyer@acme.test', document: '12.345' })]));
+    httpMock.expectOne(deleted ? DELETED_URL : LIST_URL).flush(
+      aPage([
+        aCustomer(1, 'Acme Ltd.', {
+          email: 'buyer@acme.test',
+          document: '12.345',
+          deleted_at: deleted ? '2026-12-29T11:00:00+00:00' : null,
+        }),
+      ]),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, httpMock, element: fixture.nativeElement as HTMLElement };
@@ -59,6 +69,45 @@ describe('CustomerListPage', () => {
     expect(button(element, 'New customer')).toBeUndefined();
   });
 
+  it('deletes a customer once confirmed, then reloads the list', async () => {
+    const { fixture, httpMock, element } = await setup([
+      Permission.CustomersRead,
+      Permission.CustomersWrite,
+    ]);
+
+    button(element, 'Delete Acme Ltd.')!.click();
+    await fixture.whenStable();
+    button(dialog('Delete Acme Ltd.?')!, 'Delete')!.click();
+    const remove = httpMock.expectOne('api/customers/1');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    httpMock.expectOne(LIST_URL).flush(aPage([]));
+
+    expect(toastTitles()).toEqual(['Deleted Acme Ltd.']);
+  });
+
+  it('restores a deleted customer from the deleted ones', async () => {
+    const { fixture, httpMock, element } = await setup(
+      [Permission.CustomersRead, Permission.CustomersWrite],
+      true,
+    );
+
+    expect(element.querySelector<HTMLInputElement>('#customers-deleted')).not.toBeNull();
+    expect(button(element, 'Edit Acme Ltd.')).toBeUndefined();
+    button(element, 'Restore Acme Ltd.')!.click();
+    const restore = httpMock.expectOne('api/customers/1/restore');
+    expect(restore.request.method).toBe('POST');
+    restore.flush(aCustomer(1, 'Acme Ltd.', { version: 2 }));
+    await settle();
+    httpMock.expectOne(DELETED_URL).flush(aPage([]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('No deleted customers.');
+    expect(toastTitles()).toEqual(['Restored Acme Ltd.']);
+  });
+
   it('creates a customer, leaving out what was left empty', async () => {
     const { fixture, httpMock, element } = await setup([
       Permission.CustomersRead,
@@ -74,7 +123,6 @@ describe('CustomerListPage', () => {
       name: 'Globex',
       email: null,
       document: null,
-      archived: false,
     });
     create.flush(aCustomer(2, 'Globex'));
     await settle();

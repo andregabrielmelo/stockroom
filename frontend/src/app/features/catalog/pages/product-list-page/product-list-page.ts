@@ -8,12 +8,17 @@ import {
   input,
   linkedSignal,
   numberAttribute,
+  signal,
   viewChild,
 } from '@angular/core';
+import type { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePencil, lucidePlus } from '@ng-icons/lucide';
+import { lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 } from '@ng-icons/lucide';
+import { toast } from '@spartan-ng/brain/sonner';
+import type { HlmAlertDialog } from '@spartan-ng/helm/alert-dialog';
+import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
@@ -58,14 +63,15 @@ function toCategoryId(value: unknown): number | undefined {
 
 /**
  * The products, with their stock: on hand, reserved for confirmed orders, and available (what new
- * orders can take). Reaching it requires products:read; creating and editing require
- * products:write. The table and its filters live in the URL
- * (`/products?category=3&low=true&q=cable`).
+ * orders can take). Reaching it requires products:read; creating, editing, deleting and restoring
+ * require products:write. A delete is soft: `?deleted=true` lists the deleted ones, to restore. The
+ * table and its filters live in the URL (`/products?category=3&low=true&q=cable`).
  */
 @Component({
   selector: 'app-product-list-page',
   imports: [
     NgIcon,
+    HlmAlertDialogImports,
     HlmBadge,
     HlmButton,
     HlmCheckbox,
@@ -74,7 +80,7 @@ function toCategoryId(value: unknown): number | undefined {
     DataTable,
     ProductFormDialog,
   ],
-  providers: [provideIcons({ lucidePencil, lucidePlus })],
+  providers: [provideIcons({ lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-list-page.html',
 })
@@ -93,8 +99,8 @@ export class ProductListPage {
   readonly category = input(undefined, { transform: toCategoryId });
   /** `?low=true`: only products under their minimum stock. */
   readonly low = input(false, { transform: booleanAttribute });
-  /** `?archived=true`: the archived products instead of the active ones. */
-  readonly archived = input(false, { transform: booleanAttribute });
+  /** `?deleted=true`: the deleted products instead of the others. */
+  readonly deleted = input(false, { transform: booleanAttribute });
 
   private readonly tableQuery = injectTableQuery(
     { page: this.page, size: this.size, sort: this.sort, q: this.q },
@@ -105,7 +111,7 @@ export class ProductListPage {
   protected readonly products = rxResource({
     params: () => ({
       query: this.tableQuery.query(),
-      filters: { categoryId: this.category(), lowStock: this.low(), archived: this.archived() },
+      filters: { categoryId: this.category(), lowStock: this.low(), deleted: this.deleted() },
     }),
     stream: ({ params }) => this.productsService.list(params.query, params.filters),
   });
@@ -133,6 +139,11 @@ export class ProductListPage {
     this.currentUser.hasPermission(Permission.ProductsWrite),
   );
   private readonly formDialog = viewChild.required(ProductFormDialog);
+  /** The product the delete confirmation is about. */
+  protected readonly deleting = signal<Product | null>(null);
+  /** Why the last delete or restore failed. */
+  protected readonly actionError = signal<string | null>(null);
+  private readonly deleteDialog = viewChild.required<HlmAlertDialog>('deleteDialog');
   private readonly stockCell = viewChild.required<TemplateRef<unknown>>('stockCell');
   private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
   private readonly actionsHeader = viewChild.required<TemplateRef<unknown>>('actionsHeader');
@@ -191,6 +202,43 @@ export class ProductListPage {
     this.products.reload();
   }
 
+  confirmDelete(product: Product): void {
+    this.deleting.set(product);
+    this.deleteDialog().open();
+  }
+
+  deleteProduct(close: () => void): void {
+    const product = this.deleting();
+    if (product === null) {
+      return;
+    }
+    this.actionError.set(null);
+    this.productsService.delete(product.id).subscribe({
+      next: () => {
+        close();
+        toast.success(`Deleted ${product.name}`);
+        this.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        close();
+        this.actionError.set(problemMessage(error, `Could not delete ${product.name}.`));
+      },
+    });
+  }
+
+  restore(product: Product): void {
+    this.actionError.set(null);
+    this.productsService.restore(product.id).subscribe({
+      next: () => {
+        toast.success(`Restored ${product.name}`);
+        this.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.actionError.set(problemMessage(error, `Could not restore ${product.name}.`));
+      },
+    });
+  }
+
   filterCategory(id: unknown): void {
     this.filter({ category: typeof id === 'number' && id > 0 ? id : null });
   }
@@ -199,8 +247,8 @@ export class ProductListPage {
     this.filter({ low: low ? 'true' : null });
   }
 
-  showArchived(archived: boolean): void {
-    this.filter({ archived: archived ? 'true' : null });
+  showDeleted(deleted: boolean): void {
+    this.filter({ deleted: deleted ? 'true' : null });
   }
 
   /** Changes a filter in the URL, back to the first page. */

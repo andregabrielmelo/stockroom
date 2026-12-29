@@ -48,11 +48,10 @@ export class StockService {
     });
   }
 
-  /** The active products to choose from, by SKU, with their stock (the first 100). */
+  /** The products that aren't deleted, to choose from, by SKU, with their stock (the first 100). */
   products(): Observable<Page<StockProduct>> {
     return this.http.get<Page<StockProduct>>(`${API_BASE}/products`, {
       params: {
-        archived: 'false',
         sort: 'sku',
         limit: 100,
         fields: 'id,sku,name,on_hand,reserved,available',

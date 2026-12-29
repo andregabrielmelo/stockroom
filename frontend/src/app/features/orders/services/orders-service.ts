@@ -54,11 +54,10 @@ export class OrdersService {
     return this.http.post<Order>(`${BASE}/${id}/${transition}`, { version }, { params: FULL });
   }
 
-  /** The active products by SKU, with price and availability, to choose from (the first 100). */
+  /** The products that aren't deleted, by SKU, with price and availability, to choose from (the first 100). */
   products(): Observable<Page<OrderProduct>> {
     return this.http.get<Page<OrderProduct>>(`${API_BASE}/products`, {
       params: {
-        archived: 'false',
         sort: 'sku',
         limit: 100,
         fields: 'id,sku,name,unit_price,available',

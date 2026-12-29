@@ -7,13 +7,17 @@ import {
   inject,
   input,
   linkedSignal,
+  signal,
   viewChild,
 } from '@angular/core';
+import type { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePencil, lucidePlus } from '@ng-icons/lucide';
-import { HlmBadge } from '@spartan-ng/helm/badge';
+import { lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 } from '@ng-icons/lucide';
+import { toast } from '@spartan-ng/brain/sonner';
+import type { HlmAlertDialog } from '@spartan-ng/helm/alert-dialog';
+import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
@@ -42,22 +46,22 @@ const column = createColumnHelper<DataTableFeatures, Customer>();
 const SortFieldsByColumn: SortFields = { name: 'name', email: 'email' };
 
 /**
- * The customers. Reaching it requires customers:read; creating and editing require
- * customers:write. Customers are archived, never deleted: `?archived=true` lists the archived
- * ones. The table's state lives in the URL.
+ * The customers. Reaching it requires customers:read; creating, editing, deleting and restoring
+ * require customers:write. A delete is soft: `?deleted=true` lists the deleted ones, to restore.
+ * The table's state lives in the URL.
  */
 @Component({
   selector: 'app-customer-list-page',
   imports: [
     NgIcon,
-    HlmBadge,
+    HlmAlertDialogImports,
     HlmButton,
     HlmCheckbox,
     HlmFieldImports,
     DataTable,
     CustomerFormDialog,
   ],
-  providers: [provideIcons({ lucidePencil, lucidePlus })],
+  providers: [provideIcons({ lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customer-list-page.html',
 })
@@ -71,8 +75,8 @@ export class CustomerListPage {
   readonly size = input(toPageSize(undefined), { transform: toPageSize });
   readonly sort = input<string | undefined>();
   readonly q = input('', { transform: toSearch });
-  /** `?archived=true`: the archived customers instead of the active ones. */
-  readonly archived = input(false, { transform: booleanAttribute });
+  /** `?deleted=true`: the deleted customers instead of the others. */
+  readonly deleted = input(false, { transform: booleanAttribute });
 
   private readonly tableQuery = injectTableQuery(
     { page: this.page, size: this.size, sort: this.sort, q: this.q },
@@ -81,8 +85,8 @@ export class CustomerListPage {
   );
 
   protected readonly customers = rxResource({
-    params: () => ({ query: this.tableQuery.query(), archived: this.archived() }),
-    stream: ({ params }) => this.customersService.list(params.query, params.archived),
+    params: () => ({ query: this.tableQuery.query(), deleted: this.deleted() }),
+    stream: ({ params }) => this.customersService.list(params.query, params.deleted),
   });
 
   private readonly rows = computed(() =>
@@ -101,6 +105,11 @@ export class CustomerListPage {
     this.currentUser.hasPermission(Permission.CustomersWrite),
   );
   private readonly formDialog = viewChild.required(CustomerFormDialog);
+  /** The customer the delete confirmation is about. */
+  protected readonly deleting = signal<Customer | null>(null);
+  /** Why the last delete or restore failed. */
+  protected readonly actionError = signal<string | null>(null);
+  private readonly deleteDialog = viewChild.required<HlmAlertDialog>('deleteDialog');
   private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
   private readonly actionsHeader = viewChild.required<TemplateRef<unknown>>('actionsHeader');
 
@@ -149,10 +158,47 @@ export class CustomerListPage {
     this.customers.reload();
   }
 
-  showArchived(archived: boolean): void {
+  confirmDelete(customer: Customer): void {
+    this.deleting.set(customer);
+    this.deleteDialog().open();
+  }
+
+  deleteCustomer(close: () => void): void {
+    const customer = this.deleting();
+    if (customer === null) {
+      return;
+    }
+    this.actionError.set(null);
+    this.customersService.delete(customer.id).subscribe({
+      next: () => {
+        close();
+        toast.success(`Deleted ${customer.name}`);
+        this.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        close();
+        this.actionError.set(problemMessage(error, `Could not delete ${customer.name}.`));
+      },
+    });
+  }
+
+  restore(customer: Customer): void {
+    this.actionError.set(null);
+    this.customersService.restore(customer.id).subscribe({
+      next: () => {
+        toast.success(`Restored ${customer.name}`);
+        this.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.actionError.set(problemMessage(error, `Could not restore ${customer.name}.`));
+      },
+    });
+  }
+
+  showDeleted(deleted: boolean): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { archived: archived ? 'true' : null, page: null },
+      queryParams: { deleted: deleted ? 'true' : null, page: null },
       queryParamsHandling: 'merge',
     });
   }
