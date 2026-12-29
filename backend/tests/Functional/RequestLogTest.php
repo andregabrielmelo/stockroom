@@ -52,6 +52,20 @@ final class RequestLogTest extends ApiTestCase
         $this->assertSame($response->header('X-Request-ID'), $message['request_id']);
     }
 
+    public function testARefusalIsABusinessEventWithTheUserAndRoute(): void
+    {
+        $user = $this->signInAs();
+        $this->get('/api/orders')->assertStatus(403);
+
+        $denials = array_values(array_filter(
+            Yii::getLogger()->messages,
+            static fn(array $entry): bool => $entry[2] === 'business' && is_array($entry[0]) && ($entry[0]['message'] ?? null) === 'Access denied',
+        ));
+
+        $this->assertCount(1, $denials);
+        $this->assertSame(['message' => 'Access denied', 'route' => 'v1/orders/index', 'user_id' => $user->id], $denials[0][0]);
+    }
+
     /**
      * The one `request` message logged so far, and its level.
      *
