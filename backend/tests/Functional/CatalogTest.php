@@ -10,6 +10,7 @@ use app\core\models\Product;
 use app\core\models\StockBalance;
 use app\core\models\Workspace;
 use tests\Support\ApiTestCase;
+use tests\Support\DomainFixtures;
 use tests\Support\TestResponse;
 use Yii;
 use yii\db\StaleObjectException;
@@ -21,6 +22,8 @@ use yii\log\Logger;
  */
 final class CatalogTest extends ApiTestCase
 {
+    use DomainFixtures;
+
     public function testClerksReadTheCatalogButCantChangeIt(): void
     {
         $this->product('KB-01', 'Keyboard');
@@ -223,35 +226,5 @@ final class CatalogTest extends ApiTestCase
     private function loggedMessages(): array
     {
         return Yii::getLogger()->messages;
-    }
-
-    private function category(string $name, bool $archived = false): Category
-    {
-        $category = new Category(['name' => $name, 'archived' => $archived]);
-        $this->assertTrue($category->save(), json_encode($category->errors, JSON_THROW_ON_ERROR));
-
-        return $category;
-    }
-
-    private function product(string $sku, string $name, ?Category $category = null, int $minStock = 0): Product
-    {
-        $category ??= $this->category("Category for $sku");
-        $product = new Product(['sku' => $sku, 'name' => $name, 'category_id' => $category->id, 'unit_price' => '10', 'min_stock' => $minStock]);
-        $this->assertTrue($product->save(), json_encode($product->errors, JSON_THROW_ON_ERROR));
-
-        return $product;
-    }
-
-    private function setStock(Product $product, int $onHand, int $reserved): void
-    {
-        StockBalance::updateAll(['on_hand' => $onHand, 'reserved' => $reserved], ['product_id' => $product->id]);
-    }
-
-    private function guestWorkspace(): Workspace
-    {
-        $workspace = new Workspace(['name' => 'Guest', 'is_guest' => true, 'expires_at' => '2099-01-01T00:00:00Z']);
-        $this->assertTrue($workspace->save());
-
-        return $workspace;
     }
 }

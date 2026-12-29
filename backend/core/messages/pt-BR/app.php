@@ -8,6 +8,7 @@ declare(strict_types=1);
 return [
     'Archived' => 'Arquivado',
     'Category' => 'Categoria',
+    'Change' => 'Alteração',
     'Choose a new password with this link. It works once, for one hour:' => 'Escolha uma nova senha com este link. Ele funciona uma vez, por uma hora:',
     'Choose a new password' => 'Escolher uma nova senha',
     'Confirm email address' => 'Confirmar endereço de email',
@@ -19,7 +20,10 @@ return [
     'If you didn\'t create an account, ignore this email.' => 'Se você não criou uma conta, ignore este email.',
     'Minimum stock' => 'Estoque mínimo',
     'Name' => 'Nome',
+    'Note' => 'Observação',
     'Password' => 'Senha',
+    'Product' => 'Produto',
+    'Quantity' => 'Quantidade',
     'Reset your password' => 'Redefina sua senha',
     'Roles' => 'Papéis',
     'SKU' => 'SKU',
