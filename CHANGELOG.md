@@ -4,6 +4,10 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.1.1 (2026-12-29)
+
+- **CI:** Secret Scan ignores a made-up `Idempotency-Key` in a test that gitleaks reported as a key. This release's push to `main` publishes the first images to GitHub's registry.
+
 ## 0.1.0 (2026-12-28)
 
 
