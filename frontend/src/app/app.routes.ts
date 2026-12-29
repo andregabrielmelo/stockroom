@@ -40,6 +40,16 @@ export const routes: Routes = [
           import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
       },
       {
+        path: 'products',
+        loadChildren: () =>
+          import('./features/catalog/catalog.routes').then((m) => m.PRODUCTS_ROUTES),
+      },
+      {
+        path: 'categories',
+        loadChildren: () =>
+          import('./features/catalog/catalog.routes').then((m) => m.CATEGORIES_ROUTES),
+      },
+      {
         path: 'users',
         loadChildren: () => import('./features/users/users.routes').then((m) => m.USERS_ROUTES),
       },

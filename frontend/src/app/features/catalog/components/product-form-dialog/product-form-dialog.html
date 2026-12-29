@@ -1,0 +1,105 @@
+<hlm-dialog>
+  <hlm-dialog-content *hlmDialogPortal class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>{{ title() }}</h2>
+    </hlm-dialog-header>
+
+    <form novalidate (submit)="onSubmit($event)" [attr.aria-label]="title()" class="grid gap-4">
+      @if (error(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+      @if (noCategories()) {
+        <p class="text-muted-foreground text-sm" role="status">
+          Create a category first: every product belongs to one.
+        </p>
+      }
+
+      <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <hlm-field>
+          <label hlmFieldLabel for="product-sku">SKU</label>
+          <input
+            hlmInput
+            id="product-sku"
+            autocapitalize="characters"
+            [formField]="form.sku"
+            aria-describedby="product-sku-errors"
+          />
+          <app-field-errors [field]="form.sku" for="product-sku" />
+        </hlm-field>
+
+        <hlm-field>
+          <label hlmFieldLabel for="product-name">Name</label>
+          <input
+            hlmInput
+            id="product-name"
+            [formField]="form.name"
+            aria-describedby="product-name-errors"
+          />
+          <app-field-errors [field]="form.name" for="product-name" />
+        </hlm-field>
+      </div>
+
+      <hlm-field>
+        <label hlmFieldLabel for="product-category">Category</label>
+        <hlm-select
+          [value]="form.category_id().value() || null"
+          (valueChange)="chooseCategory($event)"
+        >
+          <hlm-select-trigger class="w-full" buttonId="product-category">
+            <hlm-select-value placeholder="Choose a category" />
+          </hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal>
+            @for (category of categories(); track category.id) {
+              <hlm-select-item [value]="category.id">
+                {{ category.name }}{{ category.archived ? ' (archived)' : '' }}
+              </hlm-select-item>
+            }
+          </hlm-select-content>
+        </hlm-select>
+        <app-field-errors [field]="form.category_id" for="product-category" />
+      </hlm-field>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <hlm-field>
+          <label hlmFieldLabel for="product-price">Unit price ($)</label>
+          <input
+            hlmInput
+            id="product-price"
+            inputmode="decimal"
+            placeholder="0.00"
+            [formField]="form.unit_price"
+            aria-describedby="product-price-errors"
+          />
+          <app-field-errors [field]="form.unit_price" for="product-price" />
+        </hlm-field>
+
+        <hlm-field>
+          <label hlmFieldLabel for="product-min-stock">Minimum stock</label>
+          <input
+            hlmInput
+            id="product-min-stock"
+            type="number"
+            step="1"
+            [formField]="form.min_stock"
+            aria-describedby="product-min-stock-errors"
+          />
+          <app-field-errors [field]="form.min_stock" for="product-min-stock" />
+        </hlm-field>
+      </div>
+
+      @if (editing() !== null) {
+        <hlm-field orientation="horizontal">
+          <hlm-checkbox inputId="product-archived" [formField]="form.archived" />
+          <label hlmFieldLabel for="product-archived">Archived (hidden from new orders)</label>
+        </hlm-field>
+      }
+
+      <hlm-dialog-footer>
+        <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+        <button hlmBtn type="submit" [disabled]="form().submitting()">
+          {{ editing() === null ? 'Create product' : 'Save' }}
+        </button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>
