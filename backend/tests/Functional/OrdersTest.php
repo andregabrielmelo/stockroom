@@ -98,7 +98,7 @@ final class OrdersTest extends ApiTestCase
         $this->assertFalse(StockReservation::find()->exists());
     }
 
-    public function testAnEmptyOrArchivedOrderCantBeConfirmed(): void
+    public function testAnEmptyOrderOrOneWithADeletedProductCantBeConfirmed(): void
     {
         $customer = $this->customer();
         $cable = $this->product('CB-1');
@@ -106,11 +106,30 @@ final class OrdersTest extends ApiTestCase
         $this->signInAs(Role::Clerk);
         $empty = $this->draft($customer->id, []);
         $order = $this->draft($customer->id, [$cable->id => 1]);
-        $cable->archived = true;
-        $this->assertTrue($cable->save());
+        $this->assertSame(1, $cable->delete());
 
         $this->assertArrayHasKey('lines', $this->confirm($empty['id'], 0)->assertStatus(422)->json()['errors']);
         $this->assertArrayHasKey('lines', $this->confirm($order['id'], 0)->assertStatus(422)->json()['errors']);
+    }
+
+    public function testAConfirmedOrderKeepsItsDeletedProductsAndCustomer(): void
+    {
+        $customer = $this->customer('Gone Ltd.');
+        $cable = $this->product('CB-1', 'Cable');
+        $this->setStock($cable, 10);
+        $this->signInAs(Role::Manager);
+        $order = $this->draft($customer->id, [$cable->id => 2]);
+        $this->confirm($order['id'], 0)->assertStatus(200);
+
+        $this->delete("/api/products/$cable->id")->assertStatus(204);
+        $this->delete("/api/customers/$customer->id")->assertStatus(204);
+
+        $shown = $this->get("/api/orders/{$order['id']}", ['expand' => 'customer,lines.product'])->assertStatus(200)->json();
+        $this->assertSame('Gone Ltd.', $shown['customer']['name']);
+        $this->assertNotNull($shown['customer']['deleted_at']);
+        $this->assertSame([['CB-1', 'Cable']], array_map(static fn(array $line): array => [$line['product']['sku'], $line['product']['name']], $shown['lines']));
+        $this->post("/api/orders/{$order['id']}/ship", ['version' => 1])->assertStatus(200);
+        $this->assertSame(8, $this->balance($cable)->on_hand);
     }
 
     public function testConfirmingTwiceConfirmsOnce(): void
@@ -204,7 +223,7 @@ final class OrdersTest extends ApiTestCase
     public function testLinesAreChecked(): void
     {
         $customer = $this->customer();
-        $archivedCustomer = $this->customer('Gone', archived: true);
+        $deletedCustomer = $this->customer('Gone', deleted: true);
         $cable = $this->product('CB-1');
         $this->signInAs(Role::Clerk);
 
@@ -217,7 +236,8 @@ final class OrdersTest extends ApiTestCase
             $response = $this->post('/api/orders', ['customer_id' => $customer->id, 'lines' => $lines])->assertStatus(422);
             $this->assertArrayHasKey('lines', $response->json()['errors'], json_encode($lines, JSON_THROW_ON_ERROR));
         }
-        $this->post('/api/orders', ['customer_id' => $archivedCustomer->id, 'lines' => []])->assertStatus(422);
+        $response = $this->post('/api/orders', ['customer_id' => $deletedCustomer->id, 'lines' => []])->assertStatus(422);
+        $this->assertSame(['Choose a customer that exists and isn\'t deleted.'], $response->json()['errors']['customer_id']);
         $this->assertFalse(Order::find()->exists());
     }
 

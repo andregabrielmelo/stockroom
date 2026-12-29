@@ -216,14 +216,14 @@ final readonly class OrderService implements OrderServiceInterface
      */
     private function requireCustomer(int $customerId): void
     {
-        $exists = Customer::find()->andWhere([Customer::tableName() . '.id' => $customerId, Customer::tableName() . '.archived' => false])->exists();
+        $exists = Customer::find()->notDeleted()->andWhere([Customer::tableName() . '.id' => $customerId])->exists();
         if (!$exists) {
-            throw new ValidationException(['customer_id' => [Yii::t('app/error', 'Choose a customer that exists and isn\'t archived.')]]);
+            throw new ValidationException(['customer_id' => [Yii::t('app/error', 'Choose a customer that exists and isn\'t deleted.')]]);
         }
     }
 
     /**
-     * The products, by id; any missing or archived is a 422 on `lines`.
+     * The products, by id; any missing or deleted is a 422 on `lines`.
      *
      * @param array<int> $productIds
      *
@@ -238,12 +238,13 @@ final readonly class OrderService implements OrderServiceInterface
         }
         /** @var array<int, Product> $products */
         $products = Product::find()
-            ->andWhere([Product::tableName() . '.id' => $productIds, Product::tableName() . '.archived' => false])
+            ->notDeleted()
+            ->andWhere([Product::tableName() . '.id' => $productIds])
             ->indexBy('id')
             ->all();
         $missing = array_diff($productIds, array_keys($products));
         if ($missing !== []) {
-            throw new ValidationException(['lines' => [Yii::t('app/error', 'Every line needs a product that exists and isn\'t archived.')]]);
+            throw new ValidationException(['lines' => [Yii::t('app/error', 'Every line needs a product that exists and isn\'t deleted.')]]);
         }
 
         return $products;

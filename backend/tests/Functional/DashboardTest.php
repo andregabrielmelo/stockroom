@@ -28,9 +28,8 @@ final class DashboardTest extends ApiTestCase
         $this->setStock($low, 6, 2);
         $fine = $this->product('OK-1', minStock: 1);
         $this->setStock($fine, 3);
-        $archived = $this->product('OLD-1', minStock: 10);
-        $archived->archived = true;
-        $this->assertTrue($archived->save());
+        $deleted = $this->product('OLD-1', minStock: 10);
+        $this->assertSame(1, $deleted->delete());
         $customer = $this->customer();
         foreach (['draft', 'draft', 'cancelled'] as $status) {
             $this->assertTrue(new Order(['customer_id' => $customer->id, 'status' => $status, 'cancelled_at' => $status === 'cancelled' ? '2026-12-29 10:00:00+00' : null])->save(false));

@@ -23,7 +23,7 @@ interface StockServiceInterface
      * Goods arrived: adds $quantity to the product's stock. A request with an idempotency key
      * already used gets the movement that key recorded, and changes nothing.
      *
-     * @throws ValidationException the product doesn't exist or is archived, or the key was used
+     * @throws ValidationException the product doesn't exist or is deleted, or the key was used
      *                             for something else
      */
     public function receive(int $productId, int $quantity, ?string $note, ?string $idempotencyKey): RecordedMovement;
@@ -31,7 +31,7 @@ interface StockServiceInterface
     /**
      * A count corrected the stock: adds $delta (negative to remove), with the reason in $note.
      *
-     * @throws ValidationException the product doesn't exist or is archived, the stock would go
+     * @throws ValidationException the product doesn't exist or is deleted, the stock would go
      *                             under what's reserved, or the key was used for something else
      */
     public function adjust(int $productId, int $delta, string $note, ?string $idempotencyKey): RecordedMovement;

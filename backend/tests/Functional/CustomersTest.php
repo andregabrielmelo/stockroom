@@ -16,18 +16,22 @@ final class CustomersTest extends ApiTestCase
 {
     use DomainFixtures;
 
-    public function testManagersCreateEditAndArchiveCustomers(): void
+    public function testManagersCreateEditDeleteAndRestoreCustomers(): void
     {
         $this->signInAs(Role::Manager);
 
         $customer = $this->post('/api/customers', ['name' => ' Acme Ltd. ', 'email' => 'buyer@acme.test', 'document' => ''])
             ->assertStatus(201)
-            ->assertJsonContains(['name' => 'Acme Ltd.', 'email' => 'buyer@acme.test', 'document' => null, 'archived' => false, 'version' => 0])
+            ->assertJsonContains(['name' => 'Acme Ltd.', 'email' => 'buyer@acme.test', 'document' => null, 'deleted_at' => null, 'version' => 0])
             ->json();
-        $this->patch("/api/customers/{$customer['id']}", ['archived' => true, 'version' => 0])
+        $this->patch("/api/customers/{$customer['id']}", ['name' => 'Acme Inc.', 'version' => 0])
             ->assertStatus(200)
-            ->assertJsonContains(['archived' => true, 'version' => 1]);
-        $this->delete("/api/customers/{$customer['id']}")->assertStatus(405);
+            ->assertJsonContains(['version' => 1]);
+        $this->delete("/api/customers/{$customer['id']}")->assertStatus(204);
+        $this->get("/api/customers/{$customer['id']}")->assertStatus(404);
+        $this->post("/api/customers/{$customer['id']}/restore")
+            ->assertStatus(200)
+            ->assertJsonContains(['name' => 'Acme Inc.', 'deleted_at' => null, 'version' => 3]);
         // The ErrorHandler answers 409 (ErrorHandlerTest).
         $this->expectException(StaleObjectException::class);
         $this->patch("/api/customers/{$customer['id']}", ['name' => 'Stale', 'version' => 0]);
@@ -46,12 +50,14 @@ final class CustomersTest extends ApiTestCase
     {
         $this->customer('Acme Ltd.');
         $this->customer('Globex');
-        $this->customer('Acme Archived', archived: true);
+        $deleted = $this->customer('Acme Deleted', deleted: true);
         $this->signInAs(Role::Clerk);
 
-        $names = array_column($this->get('/api/customers', ['q' => 'acme', 'archived' => 'false'])->assertStatus(200)->json()['items'], 'name');
+        $names = fn(array $filter): array => array_column($this->get('/api/customers', $filter)->assertStatus(200)->json()['items'], 'name');
 
-        $this->assertSame(['Acme Ltd.'], $names);
+        $this->assertSame(['Acme Ltd.'], $names(['q' => 'acme']));
+        $this->assertSame(['Acme Deleted'], $names(['q' => 'acme', 'deleted' => 'true']));
         $this->post('/api/customers', ['name' => 'New'])->assertStatus(403);
+        $this->post("/api/customers/$deleted->id/restore")->assertStatus(403);
     }
 }

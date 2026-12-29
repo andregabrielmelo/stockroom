@@ -6,7 +6,6 @@ declare(strict_types=1);
 // tests/Unit/MessagesTest checks that every Yii::t('app', ...) in the code is here.
 
 return [
-    'Archived' => 'Arquivado',
     'cancelled' => 'cancelado',
     'Category' => 'Categoria',
     'Change' => 'Alteração',

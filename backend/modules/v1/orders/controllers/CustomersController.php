@@ -11,7 +11,8 @@ use Override;
 
 /**
  * Customers: /api/customers and /api/customers/{id}, behind customers:read and customers:write.
- * There is no delete: orders point at customers, so they're archived (`archived: true`) instead.
+ * DELETE soft-deletes (their orders keep them), POST /api/customers/{id}/restore brings them back,
+ * and `?deleted=true` lists the deleted ones.
  *
  * @extends ActiveController<Customer>
  */
@@ -25,25 +26,4 @@ final class CustomersController extends ActiveController
     public ?string $resource = 'customers';
     #[Override]
     public array $defaultOrder = ['name' => SORT_ASC];
-
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    #[Override]
-    public function actions(): array
-    {
-        $actions = parent::actions();
-        unset($actions['delete']);
-
-        return $actions;
-    }
-
-    /**
-     * @return array<string, list<string>>
-     */
-    #[Override]
-    protected function getPermissionActions(): array
-    {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update']];
-    }
 }

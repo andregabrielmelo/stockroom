@@ -11,8 +11,8 @@ use Override;
 
 /**
  * Categories: /api/categories and /api/categories/{id}, behind categories:read and
- * categories:write. There is no delete: products point at categories, so they're archived
- * (`archived: true`) instead.
+ * categories:write. DELETE soft-deletes (its products keep it), POST /api/categories/{id}/restore
+ * brings it back, and `?deleted=true` lists the deleted ones.
  *
  * @extends ActiveController<Category>
  */
@@ -26,25 +26,4 @@ final class CategoriesController extends ActiveController
     public ?string $resource = 'categories';
     #[Override]
     public array $defaultOrder = ['name' => SORT_ASC];
-
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    #[Override]
-    public function actions(): array
-    {
-        $actions = parent::actions();
-        unset($actions['delete']);
-
-        return $actions;
-    }
-
-    /**
-     * @return array<string, list<string>>
-     */
-    #[Override]
-    protected function getPermissionActions(): array
-    {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update']];
-    }
 }

@@ -17,10 +17,13 @@ use app\core\models\Workspace;
  */
 trait DomainFixtures
 {
-    private function category(string $name, bool $archived = false): Category
+    private function category(string $name, bool $deleted = false): Category
     {
-        $category = new Category(['name' => $name, 'archived' => $archived]);
+        $category = new Category(['name' => $name]);
         $this->assertTrue($category->save(), json_encode($category->errors, JSON_THROW_ON_ERROR));
+        if ($deleted) {
+            $this->assertSame(1, $category->delete());
+        }
 
         return $category;
     }
@@ -50,10 +53,13 @@ trait DomainFixtures
         return $balance;
     }
 
-    private function customer(string $name = 'Acme Ltd.', bool $archived = false): Customer
+    private function customer(string $name = 'Acme Ltd.', bool $deleted = false): Customer
     {
-        $customer = new Customer(['name' => $name, 'archived' => $archived]);
+        $customer = new Customer(['name' => $name]);
         $this->assertTrue($customer->save(), json_encode($customer->errors, JSON_THROW_ON_ERROR));
+        if ($deleted) {
+            $this->assertSame(1, $customer->delete());
+        }
 
         return $customer;
     }

@@ -146,16 +146,19 @@ final class InventoryTest extends ApiTestCase
         $movement->save(false);
     }
 
-    public function testArchivedProductsTakeNoStock(): void
+    public function testDeletedProductsTakeNoStockButKeepTheirMovements(): void
     {
-        $product = $this->product('KB-01');
-        $product->archived = true;
-        $this->assertTrue($product->save());
-        $this->signInAs(Role::Clerk);
+        $product = $this->product('KB-01', 'Keyboard');
+        $this->signInAs(Role::Manager);
+        $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 3])->assertStatus(201);
+        $this->delete("/api/products/$product->id")->assertStatus(204);
 
-        $response = $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 1])->assertStatus(422);
-
-        $this->assertArrayHasKey('product_id', $response->json()['errors']);
+        foreach (['receipts' => ['quantity' => 1], 'adjustments' => ['quantity_delta' => -1, 'note' => 'Lost']] as $kind => $data) {
+            $response = $this->post("/api/stock-movements/$kind", ['product_id' => $product->id, ...$data])->assertStatus(422);
+            $this->assertSame(['Choose a product that exists and isn\'t deleted.'], $response->json()['errors']['product_id'], $kind);
+        }
+        $items = $this->get('/api/stock-movements', ['product_id' => $product->id, 'expand' => 'product'])->assertStatus(200)->json()['items'];
+        $this->assertSame([['KB-01', 'Keyboard']], array_map(static fn(array $item): array => [$item['product']['sku'], $item['product']['name']], $items));
     }
 
     public function testAnotherWorkspacesStockIsOutOfReach(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace app\core\models;
 
-use app\core\behaviors\SoftDeleteBehavior;
 use app\core\db\ActiveQuery;
 use app\core\db\WorkspaceRecord;
 use app\core\helpers\DateHelper;
@@ -15,7 +14,8 @@ use Yii;
 /**
  * A product: a SKU, unique in its workspace, a category, a unit price (exact, two decimal places,
  * kept as a string so it never passes through a float) and the minimum stock under which it is
- * low. Never deleted, since stock movements and orders point at it: archived instead.
+ * low. delete() soft-deletes it (ADR 024): stock movements and orders still point at it, and a
+ * deleted product takes no new stock or order lines.
  *
  * Its stock is a StockBalance, inserted with it in one transaction; `on_hand`, `reserved` and
  * `available` come from there.
@@ -27,12 +27,12 @@ use Yii;
  * @property string $name
  * @property string $unit_price
  * @property int $min_stock
- * @property bool $archived
  * @property int $version
  * @property string $created_at
  * @property string $updated_at
  * @property int|null $created_by
  * @property int|null $updated_by
+ * @property string|null $deleted_at
  * @property-read Category|null $category
  * @property-read StockBalance|null $balance
  */
@@ -44,18 +44,6 @@ final class Product extends WorkspaceRecord
     public static function tableName(): string
     {
         return '{{%product}}';
-    }
-
-    /**
-     * @return array<int|string, mixed>
-     */
-    #[Override]
-    public function behaviors(): array
-    {
-        $behaviors = parent::behaviors();
-        unset($behaviors[SoftDeleteBehavior::NAME]);
-
-        return $behaviors;
     }
 
     public function optimisticLock(): string
@@ -92,20 +80,18 @@ final class Product extends WorkspaceRecord
             [['unit_price'], 'match', 'pattern' => self::PRICE_PATTERN, 'message' => Yii::t('app/error', 'Use a price of at least 0, with up to 2 decimal places.')],
             [['unit_price'], 'filter', 'filter' => self::normalizePrice(...)],
             [['category_id'], 'integer'],
-            // A product can stay in a category archived later, but can't move into one.
+            // A product can stay in a category deleted later, but can't move into one.
             [
                 ['category_id'],
                 'exist',
                 'targetClass' => Category::class,
                 'targetAttribute' => 'id',
-                'filter' => ['archived' => false],
+                'filter' => static fn(ActiveQuery $query): ActiveQuery => $query->notDeleted(),
                 'when' => static fn(self $model): bool => $model->isAttributeChanged('category_id', false),
-                'message' => Yii::t('app/error', 'Choose a category that exists and isn\'t archived.'),
+                'message' => Yii::t('app/error', 'Choose a category that exists and isn\'t deleted.'),
             ],
             [['min_stock'], 'integer', 'min' => 0, 'max' => 1_000_000],
             [['min_stock'], 'default', 'value' => 0],
-            [['archived'], 'boolean'],
-            [['archived'], 'default', 'value' => false],
             [['version'], 'integer'],
             [['version'], 'default', 'value' => 0],
         ];
@@ -143,7 +129,6 @@ final class Product extends WorkspaceRecord
             'category_id' => Yii::t('app', 'Category'),
             'unit_price' => Yii::t('app', 'Unit price'),
             'min_stock' => Yii::t('app', 'Minimum stock'),
-            'archived' => Yii::t('app', 'Archived'),
         ];
     }
 
@@ -202,10 +187,10 @@ final class Product extends WorkspaceRecord
             'reserved' => static fn(self $model): int => $model->balance->reserved ?? 0,
             'available' => static fn(self $model): int => $model->balance?->getAvailable() ?? 0,
             'low_stock' => static fn(self $model): bool => ($model->balance?->getAvailable() ?? 0) < $model->min_stock,
-            'archived',
             'version',
             'created_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->created_at),
             'updated_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->updated_at),
+            'deleted_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->deleted_at),
         ];
     }
 

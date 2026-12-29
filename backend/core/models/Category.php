@@ -4,43 +4,30 @@ declare(strict_types=1);
 
 namespace app\core\models;
 
-use app\core\behaviors\SoftDeleteBehavior;
 use app\core\db\WorkspaceRecord;
 use app\core\helpers\DateHelper;
 use Override;
 use Yii;
 
 /**
- * A product category. Never deleted, since products point at it: archived instead, which keeps it
- * out of the choices for new products.
+ * A product category. delete() soft-deletes it (ADR 024): its products keep it, but no product
+ * can move into it.
  *
  * @property int $id
  * @property int $workspace_id
  * @property string $name
- * @property bool $archived
  * @property int $version
  * @property string $created_at
  * @property string $updated_at
  * @property int|null $created_by
  * @property int|null $updated_by
+ * @property string|null $deleted_at
  */
 final class Category extends WorkspaceRecord
 {
     public static function tableName(): string
     {
         return '{{%category}}';
-    }
-
-    /**
-     * @return array<int|string, mixed>
-     */
-    #[Override]
-    public function behaviors(): array
-    {
-        $behaviors = parent::behaviors();
-        unset($behaviors[SoftDeleteBehavior::NAME]);
-
-        return $behaviors;
     }
 
     public function optimisticLock(): string
@@ -59,8 +46,6 @@ final class Category extends WorkspaceRecord
             [['name'], 'required'],
             [['name'], 'string', 'max' => 100],
             [['name'], 'unique', 'message' => Yii::t('app/error', 'A category with this name already exists.')],
-            [['archived'], 'boolean'],
-            [['archived'], 'default', 'value' => false],
             [['version'], 'integer'],
             [['version'], 'default', 'value' => 0],
         ];
@@ -74,7 +59,6 @@ final class Category extends WorkspaceRecord
     {
         return [
             'name' => Yii::t('app', 'Name'),
-            'archived' => Yii::t('app', 'Archived'),
         ];
     }
 
@@ -87,10 +71,10 @@ final class Category extends WorkspaceRecord
         return [
             'id',
             'name',
-            'archived',
             'version',
             'created_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->created_at),
             'updated_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->updated_at),
+            'deleted_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->deleted_at),
         ];
     }
 }

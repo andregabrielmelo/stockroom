@@ -17,7 +17,7 @@ use yii\db\Connection;
  */
 final readonly class DemoData implements DemoDataInterface
 {
-    /** By category: SKU, name, price, minimum stock, units received (0: none, archived). */
+    /** By category: SKU, name, price, minimum stock, units received (0: none, deleted). */
     private const array PRODUCTS = [
         'Peripherals' => [
             ['KB-100', 'Mechanical keyboard', '89.90', 5, 24],
@@ -136,14 +136,17 @@ final readonly class DemoData implements DemoDataInterface
         foreach (self::PRODUCTS as $categoryName => $rows) {
             $category = $this->saved(new Category(['name' => $categoryName]));
             foreach ($rows as [$sku, $name, $price, $minStock, $received]) {
-                $products[$sku] = $this->saved(new Product([
+                $product = $this->saved(new Product([
                     'category_id' => $category->id,
                     'sku' => $sku,
                     'name' => $name,
                     'unit_price' => $price,
                     'min_stock' => $minStock,
-                    'archived' => $received === 0,
                 ]));
+                if ($received === 0 && $product->delete() === false) {
+                    throw new LogicException("Demo product $sku wasn't deleted.");
+                }
+                $products[$sku] = $product;
             }
         }
 
