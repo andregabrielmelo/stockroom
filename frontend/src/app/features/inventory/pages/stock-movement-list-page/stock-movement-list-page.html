@@ -31,7 +31,11 @@
     [error]="loadError()"
   >
     <div dataTableToolbar class="flex flex-wrap items-center gap-4">
-      <hlm-select [value]="product() ?? 0" (valueChange)="filterProduct($event)">
+      <hlm-select
+        [value]="product() ?? 0"
+        [itemToString]="productLabel()"
+        (valueChange)="filterProduct($event)"
+      >
         <hlm-select-trigger size="sm" buttonId="movements-product" aria-label="Product">
           <hlm-select-value />
         </hlm-select-trigger>
@@ -44,7 +48,11 @@
           }
         </hlm-select-content>
       </hlm-select>
-      <hlm-select [value]="type() ?? ''" (valueChange)="filterType($event)">
+      <hlm-select
+        [value]="type() ?? ''"
+        [itemToString]="typeLabel"
+        (valueChange)="filterType($event)"
+      >
         <hlm-select-trigger size="sm" buttonId="movements-type" aria-label="Type">
           <hlm-select-value />
         </hlm-select-trigger>

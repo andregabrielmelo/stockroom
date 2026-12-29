@@ -15,7 +15,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePackagePlus, lucideSlidersHorizontal } from '@ng-icons/lucide';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSelectImports, selectLabels } from '@spartan-ng/helm/select';
 import { createColumnHelper, injectTable } from '@tanstack/angular-table';
 import { Permission } from '../../../../core/enums/permissions';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
@@ -96,6 +96,11 @@ export class StockMovementListPage {
   readonly type = input(undefined, { transform: toType });
 
   protected readonly types = TYPES;
+  protected readonly typeLabel = selectLabels(
+    TYPES,
+    (type) => type.value,
+    (type) => type.label,
+  );
 
   private readonly tableQuery = injectTableQuery(
     { page: this.page, size: this.size, sort: this.sort, q: this.q },
@@ -114,6 +119,19 @@ export class StockMovementListPage {
   private readonly productOptions = rxResource({ stream: () => this.stockService.products() });
   protected readonly products = computed(() =>
     this.productOptions.hasValue() ? this.productOptions.value().items : [],
+  );
+  protected readonly productLabel = computed(() =>
+    selectLabels(
+      [
+        { id: 0, label: 'All products' },
+        ...this.products().map((product) => ({
+          id: product.id,
+          label: `${product.sku} · ${product.name}`,
+        })),
+      ],
+      (option) => option.id,
+      (option) => option.label,
+    ),
   );
 
   private readonly rows = computed(() =>

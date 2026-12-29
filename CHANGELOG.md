@@ -4,6 +4,11 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.2.1 (2026-12-29)
+
+- **Fail fast:** the mailer is built at startup, so a bad `MAILER_DSN` (a typo, or a scheme like `resend://` whose bridge isn't installed) stops `migrate`, and with it the deploy, instead of answering every sign-in with a 500.
+- **Forms:** selects show the chosen option's label instead of its value (an id) in the product, order and stock movement dialogs and in the list filters; number inputs leave a space between the value and the spin buttons.
+
 ## 0.2.0 (2026-12-29)
 
 - **Deploy:** images are also pushed as `latest`, which the server's `.env` names and the Deploy job pulls; `deploy.sh <sha>` rolls back to a commit's images. The server keeps Stockroom in `/opt/stockroom` as `compose.yaml` and `.env`, so plain `docker compose` works there. A failed deploy restarts the images that were running before, by digest.

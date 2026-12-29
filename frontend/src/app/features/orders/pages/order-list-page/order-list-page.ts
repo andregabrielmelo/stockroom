@@ -13,7 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSelectImports, selectLabels } from '@spartan-ng/helm/select';
 import { createColumnHelper, injectTable } from '@tanstack/angular-table';
 import { Permission } from '../../../../core/enums/permissions';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
@@ -80,6 +80,11 @@ export class OrderListPage {
   readonly status = input(undefined, { transform: toStatus });
 
   protected readonly statuses = STATUSES;
+  protected readonly statusLabel = selectLabels(
+    STATUSES,
+    (status) => status.value,
+    (status) => status.label,
+  );
 
   private readonly tableQuery = injectTableQuery(
     { page: this.page, size: this.size, sort: this.sort, q: this.q },
