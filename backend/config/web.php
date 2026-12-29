@@ -10,6 +10,7 @@ use app\modules\v1\Module;
 use yii\debug\Module as DebugModule;
 use yii\web\JsonParser;
 use yii\web\Response;
+use yii\web\UserEvent;
 
 $config = [
     'id' => 'app-api',
@@ -27,6 +28,12 @@ $config = [
             'identityClass' => User::class,
             'enableSession' => false,
             'loginUrl' => null,
+            // Signing in (each request's access token) picks the workspace the request works in.
+            'on afterLogin' => static function (UserEvent $event): void {
+                /** @var User $identity */
+                $identity = $event->identity;
+                Yii::$app->workspace->id = $identity->workspace_id;
+            },
         ],
         'jwt' => [
             'class' => Jwt::class,

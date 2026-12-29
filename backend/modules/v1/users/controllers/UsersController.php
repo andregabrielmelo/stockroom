@@ -93,6 +93,23 @@ final class UsersController extends ActiveController
     }
 
     /**
+     * A user of the current workspace only: the others are guests' (ADR 021).
+     *
+     * @throws NotFoundHttpException
+     * @throws InvalidConfigException
+     */
+    #[Override]
+    public function findModel(string $id): User
+    {
+        $user = parent::findModel($id);
+        if ($user->workspace_id !== Yii::$app->workspace->requireId()) {
+            throw new NotFoundHttpException(Yii::t('app/error', 'This item doesn\'t exist.'));
+        }
+
+        return $user;
+    }
+
+    /**
      * Nobody deletes their own account here.
      *
      * @param array<string, mixed> $params

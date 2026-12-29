@@ -12,6 +12,7 @@ describe('LoginPage', () => {
     const authService = {
       ensureSession: () => of(signedIn),
       login: vi.fn().mockReturnValue(of(undefined)),
+      signInAsGuest: vi.fn().mockReturnValue(of(undefined)),
     };
     const account = { resendConfirmation: vi.fn().mockReturnValue(of(undefined)) };
     TestBed.configureTestingModule({
@@ -55,6 +56,40 @@ describe('LoginPage', () => {
 
     expect(authService.login).toHaveBeenCalledWith('ada@example.com', 'secret');
     expect(navigateByUrl).toHaveBeenCalledWith('/users');
+  });
+
+  it('signs in as a guest and goes on', async () => {
+    const { authService, navigateByUrl, element } = setup();
+
+    [...element.querySelectorAll('button')]
+      .find((button) => button.textContent.trim() === 'Try it as a guest')!
+      .click();
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/home'));
+
+    expect(authService.signInAsGuest).toHaveBeenCalled();
+  });
+
+  it('says why a guest session could not start', async () => {
+    const { page, authService, fixture, text } = setup();
+    authService.signInAsGuest.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 429,
+            error: {
+              name: 'Too Many Requests',
+              message: 'Too many guest sign-ins from this address. Try again in an hour.',
+              code: 0,
+              status: 429,
+            },
+          }),
+      ),
+    );
+
+    await page.tryAsGuest();
+    fixture.detectChanges();
+
+    expect(text()).toContain('Too many guest sign-ins from this address.');
   });
 
   it('never returns to another site', async () => {

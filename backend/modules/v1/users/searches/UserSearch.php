@@ -10,12 +10,14 @@ use app\core\enums\Role;
 use app\core\enums\UserStatus;
 use app\core\models\User;
 use Override;
+use Yii;
 use yii\data\ActiveDataProvider;
 use yii\db\Query;
 
 /**
- * The users list: `q` searches name and email (ignoring case); filters `status`, and `role`
- * (users who have that role, among others).
+ * The users list, of the current workspace only (guests' users are in their own): `q` searches
+ * name and email (ignoring case); filters `status`, and `role` (users who have that role, among
+ * others).
  *
  * @extends SearchModel<User>
  */
@@ -48,6 +50,7 @@ final class UserSearch extends SearchModel
         $query = $dataProvider->query;
         $tableName = User::tableName();
 
+        $query->andWhere(["$tableName.workspace_id" => Yii::$app->workspace->requireId()]);
         $query->andFilterWhere(["$tableName.status" => $this->status]);
         if (is_string($this->role) && $this->role !== '') {
             // auth_assignment.user_id is text (Yii's schema).

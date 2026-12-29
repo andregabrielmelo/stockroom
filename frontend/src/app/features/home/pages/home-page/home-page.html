@@ -8,33 +8,37 @@
     }
   </header>
 
-  <div class="grid gap-4 sm:grid-cols-2">
-    <section hlmCard>
-      <div hlmCardHeader>
-        <h2 hlmCardTitle>Your profile</h2>
-        <p hlmCardDescription>Your name and your password.</p>
-      </div>
-      <div hlmCardFooter>
-        <a hlmBtn variant="outline" routerLink="/profile">
-          Edit profile
-          <ng-icon name="lucideArrowRight" aria-hidden="true" />
-        </a>
-      </div>
-    </section>
-
-    @if (canManageUsers()) {
+  @if (canSeeDashboard()) {
+    <app-dashboard />
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2">
       <section hlmCard>
         <div hlmCardHeader>
-          <h2 hlmCardTitle>Users</h2>
-          <p hlmCardDescription>Everyone with an account.</p>
+          <h2 hlmCardTitle>Your profile</h2>
+          <p hlmCardDescription>Your name and your password.</p>
         </div>
         <div hlmCardFooter>
-          <a hlmBtn variant="outline" routerLink="/users">
-            Manage users
+          <a hlmBtn variant="outline" routerLink="/profile">
+            Edit profile
             <ng-icon name="lucideArrowRight" aria-hidden="true" />
           </a>
         </div>
       </section>
-    }
-  </div>
+
+      @if (canManageUsers()) {
+        <section hlmCard>
+          <div hlmCardHeader>
+            <h2 hlmCardTitle>Users</h2>
+            <p hlmCardDescription>Everyone with an account.</p>
+          </div>
+          <div hlmCardFooter>
+            <a hlmBtn variant="outline" routerLink="/users">
+              Manage users
+              <ng-icon name="lucideArrowRight" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+      }
+    </div>
+  }
 </div>

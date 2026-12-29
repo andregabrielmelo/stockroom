@@ -2,9 +2,8 @@
 
 | Document | What it covers |
 | --- | --- |
-| [Getting started](getting-started.md) | From the template to your own project: rename, run, GitHub, first feature, deploy |
 | [Adding a feature, step by step](adding-a-feature.md) | A complete resource through every layer, with its tests |
-| [Architecture decisions](adr/README.md) | Why the template is built the way it is |
+| [Architecture decisions](adr/README.md) | Why Stockroom (and the template it started from) is built the way it is |
 | [USAGE.md](../USAGE.md) | Every command, by task |
 | [AGENTS.md](../AGENTS.md) | The rules the code follows (for people and coding agents); §10 is how AI assistants work here, and which files Claude Code, Copilot and Cursor load |
 | [Stack and references](references.md) | Every part of the stack, its version, and its official docs (the Yii 2 guide, the PHP manual, PER-CS, Angular...) |

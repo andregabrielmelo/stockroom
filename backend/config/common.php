@@ -8,10 +8,19 @@ declare(strict_types=1);
  * fails when one isn't set; there are no *-local.php files to copy.
  */
 
+use app\core\components\CurrentWorkspace;
 use app\core\components\RequestId;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
+use app\core\services\DemoData;
+use app\core\services\DemoDataInterface;
+use app\core\services\GuestService;
+use app\core\services\GuestServiceInterface;
+use app\core\services\OrderService;
+use app\core\services\OrderServiceInterface;
+use app\core\services\StockService;
+use app\core\services\StockServiceInterface;
 use app\core\services\UserService;
 use app\core\services\UserServiceInterface;
 use yii\caching\ApcCache;
@@ -57,6 +66,22 @@ $config = [
                 senderEmail: $mailerFrom,
                 senderName: $appName,
             ),
+            StockServiceInterface::class => static fn(): StockServiceInterface => new StockService(db: Yii::$app->db),
+            OrderServiceInterface::class => static fn(): OrderServiceInterface => new OrderService(
+                db: Yii::$app->db,
+                stock: Yii::$container->get(StockServiceInterface::class),
+            ),
+            DemoDataInterface::class => static fn(): DemoDataInterface => new DemoData(
+                db: Yii::$app->db,
+                stock: Yii::$container->get(StockServiceInterface::class),
+                orders: Yii::$container->get(OrderServiceInterface::class),
+            ),
+            GuestServiceInterface::class => static fn(): GuestServiceInterface => new GuestService(
+                db: Yii::$app->db,
+                demoData: Yii::$container->get(DemoDataInterface::class),
+                authManager: Yii::$app->authManager,
+                security: Yii::$app->security,
+            ),
         ],
     ],
     'components' => [
@@ -68,6 +93,11 @@ $config = [
         ],
         'requestId' => [
             'class' => RequestId::class,
+        ],
+        // The workspace queries are limited to (ADR 021): the signed-in user's (web.php), or the
+        // one a command sets.
+        'workspace' => [
+            'class' => CurrentWorkspace::class,
         ],
         'authManager' => [
             'class' => DbManager::class,
@@ -126,6 +156,17 @@ $config = [
                     'logVars' => [],
                     'maxFileSize' => 1024,
                     'logFile' => '@runtime/logs/request/app.log',
+                    'enableDatePrefix' => true,
+                ],
+                // Business events (stock received and adjusted, orders confirmed, shipped and
+                // cancelled), one line each: Yii::info([...], 'business').
+                'businessFile' => [
+                    'class' => FileTarget::class,
+                    'levels' => ['info'],
+                    'categories' => ['business'],
+                    'logVars' => [],
+                    'maxFileSize' => 1024,
+                    'logFile' => '@runtime/logs/business/app.log',
                     'enableDatePrefix' => true,
                 ],
                 // Warnings logged under the `debug` category: Yii::warning($message, 'debug').
