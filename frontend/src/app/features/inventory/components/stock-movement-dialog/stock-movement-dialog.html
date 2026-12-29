@@ -1,0 +1,82 @@
+<hlm-dialog>
+  <hlm-dialog-content *hlmDialogPortal class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>{{ title() }}</h2>
+      <p hlmDialogDescription>
+        @if (kind() === 'receipt') {
+          Goods that arrived: they add to what's on hand.
+        } @else {
+          A correction after a count: a positive number adds, a negative one removes.
+        }
+      </p>
+    </hlm-dialog-header>
+
+    <form novalidate (submit)="onSubmit($event)" [attr.aria-label]="title()" class="grid gap-4">
+      @if (error(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+
+      <hlm-field>
+        <label hlmFieldLabel for="movement-product">Product</label>
+        <hlm-select
+          [value]="form.product_id().value() || null"
+          (valueChange)="chooseProduct($event)"
+        >
+          <hlm-select-trigger class="w-full" buttonId="movement-product">
+            <hlm-select-value placeholder="Choose a product" />
+          </hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal>
+            @for (product of products(); track product.id) {
+              <hlm-select-item [value]="product.id">
+                {{ product.sku }} · {{ product.name }}
+              </hlm-select-item>
+            }
+          </hlm-select-content>
+        </hlm-select>
+        @if (chosen(); as product) {
+          <p hlmFieldDescription>
+            {{ product.on_hand }} on hand, {{ product.reserved }} reserved,
+            {{ product.available }} available.
+          </p>
+        }
+        <app-field-errors [field]="form.product_id" for="movement-product" />
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="movement-quantity">
+          {{ kind() === 'receipt' ? 'Quantity received' : 'Change (+/−)' }}
+        </label>
+        <input
+          hlmInput
+          id="movement-quantity"
+          type="number"
+          step="1"
+          [formField]="form.quantity"
+          aria-describedby="movement-quantity-errors"
+        />
+        <app-field-errors [field]="form.quantity" for="movement-quantity" />
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="movement-note">
+          {{ kind() === 'receipt' ? 'Note (optional)' : 'Reason' }}
+        </label>
+        <input
+          hlmInput
+          id="movement-note"
+          [placeholder]="kind() === 'receipt' ? 'Supplier, invoice…' : 'Damaged, found in a count…'"
+          [formField]="form.note"
+          aria-describedby="movement-note-errors"
+        />
+        <app-field-errors [field]="form.note" for="movement-note" />
+      </hlm-field>
+
+      <hlm-dialog-footer>
+        <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+        <button hlmBtn type="submit" [disabled]="form().submitting()">
+          {{ kind() === 'receipt' ? 'Receive' : 'Adjust' }}
+        </button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>
