@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\core\rest;
 
 use app\core\base\SearchModel;
+use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
 use Yii;
@@ -23,11 +24,13 @@ use yii\web\NotFoundHttpException;
 
 /**
  * CRUD endpoints for one model, with Yii's actions: index (paginated, sorted, searchable), view,
- * create, update and delete (soft, when the table supports it).
+ * create, update and delete (soft, when the table supports it), and restore (RestoreAction), for a
+ * model with soft delete whose routes list it (`POST api/<resource>/<id>/restore`).
  *
  * - Lists: `page`, `limit` (default 20, at most 100), `sort` (`-created_at,name`), `q` and the
- *   filters of $searchModelClass. Soft-deleted rows are never listed, and view, update and delete
- *   answer 404 for them (findModel() and the index query add ActiveQuery::notDeleted()).
+ *   filters of $searchModelClass. Soft-deleted rows are listed only where the search model allows
+ *   `deleted=true`; view, update and delete answer 404 for them (findModel() and the index query
+ *   add ActiveQuery::notDeleted()), and restore answers 404 for any other (findDeletedModel()).
  * - Permissions: `<resource>:read` for index and view, `<resource>:write` for the rest
  *   (getPermissionActions() changes the mapping), checked by Yii's AccessControl filter before the
  *   action runs. Without a $resource every action is forbidden. checkAccess() is Yii's hook for
@@ -122,6 +125,12 @@ abstract class ActiveController extends Controller
                 'findModel' => $this->findModel(...),
                 'checkAccess' => $this->checkAccess(...),
             ],
+            'restore' => [
+                'class' => RestoreAction::class,
+                'modelClass' => $this->modelClass,
+                'findModel' => $this->findDeletedModel(...),
+                'checkAccess' => $this->checkAccess(...),
+            ],
             'options' => ['class' => OptionsAction::class],
         ];
     }
@@ -165,11 +174,34 @@ abstract class ActiveController extends Controller
      */
     public function findModel(string $id): ActiveRecord
     {
+        return $this->findByKey($this->modelClass::find()->notDeleted(), $id);
+    }
+
+    /**
+     * The soft-deleted record restore works on, by its key; any other is not found.
+     *
+     * @return T
+     *
+     * @throws NotFoundHttpException
+     * @throws InvalidConfigException
+     */
+    public function findDeletedModel(string $id): ActiveRecord
+    {
+        return $this->findByKey($this->modelClass::find()->deleted(), $id);
+    }
+
+    /**
+     * @param ActiveQuery<T> $query
+     *
+     * @return T
+     *
+     * @throws NotFoundHttpException
+     */
+    private function findByKey(ActiveQuery $query, string $id): ActiveRecord
+    {
         $keys = $this->modelClass::primaryKey();
         $values = count($keys) > 1 ? explode(',', $id) : [$id];
-        $model = count($keys) === count($values)
-            ? $this->modelClass::find()->notDeleted()->andWhere(array_combine($keys, $values))->one()
-            : null;
+        $model = count($keys) === count($values) ? $query->andWhere(array_combine($keys, $values))->one() : null;
 
         return $model instanceof $this->modelClass
             ? $model
@@ -195,7 +227,7 @@ abstract class ActiveController extends Controller
     {
         return [
             'read' => ['index', 'view'],
-            'write' => ['create', 'update', 'delete'],
+            'write' => ['create', 'update', 'delete', 'restore'],
         ];
     }
 
@@ -210,6 +242,7 @@ abstract class ActiveController extends Controller
             'create' => ['POST'],
             'update' => ['PUT', 'PATCH'],
             'delete' => ['DELETE'],
+            'restore' => ['POST'],
         ];
     }
 }

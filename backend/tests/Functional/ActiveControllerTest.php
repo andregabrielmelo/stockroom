@@ -210,6 +210,40 @@ final class ActiveControllerTest extends ApiTestCase
         $this->assertNotNull($row->deleted_at);
     }
 
+    public function testRestoreBringsADeletedItemBack(): void
+    {
+        $id = $this->idOf('Café');
+        $this->signInWith('test-items:read', 'test-items:write');
+        $this->post("/api/test-items/$id/restore")->assertStatus(404);
+        $this->delete("/api/test-items/$id")->assertStatus(204);
+
+        $this->post("/api/test-items/$id/restore")->assertStatus(200)->assertJsonContains(['id' => $id, 'name' => 'Café']);
+
+        $this->get("/api/test-items/$id")->assertStatus(200);
+        $this->post("/api/test-items/$id/restore")->assertStatus(404);
+    }
+
+    public function testRestoreNeedsTheWritePermission(): void
+    {
+        $id = $this->idOf('Café');
+        $this->assertSame(1, TestItem::findOne($id)?->delete());
+        $this->signInWith('test-items:read');
+
+        $this->post("/api/test-items/$id/restore")->assertStatus(403);
+    }
+
+    public function testDeletedRowsAreListedOnlyWhereTheSearchAllowsIt(): void
+    {
+        $id = $this->idOf('Café');
+        $this->signInWith('test-items:read', 'test-items:write');
+        $this->delete("/api/test-items/$id")->assertStatus(204);
+
+        // TestItemSearch doesn't set $deletedFilter: `deleted` is ignored.
+        $names = array_column($this->get('/api/test-items', ['deleted' => 'true', 'limit' => 100])->assertStatus(200)->json()['items'], 'name');
+        $this->assertNotContains('Café', $names);
+        $this->assertCount(4, $names);
+    }
+
     private function idOf(string $name): int
     {
         $item = TestItem::find()->andWhere(['name' => $name])->one();

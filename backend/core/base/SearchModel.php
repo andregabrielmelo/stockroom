@@ -23,7 +23,8 @@ use yii\data\ActiveDataProvider;
  *
  * Filters are the subclass's: declare their attributes and rules, override search(), and add
  * their conditions to parent::search()'s query, with columns qualified by the table name.
- * Soft-deleted rows are left out. Pagination and sorting are the controller's (ActiveController).
+ * Soft-deleted rows are left out; a subclass that sets $deletedFilter lists only them on
+ * `deleted=true`. Pagination and sorting are the controller's (ActiveController).
  *
  * @template T of ActiveRecord
  *
@@ -39,12 +40,19 @@ abstract class SearchModel extends Model
     /** @var list<string>|string|null A comma list in the query string; the names once validated. */
     public array|string|null $expand = null;
 
+    /** `true` lists only the soft-deleted rows, where $deletedFilter allows it. */
+    public mixed $deleted = null;
+
+    /** Whether clients may list the soft-deleted rows (`deleted=true`); without it `deleted` is ignored. */
+    protected bool $deletedFilter = false;
+
     /**
      * @return array<int, mixed>
      */
     public function rules(): array
     {
         return [
+            ...($this->deletedFilter ? [[['deleted'], 'in', 'range' => ['true', 'false', '1', '0']]] : []),
             [['q'], 'trim'],
             [['q'], 'string', 'max' => 200],
             [['fields', 'expand'], 'string', 'max' => 1000],
@@ -68,7 +76,12 @@ abstract class SearchModel extends Model
             throw new ValidationException($this->errors);
         }
 
-        $query = $this->modelClass()::find()->notDeleted();
+        $query = $this->modelClass()::find();
+        if ($this->deletedFilter && is_string($this->deleted) && filter_var($this->deleted, FILTER_VALIDATE_BOOL)) {
+            $query->deleted();
+        } else {
+            $query->notDeleted();
+        }
         $tableName = $model::tableName();
 
         if ($this->fields !== null) {

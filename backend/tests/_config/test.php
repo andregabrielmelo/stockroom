@@ -26,6 +26,7 @@ return ArrayHelper::merge(
             ],
             'urlManager' => [
                 'rules' => [
+                    'POST api/test-items/<id:\d+>/restore' => 'test-items/restore',
                     [
                         'class' => UrlRule::class,
                         'prefix' => 'api',
