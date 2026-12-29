@@ -1,25 +1,27 @@
 #!/usr/bin/env bash
-# Deploys one published release of Stockroom on the server: points API_IMAGE and WEB_IMAGE at the
-# commit's images, pulls them and starts them with Docker Compose, which runs the migrations (the
-# one-shot `migrate` service) before the API. The Deploy job in images.yml runs it over SSH as the
-# forced command of its own key, so that key can run nothing else (deploy/README.md, Automatic
-# deploys). Run it by hand to deploy or roll back to any published commit.
+# Deploys Stockroom on the server: pulls the images .env names (the latest tag, which CI moves on
+# every release) and starts them with Docker Compose, which runs the migrations (the one-shot
+# `migrate` service) before the API. The Deploy job in images.yml runs it over SSH as the forced
+# command of its own key, so that key can run nothing else (deploy/README.md, Automatic deploys).
 #
-# On the server:
-#   install -m 0755 deploy.sh ~/stockroom/deploy.sh
-#   ~/stockroom/deploy.sh <commit SHA>
+# On the server, in /opt/stockroom next to compose.yaml and .env:
+#   ./deploy.sh          # pull and start latest
+#   ./deploy.sh <sha>    # roll back (or forward) to one published commit
 #
-# Over SSH the commit is the command the client asked for (SSH_ORIGINAL_COMMAND). When the
-# release's compose.prod.yaml arrives on standard input, as CI sends it, the script refuses a
-# release whose Compose file differs from the server's: a topology change needs the new file, and
-# any new .env variable, put in place by hand first.
+# A commit given here lasts until the next deploy: .env keeps naming latest. Over SSH the argument
+# is the command the client asked for (SSH_ORIGINAL_COMMAND); CI asks for none.
 #
-# .env changes only once the release is up. If pulling or starting it fails, the script starts the
-# release .env still names again, and exits non-zero.
+# When the release's Compose file arrives on standard input, as CI sends it, the script refuses a
+# release whose file differs from the server's compose.yaml: a topology change needs the new file,
+# and any new .env variable, put in place by hand first.
+#
+# If pulling or starting the release fails, the script starts the images that were running before
+# again (by digest, since latest has moved), and exits non-zero.
 set -euo pipefail
 
-deployment="${STOCKROOM_DEPLOYMENT:-/home/deploy/stockroom}"
+deployment="${STOCKROOM_DEPLOYMENT:-/opt/stockroom}"
 images=(API_IMAGE WEB_IMAGE)
+declare -A services=([API_IMAGE]=api [WEB_IMAGE]=web)
 
 fail() {
     echo "error: $*" >&2
@@ -27,7 +29,7 @@ fail() {
 }
 
 tag="${1:-${SSH_ORIGINAL_COMMAND:-}}"
-[[ $tag =~ ^[0-9a-f]{40}$ ]] || fail "expected a full commit SHA (40 lowercase hex digits), got '$tag'"
+[[ -z $tag || $tag =~ ^[0-9a-f]{40}$ ]] || fail "expected nothing (latest) or a full commit SHA (40 lowercase hex digits), got '$tag'"
 
 cd "$deployment"
 
@@ -38,33 +40,45 @@ if [[ ! -t 0 ]]; then
     incoming="$(mktemp)"
     trap 'rm -f "$incoming"' EXIT
     cat > "$incoming"
-    if [[ -s $incoming ]] && ! cmp -s "$incoming" compose.prod.yaml; then
-        diff -u compose.prod.yaml "$incoming" >&2 || true
-        fail "this release's compose.prod.yaml differs from the server's (diff above). Copy deploy/compose.prod.yaml from commit $tag here, add any new variable from its env.template to .env, then run: ~/stockroom/deploy.sh $tag"
+    if [[ -s $incoming ]] && ! cmp -s "$incoming" compose.yaml; then
+        diff -u compose.yaml "$incoming" >&2 || true
+        fail "this release's deploy/compose.prod.yaml differs from the server's compose.yaml (diff above). Copy it here as compose.yaml, add any new variable from its env.template to .env, then run: $deployment/deploy.sh"
     fi
 fi
 
 compose() {
-    docker compose -f compose.prod.yaml --env-file .env "$@"
+    docker compose -f compose.yaml --env-file .env "$@"
 }
 
-# The new references, exported: Compose prefers the shell's variables to .env's.
+# The digest of the image a service's container runs now, if it was pulled from a registry.
+running_image() {
+    local container
+    container="$(compose ps -q "$1" 2>/dev/null || true)"
+    [[ -n $container ]] || return 0
+    docker image inspect -f '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' \
+        "$(docker inspect -f '{{.Image}}' "$container")" 2>/dev/null || true
+}
+
+declare -A previous=()
 for name in "${images[@]}"; do
-    current="$(grep -E "^$name=" .env | tail -n 1 | cut -d= -f2- || true)"
-    [[ ${current##*/} == *:* ]] || fail "$name in .env should look like registry/repository/name:tag, got '$current'"
-    export "$name=${current%:*}:$tag"
+    previous[$name]="$(running_image "${services[$name]}")"
+    if [[ -n $tag ]]; then
+        # Exported: Compose prefers the shell's variables to .env's.
+        current="$(grep -E "^$name=" .env | tail -n 1 | cut -d= -f2- || true)"
+        [[ ${current##*/} == *:* ]] || fail "$name in .env should look like registry/repository/name:tag, got '$current'"
+        export "$name=${current%:*}:$tag"
+    fi
 done
 
-echo "Deploying $tag"
+echo "Deploying ${tag:-latest}"
 if ! compose pull --quiet || ! compose up -d --wait; then
-    echo "Deploying $tag failed; starting the release .env names again" >&2
-    env -u API_IMAGE -u WEB_IMAGE docker compose -f compose.prod.yaml --env-file .env up -d || true
+    echo "Deploying ${tag:-latest} failed" >&2
+    if [[ -n ${previous[API_IMAGE]} && -n ${previous[WEB_IMAGE]} ]]; then
+        echo "Starting the images that were running before: ${previous[API_IMAGE]}, ${previous[WEB_IMAGE]}" >&2
+        API_IMAGE="${previous[API_IMAGE]}" WEB_IMAGE="${previous[WEB_IMAGE]}" compose up -d || true
+    fi
     exit 1
 fi
 
-for name in "${images[@]}"; do
-    sed -i "s#^$name=.*#$name=${!name}#" .env
-done
-
 compose ps
-echo "Deployed $tag"
+echo "Deployed ${tag:-latest}"
