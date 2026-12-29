@@ -4,6 +4,9 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.1.0 (2026-12-28)
+
+
 - Started from yii2-angular-docker-template v0.3.0, renamed to Stockroom.
 - **Roles:** `manager` (everything but the users admin) and `clerk` (stock and orders over a read-only catalog) join `admin` and `user`, with the permissions for categories, products, customers, stock, orders and the dashboard.
 - **Workspaces** ([ADR 021](docs/adr/021-workspaces-for-guests.md)): one shared workspace and one per guest. Users belong to one; `WorkspaceRecord` limits every domain query to the current workspace. The users admin sees only its own workspace's users.
@@ -14,3 +17,4 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 - **Dashboard** (`/api/dashboard`, the home page for those with `dashboard:read`): active products, low-stock products, orders by status and the latest stock movements, each from one query. The stock ledger, the order page and the dashboard load products with their stock up front (no query per row).
 - **Guests and demo data:** "Try it as a guest" (`POST /api/auth/guest`) signs in to a new workspace of fictional sample data, as a Manager, for 24 hours; limited to 5 an hour per address and 100 alive at once. `./yii demo/seed` fills an empty workspace; `./yii demo/prune` (and every guest sign-in) deletes expired guests with their data, role assignments and audit entries.
 - **Hardening:** nginx limits `/api/auth/` per client address (10 a minute, bursts of 10; 429 beyond), closing the template's TODO. Refused requests are logged as business events with the user and route. The smoke test also signs in as a guest.
+- **Dependencies:** egulias/email-validator 4.0.7, for two advisories against 4.0.5 (SMTP command injection, quadratic CPU use on long Unicode domain labels).
