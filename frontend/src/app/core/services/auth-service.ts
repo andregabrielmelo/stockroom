@@ -81,6 +81,19 @@ export class AuthService {
   }
 
   /**
+   * Signs in as a new guest: a workspace of their own with sample data, for 24 hours (ADR 021
+   * in the API). A 429 when the address or the server has too many guests.
+   */
+  signInAsGuest(): Observable<void> {
+    return this.http.post<AccessTokenResponse>(`${AUTH_PATH}/guest`, {}).pipe(
+      map((response) => {
+        this.currentUser.clear();
+        this.store(response);
+      }),
+    );
+  }
+
+  /**
    * Creates an account. It doesn't sign in: the API emails a confirmation link, and the account
    * can sign in once it's confirmed.
    */

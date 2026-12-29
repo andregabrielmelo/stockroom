@@ -19,7 +19,8 @@ import { ResendConfirmation } from '../../components/resend-confirmation/resend-
 
 /**
  * Sign-in. Goes on to `returnUrl` (set by authGuard), or /home. Signing in with an unconfirmed
- * email offers to send the confirmation link again.
+ * email offers to send the confirmation link again. "Try it as a guest" signs in to a workspace
+ * of sample data, without an account.
  */
 @Component({
   selector: 'app-login-page',
@@ -50,6 +51,8 @@ export class LoginPage implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   /** Signing in was refused until the email is confirmed. */
   readonly needsConfirmation = signal(false);
+  /** A guest sign-in is on its way (it seeds a workspace: a second or two). */
+  readonly startingGuest = signal(false);
 
   readonly model = signal({ email: '', password: '' });
   readonly form = form(this.model, (path) => {
@@ -96,6 +99,20 @@ export class LoginPage implements OnInit {
         return fieldErrors;
       }
     });
+  }
+
+  async tryAsGuest(): Promise<void> {
+    this.errorMessage.set(null);
+    this.needsConfirmation.set(false);
+    this.startingGuest.set(true);
+    try {
+      await firstValueFrom(this.authService.signInAsGuest(), { defaultValue: undefined });
+      this.goOn();
+    } catch (error) {
+      this.errorMessage.set(problemMessage(error, 'Could not start a guest session. Try again.'));
+    } finally {
+      this.startingGuest.set(false);
+    }
   }
 
   private goOn(): void {

@@ -34,6 +34,8 @@ return [
     'This Idempotency-Key was already used for a different request.' => 'Este Idempotency-Key já foi usado em outra requisição.',
     'This item doesn\'t exist.' => 'Este item não existe.',
     'This link is invalid or has expired.' => 'Este link é inválido ou expirou.',
+    'Too many guest sign-ins from this address. Try again in an hour.' => 'Muitas entradas como visitante deste endereço. Tente de novo em uma hora.',
+    'Too many guests are trying Stockroom right now. Try again later.' => 'Há visitantes demais testando o Stockroom agora. Tente de novo mais tarde.',
     'Unknown name in {attribute}: {name}.' => 'Nome desconhecido em {attribute}: {name}.',
     'Use a price of at least 0, with up to 2 decimal places.' => 'Use um preço de pelo menos 0, com até 2 casas decimais.',
     'Use letters, digits, dots, dashes and underscores.' => 'Use letras, dígitos, pontos, hifens e sublinhados.',

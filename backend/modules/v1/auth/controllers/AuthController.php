@@ -8,6 +8,7 @@ use app\core\exceptions\EmailNotConfirmedException;
 use app\core\exceptions\ValidationException;
 use app\core\models\User;
 use app\core\rest\Controller;
+use app\core\services\GuestServiceInterface;
 use app\core\services\UserServiceInterface;
 use app\modules\v1\auth\requests\ChangePasswordRequest;
 use app\modules\v1\auth\requests\EmailRequest;
@@ -20,6 +21,7 @@ use Random\RandomException;
 use Yii;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
+use yii\web\TooManyRequestsHttpException;
 use yii\web\UnauthorizedHttpException;
 
 /**
@@ -34,13 +36,18 @@ final class AuthController extends Controller
 {
     #[Override]
     public array $noAuthActions = [
-        'register', 'confirm-email', 'resend-confirmation', 'login', 'forgot-password', 'reset-password',
+        'register', 'confirm-email', 'resend-confirmation', 'login', 'forgot-password', 'reset-password', 'guest',
     ];
+
+    /** Guest sign-ins one address may make in GUEST_WINDOW seconds. */
+    public const int GUEST_SIGN_INS = 5;
+    public const int GUEST_WINDOW = 3600;
 
     public function __construct(
         $id,
         $module,
         private readonly UserServiceInterface $userService,
+        private readonly GuestServiceInterface $guestService,
         $config = [],
     ) {
         parent::__construct($id, $module, $config);
@@ -91,6 +98,29 @@ final class AuthController extends Controller
         $request = $this->validate(new LoginRequest(), Yii::$app->request->getBodyParams());
 
         return $this->userService->generateAccessToken($this->userService->authenticate((string) $request->email, (string) $request->password));
+    }
+
+    /**
+     * Signs in as a new guest (ADR 021): a workspace of their own with demo data, as a Manager,
+     * for GuestServiceInterface::GUEST_HOURS. Limited per client address, and in total.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws RandomException
+     * @throws TooManyRequestsHttpException
+     */
+    public function actionGuest(): array
+    {
+        $cache = Yii::$app->cache;
+        $key = ['guest-sign-in', Yii::$app->request->getUserIP()];
+        $used = $cache->get($key);
+        $used = is_int($used) ? $used : 0;
+        if ($used >= self::GUEST_SIGN_INS) {
+            throw new TooManyRequestsHttpException(Yii::t('app/error', 'Too many guest sign-ins from this address. Try again in an hour.'));
+        }
+        $cache->set($key, $used + 1, self::GUEST_WINDOW);
+
+        return $this->userService->generateAccessToken($this->guestService->createGuest());
     }
 
     /**

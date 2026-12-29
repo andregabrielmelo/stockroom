@@ -65,6 +65,16 @@ describe('AuthService', () => {
   describe('with nothing stored', () => {
     beforeEach(() => (service = create()));
 
+    it('signInAsGuest() keeps the token the API gives the new guest', async () => {
+      const done = firstValueFrom(service.signInAsGuest());
+      const guest = httpMock.expectOne('api/auth/guest');
+      expect(guest.request.method).toBe('POST');
+      guest.flush(tokens('guest'));
+      await done;
+
+      expect(service.accessToken()).toBe('guest');
+    });
+
     it('login() keeps the token, in storage too, and forgets the old profile', async () => {
       const done = firstValueFrom(service.login('ada@example.com', 'secret'));
       const login = httpMock.expectOne('api/auth/login');
