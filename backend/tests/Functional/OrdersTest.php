@@ -11,6 +11,7 @@ use app\core\models\StockMovement;
 use app\core\models\StockReservation;
 use app\core\models\Workspace;
 use tests\Support\ApiTestCase;
+use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;
 use tests\Support\TestResponse;
 use Yii;
@@ -21,6 +22,7 @@ use Yii;
  */
 final class OrdersTest extends ApiTestCase
 {
+    use CountsQueries;
     use DomainFixtures;
 
     public function testADraftCopiesThePricesAndSumsTheTotalExactly(): void
@@ -249,6 +251,26 @@ final class OrdersTest extends ApiTestCase
         $this->assertSame([$second['id']], $ids($this->get('/api/orders', ['q' => "#{$second['id']}"])));
         $this->assertSame([$second['id']], $ids($this->get('/api/orders', ['status' => 'cancelled'])));
         $this->assertSame([$second['id'], $first['id']], $ids($this->get('/api/orders')));
+    }
+
+    public function testAnOrdersPageTakesTheSameQueriesWhateverItsLines(): void
+    {
+        $customer = $this->customer();
+        $one = [$this->product('P-0')->id => 1];
+        $many = $one;
+        for ($i = 1; $i < 6; ++$i) {
+            $many[$this->product("P-$i")->id] = 1;
+        }
+        $this->signInAs(Role::Clerk);
+        $small = $this->draft($customer->id, $one)['id'];
+        $large = $this->draft($customer->id, $many)['id'];
+        $expand = ['expand' => 'customer,lines.product'];
+        $this->get("/api/orders/$small", $expand)->assertStatus(200);
+
+        $this->assertSame(
+            $this->countQueries(fn(): TestResponse => $this->get("/api/orders/$small", $expand)->assertStatus(200)),
+            $this->countQueries(fn(): TestResponse => $this->get("/api/orders/$large", $expand)->assertStatus(200)),
+        );
     }
 
     public function testOnlyOrderHoldersSeeOrChangeThem(): void

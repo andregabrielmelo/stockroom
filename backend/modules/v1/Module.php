@@ -7,6 +7,7 @@ namespace app\modules\v1;
 use app\modules\v1\auth\controllers\AuthController;
 use app\modules\v1\catalog\controllers\CategoriesController;
 use app\modules\v1\catalog\controllers\ProductsController;
+use app\modules\v1\dashboard\controllers\DashboardController;
 use app\modules\v1\inventory\controllers\StockMovementsController;
 use app\modules\v1\orders\controllers\CustomersController;
 use app\modules\v1\orders\controllers\OrdersController;
@@ -16,7 +17,7 @@ use Override;
 use yii\base\Module as YiiModule;
 
 /**
- * The API's endpoints. Each feature keeps its code in a folder of its own (auth/, users/, catalog/, inventory/, orders/), and
+ * The API's endpoints. Each feature keeps its code in a folder of its own (auth/, users/, catalog/, inventory/, orders/, dashboard/), and
  * its controllers are listed here: routes are `v1/<controller>/<action>` (config/routes.php).
  */
 final class Module extends YiiModule
@@ -32,5 +33,6 @@ final class Module extends YiiModule
         'stock-movements' => StockMovementsController::class,
         'customers' => CustomersController::class,
         'orders' => OrdersController::class,
+        'dashboard' => DashboardController::class,
     ];
 }

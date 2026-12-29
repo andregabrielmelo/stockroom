@@ -44,6 +44,10 @@ final class StockMovementSearch extends SearchModel
         $query = $dataProvider->query;
         $movements = StockMovement::tableName();
         $query->andFilterWhere(["$movements.product_id" => $this->product_id, "$movements.type" => $this->type]);
+        if (in_array('product', (array) $this->expand, true)) {
+            // A product's fields include its stock.
+            $query->with('product.balance');
+        }
 
         return $dataProvider;
     }
