@@ -45,6 +45,7 @@
         @if (editable()) {
           <hlm-select
             [value]="form.customer_id().value() || null"
+            [itemToString]="customerLabel()"
             (valueChange)="chooseCustomer($event)"
           >
             <hlm-select-trigger class="w-full" buttonId="order-customer">
@@ -87,6 +88,7 @@
                   @if (editable()) {
                     <hlm-select
                       [value]="line.product_id().value() || null"
+                      [itemToString]="productLabel()"
                       (valueChange)="chooseProduct(index, $event)"
                     >
                       <hlm-select-trigger

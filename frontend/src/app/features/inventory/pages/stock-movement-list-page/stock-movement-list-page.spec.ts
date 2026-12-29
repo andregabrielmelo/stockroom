@@ -118,8 +118,11 @@ describe('StockMovementListPage', () => {
       7,
     );
 
+    const text = (id: string) => document.querySelector(`[id="${id}"]`)?.textContent.trim();
+    expect(text('movements-product')).toBe('KB-1 · Product KB-1');
     button(element, 'Receive stock')!.click();
     await fixture.whenStable();
+    expect(text('movement-product')).toBe('KB-1 · Product KB-1');
     expect(dialog('Receive stock')?.textContent).toContain('12 on hand, 5 reserved, 7 available');
     fill('movement-quantity', '20');
     fill('movement-note', ' PO 42 ');

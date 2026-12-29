@@ -24,7 +24,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSelectImports, selectLabels } from '@spartan-ng/helm/select';
 import { firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../../../core/types/problem';
 import { FieldErrors } from '../../../../shared/components/field-errors/field-errors';
@@ -79,6 +79,13 @@ export class StockMovementDialog {
   private readonly productOptions = rxResource({ stream: () => this.service.products() });
   protected readonly products = computed(() =>
     this.productOptions.hasValue() ? this.productOptions.value().items : [],
+  );
+  protected readonly productLabel = computed(() =>
+    selectLabels(
+      this.products(),
+      (product) => product.id,
+      (product) => `${product.sku} · ${product.name}`,
+    ),
   );
   protected readonly chosen = computed(() =>
     this.products().find((product) => product.id === this.model().product_id),

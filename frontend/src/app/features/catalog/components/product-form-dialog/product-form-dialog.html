@@ -43,6 +43,7 @@
         <label hlmFieldLabel for="product-category">Category</label>
         <hlm-select
           [value]="form.category_id().value() || null"
+          [itemToString]="categoryLabel()"
           (valueChange)="chooseCategory($event)"
         >
           <hlm-select-trigger class="w-full" buttonId="product-category">

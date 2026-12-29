@@ -57,6 +57,7 @@ return submit(this.form, async () => {
 ## UI
 
 - Spartan components from `shared/ui` (`ng g @spartan-ng/cli:ui <name>` adds one), imported as `@spartan-ng/helm/<name>`; lucide icons through `@ng-icons`.
+- An `hlm-select` shows `itemToString(value)` in its trigger, never the chosen item's text, so one whose values aren't their labels (ids, enum values) gets `[itemToString]`, built with `selectLabels()` from `@spartan-ng/helm/select`.
 - Theme tokens only (`bg-background`, `text-muted-foreground`, `text-destructive`); no palette colors or `dark:` variants.
 - Lists: `app-data-table` with an `actions` column; create and edit in a dialog component that saves itself; destructive actions confirmed in `hlm-alert-dialog`; success as a `toast`.
 

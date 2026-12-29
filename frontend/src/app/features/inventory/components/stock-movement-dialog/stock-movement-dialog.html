@@ -20,6 +20,7 @@
         <label hlmFieldLabel for="movement-product">Product</label>
         <hlm-select
           [value]="form.product_id().value() || null"
+          [itemToString]="productLabel()"
           (valueChange)="chooseProduct($event)"
         >
           <hlm-select-trigger class="w-full" buttonId="movement-product">

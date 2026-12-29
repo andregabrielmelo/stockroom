@@ -24,7 +24,12 @@
     [loading]="orders.isLoading()"
     [error]="loadError()"
   >
-    <hlm-select dataTableToolbar [value]="status() ?? ''" (valueChange)="filterStatus($event)">
+    <hlm-select
+      dataTableToolbar
+      [value]="status() ?? ''"
+      [itemToString]="statusLabel"
+      (valueChange)="filterStatus($event)"
+    >
       <hlm-select-trigger size="sm" buttonId="orders-status" aria-label="Status">
         <hlm-select-value />
       </hlm-select-trigger>

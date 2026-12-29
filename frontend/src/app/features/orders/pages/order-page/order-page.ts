@@ -19,7 +19,7 @@ import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSelectImports, selectLabels } from '@spartan-ng/helm/select';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { type Observable, firstValueFrom, of } from 'rxjs';
 import { Permission } from '../../../../core/enums/permissions';
@@ -144,6 +144,20 @@ export class OrderPage {
     );
     return [...active, ...own];
   });
+  protected readonly customerLabel = computed(() =>
+    selectLabels(
+      this.customers(),
+      (customer) => customer.id,
+      (customer) => customer.name,
+    ),
+  );
+  protected readonly productLabel = computed(() =>
+    selectLabels(
+      this.products(),
+      (product) => product.id,
+      (product) => this.optionLabel(product),
+    ),
+  );
 
   protected readonly isNew = computed(() => this.id() === undefined);
   protected readonly canWrite = computed(() =>
