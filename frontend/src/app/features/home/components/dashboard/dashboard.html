@@ -1,0 +1,100 @@
+@if (loadError(); as message) {
+  <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+} @else if (data(); as dashboard) {
+  <div class="grid gap-4 md:grid-cols-3">
+    <section hlmCard aria-labelledby="dashboard-products">
+      <div hlmCardHeader>
+        <h2 hlmCardTitle id="dashboard-products">Products</h2>
+        <p hlmCardDescription>Active in the catalog.</p>
+      </div>
+      <p hlmCardContent class="text-4xl font-semibold tabular-nums">
+        {{ dashboard.products.total }}
+      </p>
+      <div hlmCardFooter>
+        <a hlmBtn variant="outline" size="sm" routerLink="/products">
+          View products
+          <ng-icon name="lucideArrowRight" aria-hidden="true" />
+        </a>
+      </div>
+    </section>
+
+    <section hlmCard aria-labelledby="dashboard-low-stock">
+      <div hlmCardHeader>
+        <h2 hlmCardTitle id="dashboard-low-stock">Low stock</h2>
+        <p hlmCardDescription>Available under the product's minimum.</p>
+      </div>
+      <p
+        hlmCardContent
+        class="text-4xl font-semibold tabular-nums"
+        [class.text-destructive]="dashboard.products.low_stock > 0"
+      >
+        {{ dashboard.products.low_stock }}
+      </p>
+      <div hlmCardFooter>
+        <a
+          hlmBtn
+          variant="outline"
+          size="sm"
+          routerLink="/products"
+          [queryParams]="{ low: 'true' }"
+        >
+          See what to reorder
+          <ng-icon name="lucideArrowRight" aria-hidden="true" />
+        </a>
+      </div>
+    </section>
+
+    <section hlmCard aria-labelledby="dashboard-orders">
+      <div hlmCardHeader>
+        <h2 hlmCardTitle id="dashboard-orders">Orders</h2>
+        <p hlmCardDescription>By status.</p>
+      </div>
+      <ul hlmCardContent class="grid gap-1">
+        @for (status of statuses; track status.value) {
+          <li>
+            <a
+              class="hover:bg-muted flex items-center justify-between rounded-md px-2 py-1"
+              routerLink="/orders"
+              [queryParams]="{ status: status.value }"
+            >
+              <span>{{ status.label }}</span>
+              <span class="font-semibold tabular-nums">{{ dashboard.orders[status.value] }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <section hlmCard aria-labelledby="dashboard-movements">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle id="dashboard-movements">Recent stock movements</h2>
+      <p hlmCardDescription>What came in, what left, and the corrections.</p>
+    </div>
+    <div hlmCardContent>
+      @if (dashboard.recent_movements.length === 0) {
+        <p class="text-muted-foreground text-sm">No stock movements yet.</p>
+      } @else {
+        <ul class="divide-y">
+          @for (movement of dashboard.recent_movements; track movement.id) {
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+              <span class="text-muted-foreground w-40 shrink-0">{{ when(movement) }}</span>
+              <span hlmBadge variant="outline" class="capitalize">{{ movement.type }}</span>
+              <span class="grow">
+                <span class="font-medium">{{ movement.product?.sku }}</span>
+                <span class="text-muted-foreground"> · {{ movement.product?.name }}</span>
+              </span>
+              <span class="font-semibold tabular-nums">{{ signed(movement.quantity_delta) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div hlmCardFooter>
+      <a hlmBtn variant="outline" size="sm" routerLink="/stock">
+        View the stock ledger
+        <ng-icon name="lucideArrowRight" aria-hidden="true" />
+      </a>
+    </div>
+  </section>
+}

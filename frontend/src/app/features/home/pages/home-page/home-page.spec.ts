@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { HomePage } from './home-page';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
@@ -11,6 +13,8 @@ describe('HomePage', () => {
       imports: [HomePage],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: CurrentUserService,
           useValue: {
@@ -21,6 +25,14 @@ describe('HomePage', () => {
       ],
     });
     const fixture = TestBed.createComponent(HomePage);
+    TestBed.tick();
+    for (const request of TestBed.inject(HttpTestingController).match('api/dashboard')) {
+      request.flush({
+        products: { total: 0, low_stock: 0 },
+        orders: { draft: 0, confirmed: 0, shipped: 0, cancelled: 0 },
+        recent_movements: [],
+      });
+    }
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -44,5 +56,12 @@ describe('HomePage', () => {
 
     const admin = await render([Permission.UsersRead]);
     expect(admin.querySelector('a[href="/users"]')?.textContent).toContain('Manage users');
+  });
+
+  it('shows the dashboard instead with dashboard:read', async () => {
+    const element = await render([Permission.DashboardRead]);
+
+    expect(element.querySelector('app-dashboard')).not.toBeNull();
+    expect(element.querySelector('a[href="/profile"]')).toBeNull();
   });
 });

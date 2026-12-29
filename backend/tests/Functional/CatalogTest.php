@@ -10,11 +10,11 @@ use app\core\models\Product;
 use app\core\models\StockBalance;
 use app\core\models\Workspace;
 use tests\Support\ApiTestCase;
+use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;
 use tests\Support\TestResponse;
 use Yii;
 use yii\db\StaleObjectException;
-use yii\log\Logger;
 
 /**
  * /api/categories and /api/products: managers change the catalog, clerks read it, and each
@@ -22,6 +22,7 @@ use yii\log\Logger;
  */
 final class CatalogTest extends ApiTestCase
 {
+    use CountsQueries;
     use DomainFixtures;
 
     public function testClerksReadTheCatalogButCantChangeIt(): void
@@ -205,26 +206,5 @@ final class CatalogTest extends ApiTestCase
         $many = $this->countQueries(fn(): TestResponse => $this->get('/api/products', ['expand' => 'category'])->assertStatus(200));
 
         $this->assertSame($few, $many);
-    }
-
-    private function countQueries(callable $request): int
-    {
-        $logger = Yii::getLogger();
-        $logger->flush();
-        $logger->messages = [];
-        $request();
-
-        return count(array_filter(
-            $this->loggedMessages(),
-            static fn(array $message): bool => $message[1] === Logger::LEVEL_PROFILE_BEGIN && str_starts_with($message[2], 'yii\db\Command::query'),
-        ));
-    }
-
-    /**
-     * @return array<array{mixed, int, string, float, array<mixed>, int}>
-     */
-    private function loggedMessages(): array
-    {
-        return Yii::getLogger()->messages;
     }
 }

@@ -10,7 +10,9 @@ use app\core\models\StockMovement;
 use app\core\models\Workspace;
 use LogicException;
 use tests\Support\ApiTestCase;
+use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;
+use tests\Support\TestResponse;
 use Yii;
 use yii\db\IntegrityException;
 
@@ -20,6 +22,7 @@ use yii\db\IntegrityException;
  */
 final class InventoryTest extends ApiTestCase
 {
+    use CountsQueries;
     use DomainFixtures;
 
     public function testAReceiptAddsToTheStockAndIsRecorded(): void
@@ -185,6 +188,24 @@ final class InventoryTest extends ApiTestCase
         $this->assertSame([-1, 3], array_column($items, 'quantity_delta'));
         $this->assertSame(['KB-01', 'KB-01'], array_column(array_column($items, 'product'), 'sku'));
         $this->assertSame(['adjustment'], array_column($this->get('/api/stock-movements', ['type' => 'adjustment'])->json()['items'], 'type'));
+    }
+
+    public function testTheLedgerTakesTheSameQueriesWhateverItsRows(): void
+    {
+        $this->signInAs(Role::Clerk);
+        $list = fn(): TestResponse => $this->get('/api/stock-movements', ['expand' => 'product'])->assertStatus(200);
+        $receive = function (): void {
+            $product = $this->product('P-' . StockMovement::find()->count());
+            $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 1])->assertStatus(201);
+        };
+        $receive();
+        $list();
+        $few = $this->countQueries($list);
+        for ($i = 0; $i < 5; ++$i) {
+            $receive();
+        }
+
+        $this->assertSame($few, $this->countQueries($list));
     }
 
     public function testOnlyStockHoldersSeeOrChangeIt(): void

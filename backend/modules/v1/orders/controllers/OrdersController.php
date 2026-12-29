@@ -56,6 +56,18 @@ final class OrdersController extends ActiveController
     }
 
     /**
+     * With its customer and lines loaded, for `?expand=customer,lines.product`.
+     *
+     * @throws NotFoundHttpException
+     */
+    #[Override]
+    public function findModel(string $id): Order
+    {
+        return Order::findWithLines()->andWhere([Order::tableName() . '.id' => (int) $id])->one()
+            ?? throw new NotFoundHttpException(Yii::t('app/error', 'This item doesn\'t exist.'));
+    }
+
+    /**
      * @throws ValidationException
      */
     public function actionCreate(): Order

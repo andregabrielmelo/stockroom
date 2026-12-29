@@ -14,6 +14,7 @@ return [
 
     'POST api/auth/<action:(register|confirm-email|resend-confirmation|login|refresh|logout|forgot-password|reset-password|change-password)>' => 'v1/auth/<action>',
 
+    'GET,HEAD api/dashboard' => 'v1/dashboard/view',
     'GET,HEAD api/users/me' => 'v1/me/view',
     'PATCH api/users/me' => 'v1/me/update',
     // GET/POST /api/users, GET/PUT/PATCH/DELETE /api/users/{id}, OPTIONS on both.

@@ -301,9 +301,8 @@ final readonly class OrderService implements OrderServiceInterface
 
     private function reloaded(Order $order): Order
     {
-        $order->refresh();
-
-        return $order;
+        return Order::findWithLines()->andWhere([Order::tableName() . '.id' => $order->id])->one()
+            ?? throw new LogicException("Order $order->id disappeared.");
     }
 
     private function log(string $message, Order $order): void
