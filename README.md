@@ -4,7 +4,7 @@ A small inventory and orders app: products and categories, a stock ledger that k
 
 It starts from my open-source [Yii2 + Angular Docker template](https://github.com/andregabrielmelo/yii2-angular-docker-template), which provides sign-in, users, roles and permissions, the REST core, the Angular shell, CI and the production images. Stockroom's own work is the domain: stock consistency under concurrent orders, order state transitions, and guest workspaces.
 
-> Work in progress: the catalog, inventory, orders and dashboard land one slice at a time ([CHANGELOG.md](CHANGELOG.md)).
+> Not released yet: [CHANGELOG.md](CHANGELOG.md) lists what's in.
 
 ## Roles
 
@@ -20,6 +20,17 @@ A new account is a plain user until an admin gives it a role. On a fresh databas
 
 ```bash
 docker compose exec api ./yii user/assign-role you@example.com admin
+```
+
+## Trying it
+
+**Try it as a guest** on the sign-in page needs no account: it makes a workspace of your own, filled with fictional sample data (25 products in 5 categories, customers, and orders in every status), and signs you in there as a Manager. Nobody else sees it, and it's deleted after 24 hours ([ADR 021](docs/adr/021-workspaces-for-guests.md)). One address gets 5 guests an hour, and at most 100 are alive at once.
+
+The same sample data can fill the shared workspace, while it has no products:
+
+```bash
+docker compose exec api ./yii demo/seed       # the shared workspace (demo/seed 7: workspace 7)
+docker compose exec api ./yii demo/prune      # delete expired guests (signing in as a guest also does)
 ```
 
 ## What runs

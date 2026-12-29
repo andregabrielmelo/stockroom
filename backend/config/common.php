@@ -13,6 +13,10 @@ use app\core\components\RequestId;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
+use app\core\services\DemoData;
+use app\core\services\DemoDataInterface;
+use app\core\services\GuestService;
+use app\core\services\GuestServiceInterface;
 use app\core\services\OrderService;
 use app\core\services\OrderServiceInterface;
 use app\core\services\StockService;
@@ -66,6 +70,17 @@ $config = [
             OrderServiceInterface::class => static fn(): OrderServiceInterface => new OrderService(
                 db: Yii::$app->db,
                 stock: Yii::$container->get(StockServiceInterface::class),
+            ),
+            DemoDataInterface::class => static fn(): DemoDataInterface => new DemoData(
+                db: Yii::$app->db,
+                stock: Yii::$container->get(StockServiceInterface::class),
+                orders: Yii::$container->get(OrderServiceInterface::class),
+            ),
+            GuestServiceInterface::class => static fn(): GuestServiceInterface => new GuestService(
+                db: Yii::$app->db,
+                demoData: Yii::$container->get(DemoDataInterface::class),
+                authManager: Yii::$app->authManager,
+                security: Yii::$app->security,
             ),
         ],
     ],

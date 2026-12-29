@@ -99,6 +99,12 @@ Sign up at the site, confirm the address, then make yourself the admin:
 docker compose -f compose.prod.yaml --env-file .env exec api ./yii user/assign-role you@example.com admin
 ```
 
+Guests prune expired guests each time one signs in. To keep a quiet server tidy too, run the prune hourly from the `deploy` user's crontab (`crontab -e`):
+
+```cron
+17 * * * * cd /home/deploy/stockroom && docker compose -f compose.prod.yaml --env-file .env exec -T api ./yii demo/prune >/dev/null
+```
+
 ### Automatic deploys
 
 The Deploy job's key can do nothing but deploy: `authorized_keys` gives it `deploy.sh` as its forced command, with `restrict`, and the script accepts only a commit SHA.

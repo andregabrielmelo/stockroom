@@ -55,6 +55,23 @@
       <button type="submit" [disabled]="form().submitting()" hlmBtn class="w-full">Sign in</button>
     </form>
 
+    <div class="mt-6 border-t pt-6">
+      <p class="text-muted-foreground mb-3 text-sm">
+        Just looking? Try Stockroom with sample data in a workspace of your own, deleted after 24
+        hours.
+      </p>
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        class="w-full"
+        [disabled]="startingGuest()"
+        (click)="tryAsGuest()"
+      >
+        {{ startingGuest() ? 'Preparing your workspace…' : 'Try it as a guest' }}
+      </button>
+    </div>
+
     <p class="mt-4 text-sm">
       <a routerLink="/auth/forgot-password" class="font-medium underline underline-offset-4">
         Forgot your password?
