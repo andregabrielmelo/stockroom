@@ -4,6 +4,7 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+- **Breaking: soft delete instead of archived** ([ADR 024](docs/adr/024-soft-delete-for-the-catalog-and-customers.md)): categories, products and customers lose `archived` and get `deleted_at`. `DELETE /api/{categories,products,customers}/{id}` soft-deletes and `POST .../{id}/restore` brings the row back; `?deleted=true` lists the deleted ones. Archived rows become deleted. The pages have Delete (confirmed) and Restore in each row and a "Deleted only" filter instead of the archived checkboxes.
 - **Fail fast:** the mailer is built at startup, so a bad `MAILER_DSN` (a typo, or a scheme like `resend://` whose bridge isn't installed) stops `migrate`, and with it the deploy, instead of answering every sign-in with a 500.
 
 ## 0.2.0 (2026-12-29)

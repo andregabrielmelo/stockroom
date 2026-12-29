@@ -27,6 +27,7 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [021](021-workspaces-for-guests.md) | Workspaces: one shared, one per guest (supersedes 015) |
 | [022](022-physical-and-reserved-stock.md) | Physical and reserved stock: a ledger and a balance |
 | [023](023-order-transitions.md) | Order transitions: one transaction each, guarded by the version |
+| [024](024-soft-delete-for-the-catalog-and-customers.md) | Categories, products and customers soft-delete; no archived flag |
 
 The records were consolidated on 2026-12-26: each states only what holds today, and the alternatives that were tried are in its Context. The 28 records before that, with their superseded decisions, are in the git history before that change.
 
