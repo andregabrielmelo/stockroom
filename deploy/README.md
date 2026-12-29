@@ -58,32 +58,31 @@ docker compose -f compose.prod.yaml --env-file .env exec db pg_dump -U app app |
 
 ## Stockroom on stockroom.andremelo.me
 
-The live site runs on the same server as Cartly (`127.0.0.1:8080`) and the portfolio (`127.0.0.1:18090`), behind its shared nginx, so Stockroom's `web` listens on `127.0.0.1:18100`. Merges into `main` publish the images (`images.yml`), and the Deploy job then runs [`server/deploy.sh`](server/deploy.sh) on the server with that commit. It skips until the repository variable `DEPLOY_HOST` is set.
+The live site runs on the same server as Cartly (`127.0.0.1:8080`) and the portfolio (`127.0.0.1:18090`), behind its shared nginx, so Stockroom's `web` listens on `127.0.0.1:18100`. It lives in `/opt/stockroom`, as `compose.yaml` (this folder's `compose.prod.yaml`) and `.env`, so plain `docker compose` commands work there. `.env` names the `latest` images: merges into `main` publish the images (`images.yml`) as `latest` and as the commit, and the Deploy job then runs [`server/deploy.sh`](server/deploy.sh) on the server, which pulls and starts `latest`. It skips until the repository variable `DEPLOY_HOST` is set.
 
 ### First time on the server
 
-Once DNS for `stockroom.andremelo.me` points at the server, as the `deploy` user (who can run Docker):
+Once DNS for `stockroom.andremelo.me` points at the server, make the folder (`sudo install -d -o deploy -g deploy /opt/stockroom`) and, as the `deploy` user (who can run Docker):
 
 ```bash
-mkdir -p ~/stockroom && cd ~/stockroom
-curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/compose.prod.yaml
-curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/env.template
+cd /opt/stockroom
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/compose.prod.yaml
+curl -fsSL -o .env https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/env.template
 curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/server/deploy.sh
 curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/nginx/stockroom.andremelo.me.conf
-chmod 755 deploy.sh
-cp env.template .env && chmod 600 .env
+chmod 755 deploy.sh && chmod 600 .env
 ```
 
 In `.env` set:
 
-- `API_IMAGE=ghcr.io/andregabrielmelo/stockroom/api:<sha>` and `WEB_IMAGE=ghcr.io/andregabrielmelo/stockroom/web:<sha>`, with the SHA of main's latest Images run (its summary prints both lines);
+- `API_IMAGE=ghcr.io/andregabrielmelo/stockroom/api:latest` and `WEB_IMAGE=ghcr.io/andregabrielmelo/stockroom/web:latest`;
 - `APP_URL=https://stockroom.andremelo.me`, `WEB_PORT=18100`, `TRUSTED_PROXIES=172.16.0.0/12`;
 - `DB_PASSWORD` (`openssl rand -base64 32`), `JWT_SECRET` (`openssl rand -base64 48`), `MAILER_DSN` and `MAILER_FROM`.
 
 Then start it, get the certificate and enable the site:
 
 ```bash
-./deploy.sh <sha>
+./deploy.sh
 curl -s http://127.0.0.1:18100/api/health-check
 sudo certbot certonly --nginx -d stockroom.andremelo.me
 sudo cp stockroom.andremelo.me.conf /etc/nginx/sites-available/stockroom.andremelo.me
@@ -91,32 +90,36 @@ sudo ln -s /etc/nginx/sites-available/stockroom.andremelo.me /etc/nginx/sites-en
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-The images start private on GitHub's registry: make the `stockroom/api` and `stockroom/web` packages public (Package settings → Change visibility), or `docker login ghcr.io` on the server with a token that can read them.
+The images start private on GitHub's registry: make the `stockroom/api` and `stockroom/web` packages public (Package settings → Change visibility), or `docker login ghcr.io` on the server with a token that can read them. Don't run `docker compose build` or `up --build` here: the server has no source, and a failed pull makes Compose try to build (`additional privileges requested: … fs.read=..`); fix the pull instead.
 
 Sign up at the site, confirm the address, then make yourself the admin:
 
 ```bash
-docker compose -f compose.prod.yaml --env-file .env exec api ./yii user/assign-role you@example.com admin
+docker compose exec api ./yii user/assign-role you@example.com admin
 ```
 
 Guests prune expired guests each time one signs in. To keep a quiet server tidy too, run the prune hourly from the `deploy` user's crontab (`crontab -e`):
 
 ```cron
-17 * * * * cd /home/deploy/stockroom && docker compose -f compose.prod.yaml --env-file .env exec -T api ./yii demo/prune >/dev/null
+17 * * * * cd /opt/stockroom && docker compose exec -T api ./yii demo/prune >/dev/null
 ```
+
+### Updating and rolling back
+
+`./deploy.sh` (or `docker compose pull && docker compose up -d --wait`) runs the newest release. The Deploy job does the same after every merge into `main`. To roll back, run `./deploy.sh <an older commit SHA>`: it starts that commit's images without changing `.env`, so the next deploy (or `docker compose up`) is back on `latest`. If a deploy fails, the script starts the images that were running before again and exits non-zero.
 
 ### Automatic deploys
 
-The Deploy job's key can do nothing but deploy: `authorized_keys` gives it `deploy.sh` as its forced command, with `restrict`, and the script accepts only a commit SHA.
+The Deploy job's key can do nothing but deploy: `authorized_keys` gives it `deploy.sh` as its forced command, with `restrict`, and the script accepts nothing but an optional commit SHA.
 
 1. On your machine, make a key used for nothing else: `ssh-keygen -t ed25519 -N '' -C stockroom-deploy -f stockroom-deploy`.
 2. On the server, add its public half to `~deploy/.ssh/authorized_keys`:
 
    ```text
-   restrict,command="/home/deploy/stockroom/deploy.sh" ssh-ed25519 AAAA… stockroom-deploy
+   restrict,command="/opt/stockroom/deploy.sh" ssh-ed25519 AAAA… stockroom-deploy
    ```
 
-3. The host key, so the job trusts only your server: on the server, `echo "andremelo.me $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`.
+3. The host key, so the job trusts only your server: on the server, `echo "andremelo.me $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`. The first word must be exactly `DEPLOY_HOST`'s value.
 4. In the GitHub repository, Settings → Environments → `production`: add the secrets `DEPLOY_SSH_KEY` (the private key file) and `DEPLOY_KNOWN_HOSTS` (the line from step 3). Under Settings → Secrets and variables → Actions → Variables, add `DEPLOY_HOST` = `andremelo.me`. Delete the key from your machine.
 
-To roll back, run `~/stockroom/deploy.sh <an older sha>`. If `compose.prod.yaml` changes in a release, the Deploy job prints the difference and stops: copy the new file to `~/stockroom` (and any new variable into `.env`), then run `./deploy.sh <sha>`.
+If `compose.prod.yaml` changes in a release, the Deploy job prints the difference and stops: copy the new file to `/opt/stockroom/compose.yaml` (and any new variable into `.env`), then run `./deploy.sh`.
