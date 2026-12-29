@@ -4,3 +4,6 @@
 # A fixed HS256 key used only by the JwtIssuer unit test (now JwtTest, whose line carries
 # a gitleaks:allow comment).
 4cd6e3a84dd5acfb9d4e8e7ac4f6573d1c82555f:backend/tests/Unit/JwtIssuerTest.php:generic-api-key:14
+
+# A made-up Idempotency-Key in InventoryTest's replay test: random-looking text after "Key".
+30842f3e764d604cf8b0170338e83383af108eef:backend/tests/Functional/InventoryTest.php:generic-api-key:42
