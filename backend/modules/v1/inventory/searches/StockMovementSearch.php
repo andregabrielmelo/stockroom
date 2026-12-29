@@ -32,7 +32,7 @@ final class StockMovementSearch extends SearchModel
         return [
             ...parent::rules(),
             [['product_id'], 'integer'],
-            [['type'], 'in', 'range' => array_column(StockMovementType::cases(), 'value')],
+            [['type'], 'in', 'range' => StockMovementType::values()],
         ];
     }
 

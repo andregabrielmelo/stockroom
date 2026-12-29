@@ -1,0 +1,61 @@
+<hlm-dialog>
+  <hlm-dialog-content *hlmDialogPortal class="sm:max-w-md">
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>{{ title() }}</h2>
+    </hlm-dialog-header>
+
+    <form novalidate (submit)="onSubmit($event)" [attr.aria-label]="title()" class="grid gap-4">
+      @if (error(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+
+      <hlm-field>
+        <label hlmFieldLabel for="customer-name">Name</label>
+        <input
+          hlmInput
+          id="customer-name"
+          [formField]="form.name"
+          aria-describedby="customer-name-errors"
+        />
+        <app-field-errors [field]="form.name" for="customer-name" />
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="customer-email">Email (optional)</label>
+        <input
+          hlmInput
+          id="customer-email"
+          type="email"
+          [formField]="form.email"
+          aria-describedby="customer-email-errors"
+        />
+        <app-field-errors [field]="form.email" for="customer-email" />
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="customer-document">Tax or company number (optional)</label>
+        <input
+          hlmInput
+          id="customer-document"
+          [formField]="form.document"
+          aria-describedby="customer-document-errors"
+        />
+        <app-field-errors [field]="form.document" for="customer-document" />
+      </hlm-field>
+
+      @if (editing() !== null) {
+        <hlm-field orientation="horizontal">
+          <hlm-checkbox inputId="customer-archived" [formField]="form.archived" />
+          <label hlmFieldLabel for="customer-archived">Archived (hidden from new orders)</label>
+        </hlm-field>
+      }
+
+      <hlm-dialog-footer>
+        <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+        <button hlmBtn type="submit" [disabled]="form().submitting()">
+          {{ editing() === null ? 'Create customer' : 'Save' }}
+        </button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

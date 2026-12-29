@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace tests\Support;
 
 use app\core\models\Category;
+use app\core\models\Customer;
 use app\core\models\Product;
 use app\core\models\StockBalance;
 use app\core\models\Workspace;
@@ -24,10 +25,10 @@ trait DomainFixtures
         return $category;
     }
 
-    private function product(string $sku, string $name = 'Product', ?Category $category = null, int $minStock = 0): Product
+    private function product(string $sku, string $name = 'Product', ?Category $category = null, int $minStock = 0, string $price = '10'): Product
     {
         $category ??= $this->category("Category for $sku");
-        $product = new Product(['sku' => $sku, 'name' => $name, 'category_id' => $category->id, 'unit_price' => '10', 'min_stock' => $minStock]);
+        $product = new Product(['sku' => $sku, 'name' => $name, 'category_id' => $category->id, 'unit_price' => $price, 'min_stock' => $minStock]);
         $this->assertTrue($product->save(), json_encode($product->errors, JSON_THROW_ON_ERROR));
 
         return $product;
@@ -47,6 +48,14 @@ trait DomainFixtures
         $this->assertNotNull($balance);
 
         return $balance;
+    }
+
+    private function customer(string $name = 'Acme Ltd.', bool $archived = false): Customer
+    {
+        $customer = new Customer(['name' => $name, 'archived' => $archived]);
+        $this->assertTrue($customer->save(), json_encode($customer->errors, JSON_THROW_ON_ERROR));
+
+        return $customer;
     }
 
     private function guestWorkspace(): Workspace

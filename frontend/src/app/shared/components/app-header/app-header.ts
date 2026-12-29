@@ -29,9 +29,11 @@ export function initialsOf(
 
 /** The app's sections, in the top bar for those who may open them. */
 const SECTIONS: readonly { path: string; label: string; permission: Permission }[] = [
+  { path: '/orders', label: 'Orders', permission: Permission.OrdersRead },
   { path: '/products', label: 'Products', permission: Permission.ProductsRead },
   { path: '/categories', label: 'Categories', permission: Permission.CategoriesRead },
   { path: '/stock', label: 'Stock', permission: Permission.StockRead },
+  { path: '/customers', label: 'Customers', permission: Permission.CustomersRead },
   { path: '/users', label: 'Users', permission: Permission.UsersRead },
 ];
 

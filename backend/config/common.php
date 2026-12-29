@@ -13,6 +13,8 @@ use app\core\components\RequestId;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
+use app\core\services\OrderService;
+use app\core\services\OrderServiceInterface;
 use app\core\services\StockService;
 use app\core\services\StockServiceInterface;
 use app\core\services\UserService;
@@ -61,6 +63,10 @@ $config = [
                 senderName: $appName,
             ),
             StockServiceInterface::class => static fn(): StockServiceInterface => new StockService(db: Yii::$app->db),
+            OrderServiceInterface::class => static fn(): OrderServiceInterface => new OrderService(
+                db: Yii::$app->db,
+                stock: Yii::$container->get(StockServiceInterface::class),
+            ),
         ],
     ],
     'components' => [
