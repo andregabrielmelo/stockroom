@@ -118,4 +118,11 @@ echo "$me" | grep -q "\"email\":\"$admin_email\"" || fail "users/me: $me"
 echo "$me" | grep -q '"roles":\[[^]]*"admin"' || fail "the admin isn't an admin: $me"
 pass "GET /api/users/me as the admin"
 
+guest=$(curl -sf -X POST -H 'Content-Type: application/json' -d '{}' "$base/api/auth/guest") || fail "POST /api/auth/guest"
+guest_token=$(echo "$guest" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+[ -n "$guest_token" ] || fail "guest: $guest"
+dashboard=$(curl -sf -H "Authorization: Bearer $guest_token" "$base/api/dashboard") || fail "GET /api/dashboard as the guest"
+echo "$dashboard" | grep -q '"products":{"total":24,' || fail "the guest's demo data: $dashboard"
+pass "POST /api/auth/guest signs in to a workspace of demo data"
+
 echo "Smoke test passed."

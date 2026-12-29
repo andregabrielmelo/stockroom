@@ -11,10 +11,8 @@ use app\core\models\StockBalance;
 use app\core\models\StockMovement;
 use app\core\rest\Controller;
 use Override;
-use Yii;
 use yii\db\Expression;
 use yii\filters\AccessControl;
-use yii\web\ForbiddenHttpException;
 
 /**
  * GET /api/dashboard, behind dashboard:read: four numbers about the current workspace, each from
@@ -43,7 +41,7 @@ final class DashboardController extends Controller
                     ['allow' => true, 'actions' => ['options']],
                     ['allow' => true, 'actions' => ['view'], 'permissions' => ['dashboard:read']],
                 ],
-                'denyCallback' => static fn(): never => throw new ForbiddenHttpException(Yii::t('app/error', 'You are not allowed to do this.')),
+                'denyCallback' => self::denyAccess(...),
             ],
         ];
     }
