@@ -4,6 +4,8 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.1.0 (2026-12-28)
+
 - Started from yii2-angular-docker-template v0.3.0, renamed to Stockroom.
 - **Roles:** `manager` (everything but the users admin) and `clerk` (stock and orders over a read-only catalog) join `admin` and `user`, with the permissions for categories, products, customers, stock, orders and the dashboard.
 - **Workspaces** ([ADR 021](docs/adr/021-workspaces-for-guests.md)): one shared workspace and one per guest. Users belong to one; `WorkspaceRecord` limits every domain query to the current workspace. The users admin sees only its own workspace's users.

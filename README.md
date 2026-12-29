@@ -4,7 +4,7 @@ A small inventory and orders app: products and categories, a stock ledger that k
 
 It starts from my open-source [Yii2 + Angular Docker template](https://github.com/andregabrielmelo/yii2-angular-docker-template), which provides sign-in, users, roles and permissions, the REST core, the Angular shell, CI and the production images. Stockroom's own work is the domain: stock consistency under concurrent orders, order state transitions, and guest workspaces.
 
-> Not released yet: [CHANGELOG.md](CHANGELOG.md) lists what's in.
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roles
 
