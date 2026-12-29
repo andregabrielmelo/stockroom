@@ -8,3 +8,4 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 - **Roles:** `manager` (everything but the users admin) and `clerk` (stock and orders over a read-only catalog) join `admin` and `user`, with the permissions for categories, products, customers, stock, orders and the dashboard.
 - **Workspaces** ([ADR 021](docs/adr/021-workspaces-for-guests.md)): one shared workspace and one per guest. Users belong to one; `WorkspaceRecord` limits every domain query to the current workspace. The users admin sees only its own workspace's users.
 - `./yii user/assign-role <email> <role>` gives the first admin their role.
+- **Catalog:** categories and products (`/api/categories`, `/api/products`), archived instead of deleted. A product has a SKU unique in its workspace, an exact two-decimal price, a minimum stock, and a stock balance (on hand, reserved, available). The products page filters by category, low stock and archived.

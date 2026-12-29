@@ -6,6 +6,9 @@ declare(strict_types=1);
 // tests/Unit/MessagesTest checks that every Yii::t('app/error', ...) in the code is here.
 
 return [
+    'A category with this name already exists.' => 'Já existe uma categoria com este nome.',
+    'A product with this SKU already exists.' => 'Já existe um produto com este SKU.',
+    'Choose a category that exists and isn\'t archived.' => 'Escolha uma categoria que exista e não esteja arquivada.',
     'Confirm your email address before signing in. We can send the link again.' => 'Confirme seu endereço de email antes de entrar. Podemos enviar o link de novo.',
     'Incorrect email or password.' => 'Email ou senha incorretos.',
     'Someone else changed this item. Reload it and try again.' => 'Outra pessoa alterou este item. Recarregue-o e tente novamente.',
@@ -16,6 +19,8 @@ return [
     'This item doesn\'t exist.' => 'Este item não existe.',
     'This link is invalid or has expired.' => 'Este link é inválido ou expirou.',
     'Unknown name in {attribute}: {name}.' => 'Nome desconhecido em {attribute}: {name}.',
+    'Use a price of at least 0, with up to 2 decimal places.' => 'Use um preço de pelo menos 0, com até 2 casas decimais.',
+    'Use letters, digits, dots, dashes and underscores.' => 'Use letras, dígitos, pontos, hifens e sublinhados.',
     'You are not allowed to do this.' => 'Você não tem permissão para fazer isso.',
     'You can\'t disable your own account.' => 'Você não pode desativar a sua própria conta.',
     'You can\'t do this to your own account.' => 'Você não pode fazer isso com a sua própria conta.',

@@ -6,18 +6,23 @@ declare(strict_types=1);
 // tests/Unit/MessagesTest checks that every Yii::t('app', ...) in the code is here.
 
 return [
-    'Choose a new password' => 'Escolher uma nova senha',
+    'Archived' => 'Arquivado',
+    'Category' => 'Categoria',
     'Choose a new password with this link. It works once, for one hour:' => 'Escolha uma nova senha com este link. Ele funciona uma vez, por uma hora:',
+    'Choose a new password' => 'Escolher uma nova senha',
     'Confirm email address' => 'Confirmar endereço de email',
-    'Confirm your email address' => 'Confirme seu endereço de email',
     'Confirm your email address to finish creating your account:' => 'Confirme seu endereço de email para terminar de criar sua conta:',
+    'Confirm your email address' => 'Confirme seu endereço de email',
     'Email' => 'Email',
     'Hello {name},' => 'Olá, {name},',
     'If you didn\'t ask to reset your password, ignore this email: your password stays the same.' => 'Se você não pediu para redefinir sua senha, ignore este email: sua senha continua a mesma.',
     'If you didn\'t create an account, ignore this email.' => 'Se você não criou uma conta, ignore este email.',
+    'Minimum stock' => 'Estoque mínimo',
     'Name' => 'Nome',
     'Password' => 'Senha',
     'Reset your password' => 'Redefina sua senha',
     'Roles' => 'Papéis',
+    'SKU' => 'SKU',
     'Status' => 'Situação',
+    'Unit price' => 'Preço unitário',
 ];
