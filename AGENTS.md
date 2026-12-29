@@ -8,7 +8,7 @@ The rules for any coding agent (Claude Code, GitHub Copilot, Cursor, Codex...) w
 - Build new things the way [Adding a feature, step by step](docs/adding-a-feature.md) does. The `users` feature (`core/models/User.php`, `core/services/UserService.php`, `modules/v1/users`, `frontend/src/app/features/users`) is the reference in the code.
 - Search before assuming something is missing: auth, permissions, error responses, soft delete, optimistic locking, auditing, rate limiting, pagination and search already exist in `backend/core` and `frontend/src/app/shared`.
 - Keep changes small and focused; don't refactor unrelated code on the way.
-- The template stays generic: no product features, names or company-specific code.
+- Business rules that span records (stock, order transitions) live in services in `core/services/`, each running in one transaction. Every domain model extends `WorkspaceRecord` ([ADR 021](docs/adr/021-workspaces-for-guests.md)).
 
 ## 2. Design principles
 

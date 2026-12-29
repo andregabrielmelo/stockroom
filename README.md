@@ -1,17 +1,26 @@
 # Stockroom
 
-A starting point for new projects: an **Angular** single-page app and a **Yii2 REST API** on **PostgreSQL**, run locally and shipped with **Docker Compose**.
+A small inventory and orders app: products and categories, a stock ledger that keeps physical and reserved quantities apart, customers, and orders that move from draft to confirmed (stock reserved), shipped (stock leaves the warehouse) or cancelled (the reservation is released). Built with **Yii2** (PHP 8.5) on **PostgreSQL** and **Angular**, run and shipped with **Docker Compose**.
 
-It comes with what most projects need before their first feature:
+It starts from my open-source [Yii2 + Angular Docker template](https://github.com/andregabrielmelo/yii2-angular-docker-template), which provides sign-in, users, roles and permissions, the REST core, the Angular shell, CI and the production images. Stockroom's own work is the domain: stock consistency under concurrent orders, order state transitions, and guest workspaces.
 
-- **Auth:** sign-up with email confirmation, sign-in with one 24-hour JWT (refreshable while valid), password reset and change, rate limiting.
-- **Users, roles and permissions:** `<resource>:<action>` permissions grouped into roles, enforced by the API and reflected in the UI; a users admin and a profile page.
-- **A REST core:** CRUD controllers with pagination, sorting, search that ignores case and accents, optimistic locking, soft delete and an audit log; every error in Yii's own shape, with the field errors of a 422; messages in English and pt-BR; JSON logs with request ids.
-- **The Angular app:** standalone components and signals, Signal Forms, Spartan UI on Tailwind, light and dark themes, server-side tables with their state in the URL.
-- **Quality:** PHPUnit and Vitest suites, PHPStan level 8, PHP-CS-Fixer, Rector, ESLint strictTypeChecked, Prettier.
-- **Shipping:** production images (nginx with the built app, PHP-FPM), a Compose file for one host, a smoke test, GitHub Actions (tests, image push, conventions, secret scan, CodeQL) and Dependabot.
+> Work in progress: the catalog, inventory, orders and dashboard land one slice at a time ([CHANGELOG.md](CHANGELOG.md)).
 
-**Starting a project from it?** Read [Getting started](docs/getting-started.md): rename it with `scripts/rename-template.sh "Your Name"`, run it, and build your first feature with [the step-by-step guide](docs/adding-a-feature.md).
+## Roles
+
+| | Admin | Manager | Clerk |
+| --- | :-: | :-: | :-: |
+| Users | ✓ | | |
+| Categories, products, customers | ✓ | ✓ | read |
+| Stock (receive, adjust) | ✓ | ✓ | ✓ |
+| Orders | ✓ | ✓ | ✓ |
+| Dashboard | ✓ | ✓ | ✓ |
+
+A new account is a plain user until an admin gives it a role. On a fresh database, make yourself the first admin once you've signed up and confirmed your address:
+
+```bash
+docker compose exec api ./yii user/assign-role you@example.com admin
+```
 
 ## What runs
 
@@ -56,7 +65,7 @@ docker compose down --volumes
 
 ## Documentation
 
-[docs/](docs/README.md) indexes everything: getting started, the feature guide, the architecture decisions, the rules the code follows ([AGENTS.md](AGENTS.md)), each side's README, and [the stack](docs/references.md) with the version of each part and its official docs.
+[docs/](docs/README.md) indexes everything: the feature guide, the architecture decisions, the rules the code follows ([AGENTS.md](AGENTS.md)), each side's README, and [the stack](docs/references.md) with the version of each part and its official docs.
 
 ## Contributing
 
