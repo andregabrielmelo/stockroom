@@ -18,14 +18,19 @@ return [
     'PATCH api/users/me' => 'v1/me/update',
     // GET/POST /api/users, GET/PUT/PATCH/DELETE /api/users/{id}, OPTIONS on both.
     ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'controller' => ['users' => 'v1/users']],
-    // GET/POST /api/categories and /api/products, GET/PUT/PATCH /api/{...}/{id}: no delete (archived instead).
+    // GET/POST /api/categories, /api/products and /api/customers, GET/PUT/PATCH /api/{...}/{id}: no delete (archived instead).
     ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'except' => ['delete'], 'controller' => [
         'categories' => 'v1/categories',
         'products' => 'v1/products',
+        'customers' => 'v1/customers',
     ]],
 
     // The stock ledger: GET /api/stock-movements, GET /api/stock-movements/{id}; POST adds a receipt or an adjustment.
     'POST api/stock-movements/receipts' => 'v1/stock-movements/receive',
     'POST api/stock-movements/adjustments' => 'v1/stock-movements/adjust',
     ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'only' => ['index', 'view', 'options'], 'controller' => ['stock-movements' => 'v1/stock-movements']],
+
+    // Orders: GET/POST /api/orders, GET/PATCH /api/orders/{id}, and the transitions.
+    'POST api/orders/<id:\d+>/<action:(confirm|ship|cancel)>' => 'v1/orders/<action>',
+    ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'except' => ['delete'], 'controller' => ['orders' => 'v1/orders']],
 ];

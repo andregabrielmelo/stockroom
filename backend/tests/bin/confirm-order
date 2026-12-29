@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use app\core\exceptions\ValidationException;
+use app\core\models\Order;
+use app\core\services\OrderServiceInterface;
+use yii\web\Application;
+
+/*
+ * Confirms one order in a process of its own, on the test database, and prints `confirmed` or
+ * `refused` (not enough stock). ConcurrentConfirmTest runs two at once:
+ * tests/bin/confirm-order <workspace id> <order id>.
+ */
+
+require __DIR__ . '/../_bootstrap.php';
+
+new Application(require __DIR__ . '/../_config/test.php');
+Yii::$app->workspace->id = (int) $argv[1];
+$order = Order::findOne((int) $argv[2]) ?? throw new RuntimeException("No order $argv[2].");
+
+try {
+    Yii::$container->get(OrderServiceInterface::class)->confirm($order, $order->version);
+    echo 'confirmed';
+} catch (ValidationException) {
+    echo 'refused';
+}
