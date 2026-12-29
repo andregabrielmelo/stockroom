@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\Support;
 
+use app\core\models\Workspace;
 use Override;
 use PHPUnit\Framework\TestCase as PhpUnitTestCase;
 use Yii;
@@ -28,6 +29,9 @@ abstract class TestCase extends PhpUnitTestCase
         $config = require __DIR__ . '/../_config/test.php';
         new Application($config);
         $this->transaction = Yii::$app->db->beginTransaction();
+        // Records a test makes itself join the shared workspace; signing in switches to the
+        // user's, as in the API.
+        Yii::$app->workspace->id = Workspace::shared()->id;
     }
 
     #[Override]

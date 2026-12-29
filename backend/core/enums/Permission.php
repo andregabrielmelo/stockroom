@@ -6,8 +6,8 @@ namespace app\core\enums;
 
 /**
  * Every permission, named `<resource>:<action>`. `./yii rbac/sync` writes them to the RBAC
- * tables; an ActiveController with `$resource = 'users'` checks users:read and users:write.
- * The frontend's Permission enum mirrors this one.
+ * tables; an ActiveController with `$resource = 'products'` checks products:read and
+ * products:write. The frontend's Permission enum mirrors this one.
  */
 enum Permission: string
 {
@@ -15,12 +15,34 @@ enum Permission: string
 
     case UsersRead = 'users:read';
     case UsersWrite = 'users:write';
+    case CategoriesRead = 'categories:read';
+    case CategoriesWrite = 'categories:write';
+    case ProductsRead = 'products:read';
+    case ProductsWrite = 'products:write';
+    case CustomersRead = 'customers:read';
+    case CustomersWrite = 'customers:write';
+    case StockRead = 'stock:read';
+    case StockWrite = 'stock:write';
+    case OrdersRead = 'orders:read';
+    case OrdersWrite = 'orders:write';
+    case DashboardRead = 'dashboard:read';
 
     public function getDescription(): string
     {
         return match ($this) {
             self::UsersRead => 'See users',
             self::UsersWrite => 'Create, change and delete users',
+            self::CategoriesRead => 'See categories',
+            self::CategoriesWrite => 'Create, change and archive categories',
+            self::ProductsRead => 'See products and their stock',
+            self::ProductsWrite => 'Create, change and archive products',
+            self::CustomersRead => 'See customers',
+            self::CustomersWrite => 'Create, change and archive customers',
+            self::StockRead => 'See stock movements',
+            self::StockWrite => 'Receive and adjust stock',
+            self::OrdersRead => 'See orders',
+            self::OrdersWrite => 'Create, confirm, ship and cancel orders',
+            self::DashboardRead => 'See the dashboard',
         };
     }
 }

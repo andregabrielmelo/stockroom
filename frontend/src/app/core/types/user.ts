@@ -4,7 +4,7 @@
 export type UserStatus = 'inactive' | 'active' | 'disabled';
 
 /** app\core\enums\Role. */
-export type Role = 'admin' | 'user';
+export type Role = 'admin' | 'manager' | 'clerk' | 'user';
 
 /** A user account. `roles` and `permissions` come with `?expand=roles,permissions`. */
 export interface User {

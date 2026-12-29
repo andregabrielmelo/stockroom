@@ -27,6 +27,9 @@ use yii\web\IdentityInterface;
  * and assigns the roles (RBAC assignments in the authManager, a DbManager). `roles` and
  * `permissions` read them.
  *
+ * A user belongs to one workspace (ADR 021), and signing in makes it the current one. A new user
+ * joins the current workspace, or the shared one when there is none (signing up).
+ *
  * Signed-in requests are rate limited per user (Yii's RateLimiter): RATE_LIMIT requests per
  * RATE_WINDOW seconds, the allowance kept in the cache.
  *
@@ -40,6 +43,7 @@ use yii\web\IdentityInterface;
  * @property string|null $password_reset_token
  * @property string|null $password_reset_expires_at
  * @property string|null $last_login_at
+ * @property int $workspace_id
  * @property int $version
  * @property string $created_at
  * @property string $updated_at
@@ -117,6 +121,21 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
     public function getId(): int
     {
         return $this->id;
+    }
+
+    /**
+     * @param bool $insert
+     *
+     * @throws InvalidConfigException
+     */
+    #[Override]
+    public function beforeSave($insert): bool
+    {
+        if ($insert && $this->getAttribute('workspace_id') === null) {
+            $this->workspace_id = Yii::$app->workspace->id ?? Workspace::shared()->id;
+        }
+
+        return parent::beforeSave($insert);
     }
 
     /**

@@ -8,6 +8,7 @@ declare(strict_types=1);
  * fails when one isn't set; there are no *-local.php files to copy.
  */
 
+use app\core\components\CurrentWorkspace;
 use app\core\components\RequestId;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
@@ -68,6 +69,11 @@ $config = [
         ],
         'requestId' => [
             'class' => RequestId::class,
+        ],
+        // The workspace queries are limited to (ADR 021): the signed-in user's (web.php), or the
+        // one a command sets.
+        'workspace' => [
+            'class' => CurrentWorkspace::class,
         ],
         'authManager' => [
             'class' => DbManager::class,

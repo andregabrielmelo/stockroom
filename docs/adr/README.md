@@ -18,12 +18,13 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [012](012-rbac-roles-in-code.md) | Authorization: roles and permissions in code, Yii's RBAC and AccessControl |
 | [013](013-log-files-on-a-volume.md) | Log files only, on a volume in production; the query string and nothing else |
 | [014](014-english-and-pt-br.md) | Messages in English and pt-BR |
-| [015](015-single-tenant.md) | Single-tenant; tenancy as a later add-on |
+| [015](015-single-tenant.md) | Single-tenant; tenancy as a later add-on (superseded by 021) |
 | [016](016-rules-for-coding-agents.md) | Rules for coding agents: one source, short path-scoped rules, a fixer hook |
 | [017](017-yii-error-format.md) | Errors in Yii's own shape, with the field errors and an integer code |
 | [018](018-phpunit.md) | PHPUnit for the backend's tests, with an in-process HTTP client |
 | [019](019-apcu-cache.md) | APCu for the cache |
 | [020](020-opt-in-soft-delete-scopes.md) | Soft-deleted rows are left out where asked, not by `find()` |
+| [021](021-workspaces-for-guests.md) | Workspaces: one shared, one per guest (supersedes 015) |
 
 The records were consolidated on 2026-12-26: each states only what holds today, and the alternatives that were tried are in its Context. The 28 records before that, with their superseded decisions, are in the git history before that change.
 

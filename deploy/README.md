@@ -55,3 +55,62 @@ docker compose -f compose.prod.yaml --env-file .env exec db pg_dump -U app app |
 ## Checking the stack
 
 `scripts/smoke-test.sh` (from the repository root) builds both images, starts this stack under the `stockroom-smoke` project with throwaway secrets on port 18090, and checks the app, a deep link, the headers, the cache, signing in, refreshing the token and an authenticated request, then removes it. `--keep` leaves it running.
+
+## Stockroom on stockroom.andremelo.me
+
+The live site runs on the same server as Cartly (`127.0.0.1:8080`) and the portfolio (`127.0.0.1:18090`), behind its shared nginx, so Stockroom's `web` listens on `127.0.0.1:18100`. Merges into `main` publish the images (`images.yml`), and the Deploy job then runs [`server/deploy.sh`](server/deploy.sh) on the server with that commit. It skips until the repository variable `DEPLOY_HOST` is set.
+
+### First time on the server
+
+Once DNS for `stockroom.andremelo.me` points at the server, as the `deploy` user (who can run Docker):
+
+```bash
+mkdir -p ~/stockroom && cd ~/stockroom
+curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/compose.prod.yaml
+curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/env.template
+curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/server/deploy.sh
+curl -fsSLO https://raw.githubusercontent.com/andregabrielmelo/stockroom/main/deploy/nginx/stockroom.andremelo.me.conf
+chmod 755 deploy.sh
+cp env.template .env && chmod 600 .env
+```
+
+In `.env` set:
+
+- `API_IMAGE=ghcr.io/andregabrielmelo/stockroom/api:<sha>` and `WEB_IMAGE=ghcr.io/andregabrielmelo/stockroom/web:<sha>`, with the SHA of main's latest Images run (its summary prints both lines);
+- `APP_URL=https://stockroom.andremelo.me`, `WEB_PORT=18100`, `TRUSTED_PROXIES=172.16.0.0/12`;
+- `DB_PASSWORD` (`openssl rand -base64 32`), `JWT_SECRET` (`openssl rand -base64 48`), `MAILER_DSN` and `MAILER_FROM`.
+
+Then start it, get the certificate and enable the site:
+
+```bash
+./deploy.sh <sha>
+curl -s http://127.0.0.1:18100/api/health-check
+sudo certbot certonly --nginx -d stockroom.andremelo.me
+sudo cp stockroom.andremelo.me.conf /etc/nginx/sites-available/stockroom.andremelo.me
+sudo ln -s /etc/nginx/sites-available/stockroom.andremelo.me /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+The images start private on GitHub's registry: make the `stockroom/api` and `stockroom/web` packages public (Package settings → Change visibility), or `docker login ghcr.io` on the server with a token that can read them.
+
+Sign up at the site, confirm the address, then make yourself the admin:
+
+```bash
+docker compose -f compose.prod.yaml --env-file .env exec api ./yii user/assign-role you@example.com admin
+```
+
+### Automatic deploys
+
+The Deploy job's key can do nothing but deploy: `authorized_keys` gives it `deploy.sh` as its forced command, with `restrict`, and the script accepts only a commit SHA.
+
+1. On your machine, make a key used for nothing else: `ssh-keygen -t ed25519 -N '' -C stockroom-deploy -f stockroom-deploy`.
+2. On the server, add its public half to `~deploy/.ssh/authorized_keys`:
+
+   ```text
+   restrict,command="/home/deploy/stockroom/deploy.sh" ssh-ed25519 AAAA… stockroom-deploy
+   ```
+
+3. The host key, so the job trusts only your server: on the server, `echo "andremelo.me $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`.
+4. In the GitHub repository, Settings → Environments → `production`: add the secrets `DEPLOY_SSH_KEY` (the private key file) and `DEPLOY_KNOWN_HOSTS` (the line from step 3). Under Settings → Secrets and variables → Actions → Variables, add `DEPLOY_HOST` = `andremelo.me`. Delete the key from your machine.
+
+To roll back, run `~/stockroom/deploy.sh <an older sha>`. If `compose.prod.yaml` changes in a release, the Deploy job prints the difference and stops: copy the new file to `~/stockroom` (and any new variable into `.env`), then run `./deploy.sh <sha>`.

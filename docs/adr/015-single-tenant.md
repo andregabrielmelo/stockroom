@@ -1,6 +1,6 @@
 # 015. Single-tenant; tenancy as a later add-on
 
-Status: Accepted (2026-12-26)
+Status: Superseded by [021](021-workspaces-for-guests.md) (2026-12-29). Accepted 2026-12-26.
 
 ## Context
 
