@@ -25,6 +25,7 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [019](019-apcu-cache.md) | APCu for the cache |
 | [020](020-opt-in-soft-delete-scopes.md) | Soft-deleted rows are left out where asked, not by `find()` |
 | [021](021-workspaces-for-guests.md) | Workspaces: one shared, one per guest (supersedes 015) |
+| [022](022-physical-and-reserved-stock.md) | Physical and reserved stock: a ledger and a balance |
 
 The records were consolidated on 2026-12-26: each states only what holds today, and the alternatives that were tried are in its Context. The 28 records before that, with their superseded decisions, are in the git history before that change.
 

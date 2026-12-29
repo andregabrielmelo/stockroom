@@ -5,7 +5,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { CategoryListPage } from './category-list-page';
-import { aCategory, aPage } from '../../testing/catalog-fixtures';
+import { aCategory } from '../../testing/catalog-fixtures';
+import { aPage } from '../../../../shared/testing/page';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
 import { Permission } from '../../../../core/enums/permissions';
 import { button, dialog } from '../../../../shared/testing/overlay';

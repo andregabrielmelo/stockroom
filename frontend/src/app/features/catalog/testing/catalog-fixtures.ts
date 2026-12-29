@@ -1,5 +1,4 @@
 import type { Category, Product } from '../types/catalog-model';
-import type { Page } from '../../../shared/types/page';
 
 /** A category as the API returns it. */
 export function aCategory(id: number, name: string, overrides: Partial<Category> = {}): Category {
@@ -33,13 +32,5 @@ export function aProduct(id: number, sku: string, overrides: Partial<Product> = 
     updated_at: '2026-12-29T10:00:00+00:00',
     category: aCategory(1, 'Peripherals'),
     ...overrides,
-  };
-}
-
-/** One page holding every item. */
-export function aPage<T>(items: T[]): Page<T> {
-  return {
-    items,
-    _meta: { totalCount: items.length, pageCount: 1, currentPage: 1, perPage: 10 },
   };
 }

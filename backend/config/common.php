@@ -13,6 +13,8 @@ use app\core\components\RequestId;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
+use app\core\services\StockService;
+use app\core\services\StockServiceInterface;
 use app\core\services\UserService;
 use app\core\services\UserServiceInterface;
 use yii\caching\ApcCache;
@@ -58,6 +60,7 @@ $config = [
                 senderEmail: $mailerFrom,
                 senderName: $appName,
             ),
+            StockServiceInterface::class => static fn(): StockServiceInterface => new StockService(db: Yii::$app->db),
         ],
     ],
     'components' => [
@@ -132,6 +135,17 @@ $config = [
                     'logVars' => [],
                     'maxFileSize' => 1024,
                     'logFile' => '@runtime/logs/request/app.log',
+                    'enableDatePrefix' => true,
+                ],
+                // Business events (stock received and adjusted, orders confirmed, shipped and
+                // cancelled), one line each: Yii::info([...], 'business').
+                'businessFile' => [
+                    'class' => FileTarget::class,
+                    'levels' => ['info'],
+                    'categories' => ['business'],
+                    'logVars' => [],
+                    'maxFileSize' => 1024,
+                    'logFile' => '@runtime/logs/business/app.log',
                     'enableDatePrefix' => true,
                 ],
                 // Warnings logged under the `debug` category: Yii::warning($message, 'debug').

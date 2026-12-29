@@ -31,6 +31,7 @@ export function initialsOf(
 const SECTIONS: readonly { path: string; label: string; permission: Permission }[] = [
   { path: '/products', label: 'Products', permission: Permission.ProductsRead },
   { path: '/categories', label: 'Categories', permission: Permission.CategoriesRead },
+  { path: '/stock', label: 'Stock', permission: Permission.StockRead },
   { path: '/users', label: 'Users', permission: Permission.UsersRead },
 ];
 

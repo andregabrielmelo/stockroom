@@ -23,4 +23,9 @@ return [
         'categories' => 'v1/categories',
         'products' => 'v1/products',
     ]],
+
+    // The stock ledger: GET /api/stock-movements, GET /api/stock-movements/{id}; POST adds a receipt or an adjustment.
+    'POST api/stock-movements/receipts' => 'v1/stock-movements/receive',
+    'POST api/stock-movements/adjustments' => 'v1/stock-movements/adjust',
+    ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'only' => ['index', 'view', 'options'], 'controller' => ['stock-movements' => 'v1/stock-movements']],
 ];
