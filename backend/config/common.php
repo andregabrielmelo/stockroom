@@ -43,9 +43,6 @@ $config = [
     'language' => 'en-US',
     'sourceLanguage' => 'en-US',
     'timeZone' => 'UTC',
-    // The mailer is built up front: its transport parses MAILER_DSN, and a bad one (an unknown
-    // scheme, a typo) stops the app at startup, and with it `migrate` and so the deploy, instead of
-    // failing the first request that sends mail, or merely builds a service that could (ADR 006).
     'bootstrap' => ['log', 'mailer'],
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
