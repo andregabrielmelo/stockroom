@@ -117,6 +117,19 @@ describe('ProductListPage', () => {
     expect(toastTitles()).toEqual(['Saved USB-C cable']);
   });
 
+  it("names the category in the closed filter and edit dialog's selects, not its id", async () => {
+    const { fixture, element } = await setup(
+      [Permission.ProductsRead, Permission.ProductsWrite],
+      [aProduct(7, 'KB-1', { category_id: 2 })],
+    );
+
+    const text = (id: string) => document.querySelector(`[id="${id}"]`)?.textContent.trim();
+    expect(text('products-category')).toBe('All categories');
+    button(element, 'Edit Product KB-1')!.click();
+    await fixture.whenStable();
+    expect(text('product-category')).toBe('Cables');
+  });
+
   it('shows the API field errors under their fields', async () => {
     const { fixture, httpMock, element } = await setup([
       Permission.ProductsRead,

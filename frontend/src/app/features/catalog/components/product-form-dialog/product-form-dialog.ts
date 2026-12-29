@@ -16,7 +16,7 @@ import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSelectImports, selectLabels } from '@spartan-ng/helm/select';
 import { type Observable, firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../../../core/types/problem';
 import { FieldErrors } from '../../../../shared/components/field-errors/field-errors';
@@ -84,6 +84,13 @@ export class ProductFormDialog {
       ? active
       : [...active, own];
   });
+  protected readonly categoryLabel = computed(() =>
+    selectLabels(
+      this.categories(),
+      (category) => category.id,
+      (category) => category.name,
+    ),
+  );
   protected readonly noCategories = computed(
     () => this.activeCategories.hasValue() && this.categories().length === 0,
   );

@@ -132,6 +132,14 @@ describe('OrderPage', () => {
     expect(element.textContent).toContain('Choose a product.');
   });
 
+  it("names a draft's customer and products in their closed selects, not their ids", async () => {
+    await setup(WRITER, anOrder(12));
+
+    const text = (id: string) => document.querySelector(`[id="${id}"]`)?.textContent.trim();
+    expect(text('order-customer')).toBe('Acme Ltd.');
+    expect(text('line-0-product')).toBe('KB-1 · Product KB-1 (20 available)');
+  });
+
   it('confirms a saved draft with its version', async () => {
     const { fixture, httpMock, element } = await setup(WRITER, anOrder(12, { version: 3 }));
 

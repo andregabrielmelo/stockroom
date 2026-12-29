@@ -26,7 +26,11 @@
     [error]="loadError()"
   >
     <div dataTableToolbar class="flex flex-wrap items-center gap-4">
-      <hlm-select [value]="category() ?? 0" (valueChange)="filterCategory($event)">
+      <hlm-select
+        [value]="category() ?? 0"
+        [itemToString]="categoryLabel()"
+        (valueChange)="filterCategory($event)"
+      >
         <hlm-select-trigger size="sm" buttonId="products-category" aria-label="Category">
           <hlm-select-value />
         </hlm-select-trigger>

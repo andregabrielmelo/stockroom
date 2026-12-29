@@ -18,7 +18,7 @@ import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSelectImports, selectLabels } from '@spartan-ng/helm/select';
 import { createColumnHelper, injectTable } from '@tanstack/angular-table';
 import { Permission } from '../../../../core/enums/permissions';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
@@ -115,6 +115,13 @@ export class ProductListPage {
   });
   protected readonly categories = computed(() =>
     this.categoryOptions.hasValue() ? this.categoryOptions.value().items : [],
+  );
+  protected readonly categoryLabel = computed(() =>
+    selectLabels(
+      [{ id: 0, name: 'All categories' }, ...this.categories()],
+      (category) => category.id,
+      (category) => category.name,
+    ),
   );
 
   private readonly rows = computed(() =>
