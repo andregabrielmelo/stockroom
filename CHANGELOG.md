@@ -4,6 +4,8 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.2.0 (2026-12-29)
+
 - **Deploy:** images are also pushed as `latest`, which the server's `.env` names and the Deploy job pulls; `deploy.sh <sha>` rolls back to a commit's images. The server keeps Stockroom in `/opt/stockroom` as `compose.yaml` and `.env`, so plain `docker compose` works there. A failed deploy restarts the images that were running before, by digest.
 
 ## 0.1.1 (2026-12-29)
