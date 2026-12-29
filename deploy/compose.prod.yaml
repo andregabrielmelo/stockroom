@@ -1,0 +1,90 @@
+# Production stack: web (nginx: the Angular app, and /api to PHP), api (PHP-FPM), a one-shot
+# migrate job, and PostgreSQL. Settings come from an env file (env.template lists them):
+#   cp deploy/env.template deploy/.env   # fill it in; never commit it
+#   docker compose -f deploy/compose.prod.yaml --env-file deploy/.env up -d --wait
+# `build` makes the images here; on a server, pull API_IMAGE and WEB_IMAGE from your registry
+# (`docker compose ... pull`) instead. TLS is the job of a proxy in front of `web` (README.md).
+
+name: ${COMPOSE_PROJECT_NAME:-stockroom}
+
+x-api-environment: &api-environment
+  YII_ENV: prod
+  YII_DEBUG: 0
+  APP_NAME: ${APP_NAME:-Stockroom}
+  APP_URL: ${APP_URL:?set APP_URL, the address users open (https://app.example.com)}
+  DB_DSN: pgsql:host=db;port=5432;dbname=${DB_NAME:-app}
+  DB_USER: ${DB_USER:-app}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (openssl rand -base64 48)}
+  JWT_ISSUER: ${JWT_ISSUER:-app}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-app}
+  ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-86400}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+  MAILER_DSN: ${MAILER_DSN:?set MAILER_DSN (smtp://user:pass@smtp.example.com:587)}
+  MAILER_FROM: ${MAILER_FROM:?set MAILER_FROM}
+
+services:
+  db:
+    # 18 until 19.x has its first patch release; keep it in step with compose.yaml.
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-app}
+      POSTGRES_USER: ${DB_USER:-app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  migrate:
+    # Migrations, and roles and permissions; runs on every `up`, then exits. api starts only once it has succeeded.
+    image: ${API_IMAGE:-stockroom-api:latest}
+    build:
+      context: ../backend
+      dockerfile: docker/Dockerfile
+      target: prod
+    command: [app-migrate]
+    environment:
+      <<: *api-environment
+    volumes:
+      - logs:/app/runtime/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    image: ${API_IMAGE:-stockroom-api:latest}
+    environment: *api-environment
+    volumes:
+      # The log files (runtime/logs/<kind>/<yyyymmdd>_app.log), kept across deploys.
+      - logs:/app/runtime/logs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: ${WEB_IMAGE:-stockroom-web:latest}
+    build:
+      context: ../frontend
+      target: web
+    environment:
+      # The proxy in front (its address or network, comma-separated): nginx then takes the
+      # client's address from X-Forwarded-For. Empty trusts nobody.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    ports:
+      # Loopback by default: the TLS proxy on the same host reaches it, the network doesn't.
+      - ${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  logs:

@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+// Category app/error: messages of errors returned to clients. Keys are the English source.
+// tests/Unit/MessagesTest checks that every Yii::t('app/error', ...) in the code is here.
+
+return [
+    'Confirm your email address before signing in. We can send the link again.' => 'Confirme seu endereço de email antes de entrar. Podemos enviar o link de novo.',
+    'Incorrect email or password.' => 'Email ou senha incorretos.',
+    'Someone else changed this item. Reload it and try again.' => 'Outra pessoa alterou este item. Recarregue-o e tente novamente.',
+    'The current password is incorrect.' => 'A senha atual está incorreta.',
+    'The data is invalid.' => 'Os dados são inválidos.',
+    'This account is disabled.' => 'Esta conta está desativada.',
+    'This email address is already in use.' => 'Este endereço de email já está em uso.',
+    'This item doesn\'t exist.' => 'Este item não existe.',
+    'This link is invalid or has expired.' => 'Este link é inválido ou expirou.',
+    'Unknown name in {attribute}: {name}.' => 'Nome desconhecido em {attribute}: {name}.',
+    'You are not allowed to do this.' => 'Você não tem permissão para fazer isso.',
+    'You can\'t disable your own account.' => 'Você não pode desativar a sua própria conta.',
+    'You can\'t do this to your own account.' => 'Você não pode fazer isso com a sua própria conta.',
+    'You can\'t remove your own admin role.' => 'Você não pode remover o seu próprio papel de administrador.',
+];
