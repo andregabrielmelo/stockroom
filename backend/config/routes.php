@@ -18,4 +18,9 @@ return [
     'PATCH api/users/me' => 'v1/me/update',
     // GET/POST /api/users, GET/PUT/PATCH/DELETE /api/users/{id}, OPTIONS on both.
     ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'controller' => ['users' => 'v1/users']],
+    // GET/POST /api/categories and /api/products, GET/PUT/PATCH /api/{...}/{id}: no delete (archived instead).
+    ['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'except' => ['delete'], 'controller' => [
+        'categories' => 'v1/categories',
+        'products' => 'v1/products',
+    ]],
 ];
