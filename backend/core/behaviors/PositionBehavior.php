@@ -23,17 +23,22 @@ use yii\db\Expression;
  *   between (below 1 means first); a changed group attribute takes it out of the old group,
  *   closing the gap, and puts it in the new one like an insert. So a client reorders with a plain
  *   PATCH `{"position": 1}`.
- * - Delete: the rows after it move up one.
+ * - An update that sets `position` to null takes the row out of the order, closing the gap; one
+ *   that gives it a position again puts it back like an insert. A row without one stays out,
+ *   even when it changes group.
+ * - Delete: the rows after it move up one. Only Yii's insert, update and delete events count.
  * - moveTo(), moveFirst(), moveLast(), movePrevious() and moveNext() save just the position, so
  *   they shift the other rows the same way, and return false when the row didn't move.
  * - currentPosition, countGroupRecords, isFirst, isLast, findPrevious(), findNext(), findFirst()
- *   and findLast() read the row's place and its neighbours; rows without a position never count.
+ *   and findLast() read the row's place and its neighbours; other rows without a position never
+ *   count.
  *
  * Each change takes a PostgreSQL advisory lock on the group, held until the transaction ends, so
  * the model's saves and deletes must run in one: its transactions() returns
- * `[Model::SCENARIO_DEFAULT => self::OP_ALL]` (a change outside a transaction throws). With the lock, so concurrent changes to one group, inserts included, happen one
- * after the other. Rows this moves are updated directly: their `version` and `updated_at` don't
- * change, and records already loaded keep their old position until reloaded.
+ * `[Model::SCENARIO_DEFAULT => self::OP_ALL]` (a change outside a transaction throws). The lock
+ * makes concurrent changes to one group, inserts included, happen one after the other. Rows this
+ * moves are updated directly: their `version` and `updated_at` don't change, and records already
+ * loaded keep their old position until reloaded.
  *
  * The column is a nullable integer: Migration::positionColumn() and, to catch any duplicate the
  * code misses, addPositionConstraint(). Group columns should be NOT NULL: a unique constraint
@@ -43,7 +48,7 @@ use yii\db\Expression;
  *
  * @property ActiveRecord $owner the record whose position this keeps
  * @property-read int|null $currentPosition the record's position, null when it has none
- * @property-read int $countGroupRecords the positioned rows of the record's group, the record included (one query)
+ * @property-read int $countGroupRecords the positioned rows of the record's group, the record included even without a position (one query)
  * @property-read bool $isFirst whether the row is the first of its group
  * @property-read bool $isLast whether the row is the last of its group (one query)
  */
@@ -120,7 +125,7 @@ final class PositionBehavior extends Behavior
      * During a save it is the position asked for; afterInsert() and afterUpdate() then store the
      * real one.
      *
-     * @return int|null null when the record has no position (not placed yet)
+     * @return int|null null when the record has no position (not placed yet, or out of the order)
      */
     public function getCurrentPosition(): ?int
     {
@@ -179,7 +184,8 @@ final class PositionBehavior extends Behavior
      * yii2tech's countGroupRecords(). Runs a query each time.
      *
      * During a save the record's own row still holds the position asked for (null, or past the
-     * end), so the other rows are counted and the record added unless it isn't saved yet.
+     * end), so the other rows are counted and the record added once it's saved, as if it were in
+     * the order: moveLast() on a row without a position then puts it last.
      */
     public function getCountGroupRecords(): int
     {
@@ -190,6 +196,7 @@ final class PositionBehavior extends Behavior
             // No key yet, so nothing to leave out: `id <> NULL` would match no row at all.
             return (int) $query->count();
         }
+
         return (int) $query->andWhere($this->notThisRow())->count() + 1;
     }
 
@@ -314,7 +321,8 @@ final class PositionBehavior extends Behavior
     /**
      * Keeps the requested position within the column's range; the real one is set after the save.
      * Below 1 means no particular place for a new row (it goes last) and the first place for an
-     * existing one. A null position is left alone: the row goes last.
+     * existing one. A null position is left alone: a new row goes last, an existing one leaves the
+     * order.
      */
     public function beforeSave(): void
     {
@@ -406,7 +414,8 @@ final class PositionBehavior extends Behavior
 
     /**
      * Applies a changed position or group: moves the row and shifts the rows it passes over, or
-     * closes its gap in the old group and places it in the new one.
+     * closes its gap in the old group and places it in the new one. A row left without a position
+     * only closes its gap.
      *
      * @throws JsonException|Exception
      */
@@ -432,6 +441,9 @@ final class PositionBehavior extends Behavior
             if ($old !== null) {
                 $this->shift($oldGroup, ['>', $this->positionAttribute, $old], -1);
             }
+            if ($this->currentPosition === null) {
+                return;
+            }
             // Last in the new group, unless the same save asked for a position.
             $this->place($newGroup, array_key_exists($this->positionAttribute, $changed) ? $this->currentPosition : null);
 
@@ -439,6 +451,14 @@ final class PositionBehavior extends Behavior
         }
 
         $this->lock([$newGroup]);
+        if ($this->currentPosition === null) {
+            // Out of the order: the rows after it move up one.
+            if ($old !== null) {
+                $this->shift($newGroup, ['>', $this->positionAttribute, $old], -1);
+            }
+
+            return;
+        }
         if ($old === null) {
             $this->place($newGroup, $this->currentPosition);
 
