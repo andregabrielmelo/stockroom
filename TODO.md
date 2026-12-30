@@ -49,7 +49,7 @@ To decide: whether it's worth it against hand-written types (how many endpoints 
 
 In Yii 2's REST API, `fields` and `expand` only decide what the serializer puts in the JSON; they are not database instructions. Left alone, a list runs `SELECT *` (`?fields=id,name` still reads every column and drops the rest in PHP, which matters for wide text or jsonb rows), and loads each expanded relation lazily, one query per row: `?expand=category` on a page of 100 products costs 1 + 100 queries, where `with()` makes it 2 (one per relation path, not per row).
 
-The template's `core/base/SearchModel` did both automatically for every list. It selected the requested `fields` that were columns, plus the primary key. It eager-loaded the root of each `expand` name that was a relation. It checked both lists against `fields()` and `extraFields()` (a 422 on an unknown name, since the names reached SQL). And it searched `q` with `ilike` over `searchColumns()`. It was removed because serializer fields aren't columns, and guessing one from the other got Stockroom's own lists wrong:
+The template's `core/base/SearchModel` used to do both automatically for every list. It selected the requested `fields` that were columns, plus the primary key. It eager-loaded the root of each `expand` name that was a relation. It checked both lists against `fields()` and `extraFields()` (a 422 on an unknown name, since the names reached SQL). And it searched `q` with `ilike` over `searchColumns()`. That was removed, and the class reduced to `q` and loading and validation, because serializer fields aren't columns, and guessing one from the other got Stockroom's own lists wrong:
 
 - **Fields computed from other columns.** `Product.low_stock` is computed from `min_stock` and `balance`: `?fields=id,low_stock` selected only `id`, so `min_stock` was null and `low_stock` was wrong.
 - **Belongs-to relations.** `?fields=id&expand=category` didn't select `category_id`, so the eager load found no category: `category: null`. The same went for `Order.customer`, `OrderLine.product` and `StockMovement.product`. A narrowed select needs the link columns on both sides.
@@ -57,7 +57,7 @@ The template's `core/base/SearchModel` did both automatically for every list. It
 - **Extras that aren't relations.** `User`'s `roles` and `permissions` are getters that ask the auth manager once per user. No `with()` helps.
 - **The serializer's syntax.** `fields=id,tags.label&expand=tags` is valid for Yii (each tag shows only `label`), and the validator rejected it.
 
-Now each search model in `modules/v1/<feature>/searches/` is a plain `yii\base\Model`: its own `q` and filters, and the `with()` its list needs, always (one extra query per page when a client doesn't expand). Lists read every column. Unknown `fields`/`expand` names are ignored, as Yii does.
+Now each search model in `modules/v1/<feature>/searches/` extends the thin `SearchModel` (`q`, loading and validation) and builds its own query in `query()`: its filters, and the `with()` its list needs, always (one extra query per page when a client doesn't expand). Lists read every column. Unknown `fields`/`expand` names are ignored, as Yii does.
 
 The design to bring back when a list needs it:
 
