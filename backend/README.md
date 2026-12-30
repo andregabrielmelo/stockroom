@@ -20,7 +20,7 @@ docker compose exec api ./yii rbac/sync         # write the Role and Permission 
 
 | Folder | What goes there |
 | --- | --- |
-| `config/` | `common.php` (shared by both applications: db, the APCu cache ([ADR 019](../docs/adr/019-apcu-cache.md)), mailer, log, i18n, auth), `web.php` (the API), `console.php` (`./yii`, with an `ArrayCache`), `test.php` (the tests), `routes.php` (every route), `params.php`; Gii's settings are in `common.php`, in development only |
+| `config/` | `common.php` (shared by both applications: db, mailer, log, i18n, auth), `web.php` (the API, with the APCu cache ([ADR 019](../docs/adr/019-apcu-cache.md))), `console.php` (`./yii`, with an `ArrayCache`), `test.php` (the tests), `routes.php` (every route), `params.php`; Gii's settings are in `common.php`, in development only |
 | `controllers/` | The API's own controllers (`site`) |
 | `modules/v1/` | The endpoints: `Module.php` lists the controllers, and each feature has a folder (`auth/`, `users/`) with `controllers/`, `requests/` input models and `searches/` ([ADR 008](../docs/adr/008-unversioned-urls-and-the-v1-module.md)) |
 | `core/` | Everything that isn't web code (below): the framework layer, and the models, enums and services the API and the console share ([ADR 002](../docs/adr/002-one-yii-application.md)) |
