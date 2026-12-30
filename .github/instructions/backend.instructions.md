@@ -29,11 +29,11 @@ final class ProjectsController extends ActiveController
 
 ## Any other endpoint
 
-Extend `app\core\rest\Controller`. Load and check the input with a request model in `requests/` (`$this->validate($model, $data)` throws the 422), call a service in `domain/<feature>/`, and return the model. Actions without a token are listed in `$noAuthActions`. Yii's `RateLimiter` limits signed-in users (`User::getRateLimit()`); per-IP limits on public endpoints belong in nginx (the TODO in `frontend/docker/nginx/default.conf.template`).
+Extend `app\core\rest\Controller`. Load and check the input with a request model in `requests/` (`$this->validate($model, $data)` throws the 422), call a service in `domain/<feature>/services/`, and return the model. Actions without a token are listed in `$noAuthActions`. Yii's `RateLimiter` limits signed-in users (`User::getRateLimit()`); per-IP limits on public endpoints belong in nginx (the TODO in `frontend/docker/nginx/default.conf.template`).
 
 ## Models
 
-- Generate with `./yii gii/model --tableName=<table> --modelClass=<Name> --ns='app\domain\<feature>'`, then: strict types, `final`, return types, rules only for client-settable fields, and labels through `Yii::t('app', ...)`.
+- Generate with `./yii gii/model --tableName=<table> --modelClass=<Name> --ns='app\domain\<feature>\models'`, then: strict types, `final`, return types, rules only for client-settable fields, and labels through `Yii::t('app', ...)`.
 - List what clients see in `fields()` (the template does; dates through `DateHelper::datetimeToIso8601()`), never secrets (the template leaves `deleted_at` out too; add it where clients see deleted records, as categories do); put relations in `extraFields()` for `?expand=`. A `version` column needs `optimisticLock()` returning `'version'`.
 - A model that shouldn't be audited does `unset($behaviors[AuditLogBehavior::NAME])` after `...parent::behaviors()`.
 - `find()` returns every row and `delete()` removes it. A model that keeps deleted rows attaches `SoftDeleteBehavior`, overrides `delete()` to `softDelete()`, and its query class attaches `SoftDeleteQueryBehavior` (`notDeleted()`, `deleted()`; call `alias()` first). A query written by hand on such a model calls `notDeleted()` itself; a controller hides deleted records by overriding `query()` (ADR 027).

@@ -12,7 +12,7 @@ docker compose exec api composer cs:fix         # fix code style (PHP-CS-Fixer, 
 docker compose exec api composer rector:fix     # apply Rector's changes
 docker compose exec api ./yii migrate           # apply migrations (also done when the container starts)
 docker compose exec api ./yii migrate/create 'app\migrations\CreatePostTable'   # a table with the core columns
-docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\domain\posts'
+docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\domain\posts\models'
 docker compose exec api ./yii rbac/sync         # write the Role and Permission enums to the RBAC tables
 ```
 
@@ -49,7 +49,7 @@ The framework layer every feature builds on. It names no class from `domain/` or
 | `base/` | `SearchModel`: `q` (a text search, at most 200 characters) and loading and validation (a 422) for a list's search; a subclass declares its filters and builds the query, with its eager loading, in `query()` |
 | `db/` | `ActiveRecord`: the same behaviors for every model (below); `find()` is Yii's, and a model's own query class extends `yii\db\ActiveQuery`. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
 | `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `SoftDeleteBehavior` and `SoftDeleteQueryBehavior` (below), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
-| `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
+| `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/exceptions/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
 | `web/` | `ErrorHandler`: Yii's error shape plus a 422's `errors`, and a `StaleObjectException` as a 409 |
 | `components/`, `log/` | `RequestId` (`X-Request-ID`), `FileTarget` (a file under `runtime/logs/`, optionally one a day) |
 | `helpers/` | `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone, and back) |
@@ -57,7 +57,7 @@ The framework layer every feature builds on. It names no class from `domain/` or
 
 ### Models
 
-Generate a model with Gii, `./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects'` (or the Model Generator at <http://localhost:8080/gii>). Its template, `tools/gii/model/model.php`, writes a final class on `app\core\db\ActiveRecord` with `fields()` (timestamps through `DateHelper`, secret-looking columns and `deleted_at` left out) and `optimisticLock()` with a default-0 `version` rule when the table has a `version` column. The template also writes a `behaviors()` that unsets what the table has no columns for. Keep only the rules for what a client may set, and the fields clients need ([the feature guide](../docs/adding-a-feature.md), step 2).
+Generate a model with Gii, `./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects\models'` (or the Model Generator at <http://localhost:8080/gii>). Its template, `tools/gii/model/model.php`, writes a final class on `app\core\db\ActiveRecord` with `fields()` (timestamps through `DateHelper`, secret-looking columns and `deleted_at` left out) and `optimisticLock()` with a default-0 `version` rule when the table has a `version` column. The template also writes a `behaviors()` that unsets what the table has no columns for. Keep only the rules for what a client may set, and the fields clients need ([the feature guide](../docs/adding-a-feature.md), step 2).
 
 `ActiveRecord::behaviors()` returns the same list for every model, for the columns the migration template gives every table (`Migration`'s column sets):
 
@@ -162,7 +162,7 @@ Requests carry an access token, `Authorization: Bearer <jwt>`: HS256 with `JWT_S
 
 There is no logout endpoint: a client signs out by forgetting its token.
 
-Users have one or more roles (`app\domain\users\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
+Users have one or more roles (`app\domain\users\enums\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
 
 ### API description
 
@@ -174,15 +174,15 @@ The API logs to files in `runtime/logs/`, one a day per kind: `error/`, `warning
 
 ## The domain (`domain`)
 
-What makes Stockroom Stockroom, one flat folder per feature, each in its own namespace (`app\domain\orders\Order`): its models, query classes, enums, services behind interfaces (bound in `config/common.php`, [ADR 003](../docs/adr/003-services-behind-interfaces.md)) and exceptions. It builds on `core/`, and never uses `modules/` ([ADR 026](../docs/adr/026-domain-folder.md)). Nothing in it reaches for `request`, `response` or the signed-in `user`.
+What makes Stockroom Stockroom, one folder per feature, split by kind, the namespace following the folder (`app\domain\orders\models\Order`): `models/`, `queries/`, `services/` (each behind an interface next to it, bound in `config/common.php`: [ADR 003](../docs/adr/003-services-behind-interfaces.md)), `enums/`, `exceptions/` and `components/`, only those a feature needs ([ADR 028](../docs/adr/028-domain-subfolders.md)). It builds on `core/`, and never uses `modules/` ([ADR 026](../docs/adr/026-domain-folder.md)). Nothing in it reaches for `request`, `response` or the signed-in `user`.
 
 | Folder | What it holds |
 | --- | --- |
-| `catalog/` | `Category`, `Product` |
-| `inventory/` | `StockMovement` (the ledger), `StockBalance`, `StockReservation`, `StockMovementType`, `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)), `RecordedMovement` |
-| `orders/` | `Customer`, `Order`, `OrderLine`, `OrderStatus`, `OrderService` (the transitions: [ADR 023](../docs/adr/023-order-transitions.md)) |
-| `users/` | `User` (mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments), `UserActiveQuery` (`byEmail()`, `active()`), `Role`, `Permission`, `UserStatus`, `UserService` (registration, sign-in, password reset, the access token, creating and updating users with their password and roles), `EmailNotConfirmedException` |
-| `workspaces/` | `Workspace`, `WorkspaceRecord` (the base class of every domain model: limits queries to the current workspace), `CurrentWorkspace` (the `workspace` component), `GuestService`, `DemoData` ([ADR 021](../docs/adr/021-workspaces-for-guests.md)) |
+| `catalog/` | `models/`: `Category`, `Product`; `queries/`: `CategoryQuery`, `ProductQuery` |
+| `inventory/` | `models/`: `StockMovement` (the ledger), `StockBalance`, `StockReservation`; `enums/`: `StockMovementType`; `services/`: `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)), `RecordedMovement` |
+| `orders/` | `models/`: `Customer`, `Order`, `OrderLine`; `queries/`: `CustomerQuery`; `enums/`: `OrderStatus`; `services/`: `OrderService` (the transitions: [ADR 023](../docs/adr/023-order-transitions.md)) |
+| `users/` | `models/`: `User` (mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments); `queries/`: `UserActiveQuery` (`byEmail()`, `active()`); `enums/`: `Role`, `Permission`, `UserStatus`; `services/`: `UserService` (registration, sign-in, password reset, the access token, creating and updating users with their password and roles); `exceptions/`: `EmailNotConfirmedException` |
+| `workspaces/` | `models/`: `Workspace`, `WorkspaceRecord` (the base class of every domain model: limits queries to the current workspace); `components/`: `CurrentWorkspace` (the `workspace` component); `services/`: `GuestService`, `DemoData` ([ADR 021](../docs/adr/021-workspaces-for-guests.md)) |
 
 ## Configuration
 
