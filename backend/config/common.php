@@ -94,7 +94,6 @@ $config = [
         ],
         'authManager' => [
             'class' => DbManager::class,
-            // Each application sets its own cache: web.php and console.php (ADR 019).
             'cache' => 'cache',
         ],
         'mailer' => [

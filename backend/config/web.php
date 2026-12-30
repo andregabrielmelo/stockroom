@@ -22,8 +22,6 @@ $config = [
         ],
     ],
     'components' => [
-        // In memory, shared by the FPM workers of one api container (ADR 019). Rate-limit
-        // allowances are written here on every signed-in request; RBAC and the schema cache read it.
         'cache' => [
             'class' => ApcCache::class,
             'useApcu' => true,
