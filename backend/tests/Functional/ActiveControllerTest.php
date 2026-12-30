@@ -90,16 +90,13 @@ final class ActiveControllerTest extends ApiTestCase
         $this->assertSame(['Banana'], array_column($response->json()['items'], 'name'));
     }
 
-    public function testUnknownFieldsOrExpandsAreRejected(): void
+    public function testASearchThatIsntTextIsRejected(): void
     {
         $this->signInWith('test-items:read', 'test-items:write');
-        $response = $this->get('/api/test-items', ['fields' => 'name,password', 'expand' => 'tags,owner']);
+        $response = $this->get('/api/test-items', ['q' => ['banana']]);
 
         $response->assertStatus(422);
-        $response->assertJsonContains(['errors' => [
-            'fields' => ['Unknown name in fields: password.'],
-            'expand' => ['Unknown name in expand: owner.'],
-        ]]);
+        $response->assertJsonContains(['errors' => ['q' => ['Q must be a string.']]]);
     }
 
     public function testFieldsAndExpandShapeTheItems(): void
@@ -111,21 +108,15 @@ final class ActiveControllerTest extends ApiTestCase
         $this->assertSame(['id', 'name', 'tags'], array_keys($response->json()['items'][0]));
     }
 
-    public function testFieldsAreACommaListNotAnArray(): void
+    public function testFieldsOfAnExpandedRelationShapeIt(): void
     {
+        $id = $this->idOf('Banana');
+        $this->assertTrue(new TestTag(['item_id' => $id, 'label' => 'fruit'])->save(false));
         $this->signInWith('test-items:read', 'test-items:write');
-        $response = $this->get('/api/test-items', ['fields' => ['id', 'name']]);
+        $response = $this->get('/api/test-items', ['fields' => 'id,tags.label', 'expand' => 'tags', 'q' => 'banana']);
 
-        $response->assertStatus(422);
-        $response->assertJsonContains(['errors' => ['fields' => ['Fields must be a string.']]]);
-
-        $response = $this->get('/api/test-items', ['fields' => 'name , id,', 'limit' => 1]);
         $response->assertStatus(200);
-        $this->assertSame(['id', 'name'], array_keys($response->json()['items'][0]));
-
-        // Yii's serializer would show nothing for " name": it's rejected instead.
-        $response = $this->get('/api/test-items', ['fields' => ' name']);
-        $response->assertStatus(422);
+        $this->assertSame([['label' => 'fruit']], $response->json()['items'][0]['tags']);
     }
 
     public function testExpandedRelationsLoadWithoutTheKeyAmongTheFields(): void

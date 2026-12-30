@@ -21,7 +21,7 @@ use yii\db\ActiveQuery as YiiActiveQuery;
  * The conditions come from the model (ActiveRecord::notDeletedCondition() and
  * deletedCondition()), qualified with the query's alias when the scope is added: call alias()
  * before the scope. On a model without them, notDeleted() keeps every row and deleted() none.
- * ActiveController and SearchModel add notDeleted(), so the REST endpoints never show a deleted
+ * ActiveController and UserSearch add notDeleted(), so the REST endpoints never show a deleted
  * row.
  *
  * @template T of ActiveRecord|array = ActiveRecord|array<array-key, mixed>

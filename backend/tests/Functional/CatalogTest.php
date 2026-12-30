@@ -194,6 +194,20 @@ final class CatalogTest extends ApiTestCase
         ]);
     }
 
+    public function testAListWithFewFieldsStillHasWhatTheyNeed(): void
+    {
+        $this->signInAs(Role::Manager);
+        $cables = $this->category('Cables');
+        $low = $this->product('LOW-1', 'Low', $cables, 10);
+        $this->setStock($low, 12, 5);
+
+        // The list reads every column: low_stock needs min_stock, the category needs category_id.
+        $item = $this->get('/api/v1/products', ['fields' => 'id,low_stock', 'expand' => 'category'])->assertStatus(200)->json()['items'][0];
+        $this->assertSame(['id' => $low->id, 'low_stock' => true, 'category' => 'Cables'], [
+            'id' => $item['id'], 'low_stock' => $item['low_stock'], 'category' => $item['category']['name'] ?? null,
+        ]);
+    }
+
     public function testTheListCostsTheSameQueriesForAnyNumberOfProducts(): void
     {
         $this->signInAs(Role::Manager);

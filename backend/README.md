@@ -45,14 +45,13 @@ The framework layer every feature builds on. It names no class from `domain/` or
 | --- | --- |
 | `models/`, `enums/` | `AuditLog` (the `audit_log` rows `AuditLogBehavior` writes), and the `Values` trait (gives a backed enum a `values()` list) |
 | `auth/` | `Jwt` (the `jwt` component: signs and verifies access tokens), `JwtHttpBearerAuth` (the bearer-token filter every `Controller` uses), `OpaqueToken` (random tokens, stored hashed), `SystemClock` |
-| `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model |
-| `base/` | `SearchModel`: `q` (a text search ignoring case, over `searchColumns()`), the comma lists `fields`/`expand` checked against the model (the requested columns, and the key, are selected; expanded relations eager-loaded), filters in a subclass's `search()`; deleted rows a model keeps are left out |
+| `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model (a feature's `searches/` model, whose `search()` builds the list's query: `q`, filters, eager loading) |
 | `db/` | `ActiveRecord`: the same behaviors for every model (below). `ActiveQuery`: the scopes `notDeleted()` and `deleted()` for a model that keeps deleted rows, which `find()` doesn't apply by itself. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
 | `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
 | `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
 | `web/` | `ErrorHandler`: Yii's error shape plus a 422's `errors`, and a `StaleObjectException` as a 409 |
 | `components/`, `log/` | `RequestId` (`X-Request-ID`), `FileTarget` (a file under `runtime/logs/`, optionally one a day) |
-| `helpers/` | `ActiveRecordHelper` (the names in a model's `fields()` and `extraFields()`), `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone, and back) |
+| `helpers/` | `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone, and back) |
 | `messages/` | pt-BR translations of the `app` and `app/error` categories (English is the source) |
 
 ### Models
@@ -86,7 +85,7 @@ A `version` column starts at 0 (the model's `[['version'], 'default', 'value' =>
 
 `delete()` removes the row, as in Yii. A model that must keep its deleted rows overrides `delete()` and the two conditions below; only `User` does ([ADR 025](../docs/adr/025-soft-delete-only-for-users.md)): its `delete()` sets `deleted_at` through `save()` (so `updated_at`, `updated_by` and the audit log follow), because the blame columns and the audit log point at users, and `user_email_unique` frees a deleted user's email. There is no restore.
 
-`ActiveQuery` selects the rows. `find()` returns every row, as in Yii; `ActiveController` (index, view, update, delete: a deleted user is a 404) and `SearchModel` leave deleted rows out, and other code asks:
+`ActiveQuery` selects the rows. `find()` returns every row, as in Yii; `ActiveController` (index, view, update, delete: a deleted user is a 404) and `UserSearch` leave deleted rows out, and other code asks:
 
 ```php
 User::find()->all();                // every row

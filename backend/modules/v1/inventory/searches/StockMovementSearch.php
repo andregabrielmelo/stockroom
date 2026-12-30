@@ -4,56 +4,53 @@ declare(strict_types=1);
 
 namespace app\modules\v1\inventory\searches;
 
-use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
+use app\core\exceptions\ValidationException;
 use app\domain\inventory\StockMovement;
 use app\domain\inventory\StockMovementType;
-use Override;
+use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
 /**
- * The stock ledger: `q` searches the notes; filters `product_id` (one product's history) and
- * `type` (receipt, shipment, adjustment). `?expand=product` loads the products with the page.
- *
- * @extends SearchModel<StockMovement>
+ * The stock ledger: `q` searches the notes, ignoring case; filters `product_id` (one product's
+ * history) and `type` (receipt, shipment, adjustment). The products (`?expand=product`), with
+ * their stock, are loaded with the page.
  */
-final class StockMovementSearch extends SearchModel
+final class StockMovementSearch extends Model
 {
+    public mixed $q = null;
     public mixed $product_id = null;
     public mixed $type = null;
-
-    public function modelClass(): string
-    {
-        return StockMovement::class;
-    }
 
     public function rules(): array
     {
         return [
-            ...parent::rules(),
+            [['q'], 'trim'],
+            [['q'], 'string', 'max' => 200],
             [['product_id'], 'integer'],
             [['type'], 'in', 'range' => StockMovementType::values()],
         ];
     }
 
-    #[Override]
+    /**
+     * @param array<array-key, mixed> $params the request's query parameters
+     *
+     * @throws ValidationException
+     */
     public function search(array $params): ActiveDataProvider
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<StockMovement> $query */
-        $query = $dataProvider->query;
-        $movements = StockMovement::tableName();
-        $query->andFilterWhere(["$movements.product_id" => $this->product_id, "$movements.type" => $this->type]);
-        if (in_array('product', (array) $this->expand, true)) {
-            // A product's fields include its stock.
-            $query->with('product.balance');
+        $this->load($params, '');
+        if (!$this->validate()) {
+            throw new ValidationException($this->errors);
         }
 
-        return $dataProvider;
-    }
+        $movements = StockMovement::tableName();
+        // A product's fields include its stock.
+        $query = StockMovement::find()->with('product.balance');
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['ilike', "$movements.note", $this->q]);
+        }
+        $query->andFilterWhere(["$movements.product_id" => $this->product_id, "$movements.type" => $this->type]);
 
-    protected function searchColumns(): array
-    {
-        return ['note'];
+        return new ActiveDataProvider(['query' => $query]);
     }
 }

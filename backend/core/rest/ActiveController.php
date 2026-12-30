@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace app\core\rest;
 
-use app\core\base\SearchModel;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
 use Yii;
@@ -25,9 +24,11 @@ use yii\web\NotFoundHttpException;
  * CRUD endpoints for one model, with Yii's actions: index (paginated, sorted, searchable), view,
  * create, update and delete (the model's delete(): User keeps the row).
  *
- * - Lists: `page`, `limit` (default 20, at most 100), `sort` (`-created_at,name`), `q` and the
- *   filters of $searchModelClass. Deleted rows a model keeps are never listed, and view, update and
- *   delete answer 404 for them (findModel() and the index query add ActiveQuery::notDeleted()).
+ * - Lists: `page`, `limit` (default 20, at most 100) and `sort` (`-created_at,name`); `q`, the
+ *   filters and the eager-loaded relations come from $searchModelClass, and `fields` and `expand`
+ *   only shape the serialized items. Deleted rows a model keeps are never listed, and view, update
+ *   and delete answer 404 for them (findModel(), the default index query and the search models add
+ *   ActiveQuery::notDeleted()).
  * - Permissions: `<resource>:read` for index and view, `<resource>:write` for the rest
  *   (getPermissionActions() changes the mapping), checked by Yii's AccessControl filter before the
  *   action runs. Without a $resource every action is forbidden. checkAccess() is Yii's hook for
@@ -45,7 +46,10 @@ abstract class ActiveController extends Controller
     /** @var class-string<T> */
     public string $modelClass;
 
-    /** @var class-string<SearchModel<T>>|null Filters and search for index; null lists every row. */
+    /**
+     * @var class-string<Model>|null Filters and search for index: a model whose
+     * `search(array $params): ActiveDataProvider` builds the list. Null lists every row.
+     */
     public ?string $searchModelClass = null;
 
     /** The permission prefix: `users` gives users:read and users:write. */
@@ -133,7 +137,11 @@ abstract class ActiveController extends Controller
     public function prepareDataProvider(IndexAction $action): ActiveDataProvider
     {
         if ($this->searchModelClass !== null) {
-            $dataProvider = Yii::createObject($this->searchModelClass)->search(Yii::$app->request->queryParams);
+            $searchModel = Yii::createObject($this->searchModelClass);
+            $dataProvider = method_exists($searchModel, 'search') ? $searchModel->search(Yii::$app->request->queryParams) : null;
+            if (!$dataProvider instanceof ActiveDataProvider) {
+                throw new InvalidConfigException(static::class . '::$searchModelClass must have a search() that returns an ActiveDataProvider.');
+            }
         } else {
             $dataProvider = new ActiveDataProvider(['query' => $this->modelClass::find()->notDeleted()]);
         }

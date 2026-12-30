@@ -4,43 +4,47 @@ declare(strict_types=1);
 
 namespace tests\Support\App;
 
-use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use Override;
+use app\core\exceptions\ValidationException;
+use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
 /**
- * @extends SearchModel<TestItem>
+ * The test items list: `q` searches the name, ignoring case; `active` filters. The tags
+ * (`?expand=tags`) are loaded with the page.
  */
-final class TestItemSearch extends SearchModel
+final class TestItemSearch extends Model
 {
+    public mixed $q = null;
     public mixed $active = null;
-
-    public function modelClass(): string
-    {
-        return TestItem::class;
-    }
 
     public function rules(): array
     {
-        return [...parent::rules(), [['active'], 'boolean']];
+        return [
+            [['q'], 'trim'],
+            [['q'], 'string', 'max' => 200],
+            [['active'], 'boolean'],
+        ];
     }
 
-    #[Override]
+    /**
+     * @param array<array-key, mixed> $params the request's query parameters
+     *
+     * @throws ValidationException
+     */
     public function search(array $params): ActiveDataProvider
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<TestItem> $query parent::search() built it from TestItem::find() */
-        $query = $dataProvider->query;
-        $tableName = TestItem::tableName();
+        $this->load($params, '');
+        if (!$this->validate()) {
+            throw new ValidationException($this->errors);
+        }
 
-        $query->andFilterWhere(["$tableName.active" => $this->active === null || $this->active === '' ? null : (bool) $this->active]);
+        $items = TestItem::tableName();
+        $query = TestItem::find()->with('tags');
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['ilike', "$items.name", $this->q]);
+        }
+        $query->andFilterWhere(["$items.active" => $this->active === null || $this->active === '' ? null : (bool) $this->active]);
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['name'];
+        return new ActiveDataProvider(['query' => $query]);
     }
 }
