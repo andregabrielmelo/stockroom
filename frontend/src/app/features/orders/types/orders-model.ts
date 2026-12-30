@@ -1,4 +1,4 @@
-// Shapes of the API's /api/v1/customers and /api/v1/orders endpoints: app\core\models\Customer's,
+// Shapes of the API's /api/v1/customers and /api/v1/orders endpoints: app\domain\orders\Customer's,
 // Order's and OrderLine's fields(), and the request models in modules/v1/orders/requests.
 
 import type { Page } from '../../../shared/types/page';

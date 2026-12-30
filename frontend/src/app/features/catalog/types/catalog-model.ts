@@ -1,4 +1,4 @@
-// Shapes of the API's /api/v1/categories and /api/v1/products endpoints: app\core\models\Category's and
+// Shapes of the API's /api/v1/categories and /api/v1/products endpoints: app\domain\catalog\Category's and
 // Product's fields() and rules().
 
 import type { Page } from '../../../shared/types/page';

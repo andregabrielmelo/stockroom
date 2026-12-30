@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace app\modules\v1\dashboard\controllers;
 
-use app\core\enums\OrderStatus;
-use app\core\models\Order;
-use app\core\models\Product;
-use app\core\models\StockBalance;
-use app\core\models\StockMovement;
 use app\core\rest\Controller;
+use app\domain\catalog\Product;
+use app\domain\inventory\StockBalance;
+use app\domain\inventory\StockMovement;
+use app\domain\orders\Order;
+use app\domain\orders\OrderStatus;
 use Override;
 use yii\db\Expression;
 use yii\filters\AccessControl;

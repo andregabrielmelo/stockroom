@@ -6,8 +6,8 @@ namespace app\modules\v1\inventory\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\enums\StockMovementType;
-use app\core\models\StockMovement;
+use app\domain\inventory\StockMovement;
+use app\domain\inventory\StockMovementType;
 use Override;
 use yii\data\ActiveDataProvider;
 

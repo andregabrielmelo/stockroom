@@ -6,9 +6,9 @@ namespace app\modules\v1\users\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\enums\Role;
-use app\core\enums\UserStatus;
-use app\core\models\User;
+use app\domain\users\Role;
+use app\domain\users\User;
+use app\domain\users\UserStatus;
 use Override;
 use Yii;
 use yii\data\ActiveDataProvider;

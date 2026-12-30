@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace app\modules\v1\orders\requests;
 
-use app\core\models\StockMovement;
-use app\core\services\OrderServiceInterface;
+use app\domain\inventory\StockMovement;
+use app\domain\orders\OrderServiceInterface;
 use Yii;
 use yii\base\Model;
 

@@ -5,7 +5,7 @@ Each record is one decision: the situation, what was decided, and what follows f
 | # | Decision |
 | --- | --- |
 | [001](001-docker-compose-everywhere.md) | Docker Compose for development and production |
-| [002](002-one-yii-application.md) | One Yii application: `core/` for what isn't web code, `modules/v1/` for the endpoints |
+| [002](002-one-yii-application.md) | *Superseded by 026.* One Yii application: `core/` for what isn't web code, `modules/v1/` for the endpoints |
 | [003](003-services-behind-interfaces.md) | Services are plain classes behind an interface, built by the container |
 | [004](004-postgresql.md) | PostgreSQL |
 | [005](005-php-strict-types-enums-and-conventions.md) | PHP 8.5, strict types, enums, and conventions enforced where a tool can |
@@ -29,6 +29,7 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [023](023-order-transitions.md) | Order transitions: one transaction each, guarded by the version |
 | [024](024-versioned-urls.md) | Versioned URLs: the endpoints under `/api/v1` (supersedes 008) |
 | [025](025-soft-delete-only-for-users.md) | Soft delete only where a model needs it: users (supersedes 020) |
+| [026](026-domain-folder.md) | `domain/<feature>/` for Stockroom's own code, `core/` for the framework layer (supersedes 002) |
 
 The records were consolidated on 2026-12-26: each states only what holds today, and the alternatives that were tried are in its Context. The 28 records before that, with their superseded decisions, are in the git history before that change.
 

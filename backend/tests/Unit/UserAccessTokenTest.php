@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace tests\Unit;
 
 use app\core\auth\Jwt;
-use app\core\enums\UserStatus;
-use app\core\models\User;
-use app\core\services\UserServiceInterface;
+use app\domain\users\User;
+use app\domain\users\UserServiceInterface;
+use app\domain\users\UserStatus;
 use Lcobucci\JWT\UnencryptedToken;
 use Override;
 use tests\Support\TestCase;

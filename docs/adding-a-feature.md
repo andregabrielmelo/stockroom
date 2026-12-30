@@ -7,8 +7,8 @@ Follow it with your own resource's name in place of *project*. The commands run 
 | Step | Where | What |
 | --- | --- | --- |
 | 1 | `backend/migrations/` | The table |
-| 2 | `backend/core/models/` | The model, from Gii |
-| 3 | `backend/core/enums/` | The permissions |
+| 2 | `backend/domain/projects/` | The model, from Gii |
+| 3 | `backend/domain/users/Permission.php` | The permissions |
 | 4 | `backend/modules/v1/projects/` | Search model, controller, route |
 | 5 | `backend/tests/Functional/` | The API's tests |
 | 6 | `frontend/src/app/core/`, `features/projects/types/` | Types and permissions |
@@ -71,7 +71,7 @@ docker compose exec api ./yii migrate
 Generate it with Gii:
 
 ```bash
-docker compose exec api ./yii gii/model --tableName=project --modelClass=Project --ns='app\core\models'
+docker compose exec api ./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects'
 ```
 
 (or the Model Generator at <http://localhost:8080/gii>). The template in `tools/gii/model/` writes a final, typed class on `app\core\db\ActiveRecord` with the columns as `@property` tags, `optimisticLock()` and a default-0 `version` rule (the table has a `version` column), and `fields()` listing the columns, the timestamps through `DateHelper::datetimeToIso8601()` and without anything that looks secret (or `deleted_at`, on a table that has one). Then tidy it:
@@ -81,14 +81,14 @@ docker compose exec api ./yii gii/model --tableName=project --modelClass=Project
 
 Every model gets the base class's behaviors: timestamps, blame and the audit log (`audit_log`). `project` has all their columns, so `Project` keeps them all; a table without some of them gets a `behaviors()` from Gii that unsets them, and a model that shouldn't be audited unsets `AuditLogBehavior::NAME` the same way.
 
-`core/models/Project.php`:
+`domain/projects/Project.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace app\core\models;
+namespace app\domain\projects;
 
 use app\core\db\ActiveRecord;
 use app\core\helpers\DateHelper;
@@ -176,14 +176,14 @@ final class Project extends ActiveRecord
 'Description' => 'Descrição',
 ```
 
-Business rules that span more than one model, or that aren't about one record's fields, go in a service in `core/services/`, never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
+Business rules that span more than one model, or that aren't about one record's fields, go in a service in the feature's `domain/` folder (`domain/projects/`), never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
 
 ## 3. The permissions
 
-Permissions are `<resource>:<action>` cases of `app\core\enums\Permission`. An `ActiveController` with `$resource = 'projects'` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
+Permissions are `<resource>:<action>` cases of `app\domain\users\Permission`. An `ActiveController` with `$resource = 'projects'` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
 
 ```php
-// core/enums/Permission.php
+// domain/users/Permission.php
 case ProjectsRead = 'projects:read';
 case ProjectsWrite = 'projects:write';
 // ...and in description():
@@ -216,7 +216,7 @@ namespace app\modules\v1\projects\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\models\Project;
+use app\domain\projects\Project;
 use Override;
 use yii\data\ActiveDataProvider;
 
@@ -273,7 +273,7 @@ declare(strict_types=1);
 
 namespace app\modules\v1\projects\controllers;
 
-use app\core\models\Project;
+use app\domain\projects\Project;
 use app\core\rest\ActiveController;
 use app\modules\v1\projects\searches\ProjectSearch;
 use Override;
@@ -329,7 +329,7 @@ declare(strict_types=1);
 namespace tests\Functional;
 
 use app\core\exceptions\ErrorCode;
-use app\core\models\Project;
+use app\domain\projects\Project;
 use tests\Support\ApiTestCase;
 use yii\db\StaleObjectException;
 
@@ -417,7 +417,7 @@ The frontend's request and response types are written by hand ([ADR 009](adr/009
 `src/app/features/projects/types/projects-model.ts`:
 
 ```ts
-// Shapes of the API's /api/v1/projects endpoints: app\core\models\Project's fields() and rules().
+// Shapes of the API's /api/v1/projects endpoints: app\domain\projects\Project's fields() and rules().
 
 export interface Project {
   id: number;

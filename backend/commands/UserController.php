@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace app\commands;
 
-use app\core\enums\Role;
-use app\core\models\User;
+use app\domain\users\Role;
+use app\domain\users\User;
 use Exception;
 use yii\console\Controller;
 use yii\console\ExitCode;

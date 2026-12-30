@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace app\modules\v1\users\controllers;
 
 use app\core\exceptions\ValidationException;
-use app\core\models\User;
 use app\core\rest\Controller;
+use app\domain\users\User;
 use Yii;
 use yii\db\Exception;
 use yii\web\UnauthorizedHttpException;
