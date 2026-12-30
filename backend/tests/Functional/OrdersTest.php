@@ -153,6 +153,23 @@ final class OrdersTest extends ApiTestCase
         $this->assertFalse(StockMovement::find()->exists());
     }
 
+    public function testReservingAndReleasingStockDatesTheBalance(): void
+    {
+        $customer = $this->customer();
+        $cable = $this->product('CB-1');
+        $this->setStock($cable, 20);
+        $this->signInAs(Role::Clerk);
+        $order = $this->draft($customer->id, [$cable->id => 5]);
+        $drafted = $this->balance($cable)->updated_at;
+
+        $this->confirm($order['id'], 0)->assertStatus(200);
+        $confirmed = $this->balance($cable)->updated_at;
+        $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => 1])->assertStatus(200);
+
+        $this->assertNotSame($drafted, $confirmed);
+        $this->assertNotSame($confirmed, $this->balance($cable)->updated_at);
+    }
+
     public function testCancellingADraftTouchesNoStock(): void
     {
         $customer = $this->customer();

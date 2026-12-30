@@ -9,7 +9,6 @@ use app\domain\catalog\models\Product;
 use app\domain\inventory\enums\StockMovementType;
 use app\domain\inventory\models\StockBalance;
 use app\domain\inventory\models\StockMovement;
-use DateTimeImmutable;
 use LogicException;
 use Override;
 use Yii;
@@ -95,7 +94,6 @@ final readonly class StockService implements StockServiceInterface
             throw new LogicException('The stock movement was not saved.');
         }
         $balance->on_hand = $onHand;
-        $balance->updated_at = new DateTimeImmutable()->format(DATE_ATOM);
         $balance->save(false);
 
         return $movement;

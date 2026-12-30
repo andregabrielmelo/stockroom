@@ -7,6 +7,7 @@ namespace app\domain\inventory\models;
 use app\core\behaviors\AuditLogBehavior;
 use app\domain\workspaces\models\WorkspaceRecord;
 use Override;
+use yii\behaviors\TimestampBehavior;
 
 /**
  * A product's stock: what is physically on hand, and how much of it confirmed orders have
@@ -35,7 +36,9 @@ final class StockBalance extends WorkspaceRecord
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        unset($behaviors['timestamp'], $behaviors['blameable'], $behaviors[AuditLogBehavior::NAME]);
+        // The table has updated_at but no created_at.
+        $behaviors['timestamp'] = [...(array) $behaviors['timestamp'], 'class' => TimestampBehavior::class, 'createdAtAttribute' => false];
+        unset($behaviors['blameable'], $behaviors[AuditLogBehavior::NAME]);
 
         return $behaviors;
     }
