@@ -58,7 +58,7 @@ export class OrdersService {
   products(): Observable<Page<OrderProduct>> {
     return this.http.get<Page<OrderProduct>>(`${API_BASE}/products`, {
       params: {
-        archived: 'false',
+        deleted: 'false',
         sort: 'sku',
         limit: 100,
         fields: 'id,sku,name,unit_price,available',

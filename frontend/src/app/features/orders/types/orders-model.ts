@@ -1,15 +1,16 @@
 // Shapes of the API's /api/v1/customers and /api/v1/orders endpoints: app\domain\orders\Customer's,
 // Order's and OrderLine's fields(), and the request models in modules/v1/orders/requests.
 
+import type { Deletable } from '../../../shared/types/deletable';
 import type { Page } from '../../../shared/types/page';
 
-export interface Customer {
+/** DELETE soft-deletes them (`deleted_at`); POST .../restore brings them back. */
+export interface Customer extends Deletable {
   id: number;
   name: string;
   email: string | null;
   /** A tax or company number. */
   document: string | null;
-  archived: boolean;
   /** Send it back on update to catch conflicting changes (409). */
   version: number;
   created_at: string;
@@ -23,7 +24,6 @@ export interface CustomerRequest {
   name: string;
   email: string | null;
   document: string | null;
-  archived?: boolean;
   version?: number;
 }
 

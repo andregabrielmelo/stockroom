@@ -15,9 +15,9 @@ import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
 const EXPAND = '?expand=customer,lines.product';
-const CUSTOMERS_URL = 'api/v1/customers?archived=false&sort=name&limit=100';
+const CUSTOMERS_URL = 'api/v1/customers?deleted=false&sort=name&limit=100';
 const PRODUCTS_URL =
-  'api/v1/products?archived=false&sort=sku&limit=100&fields=id,sku,name,unit_price,available';
+  'api/v1/products?deleted=false&sort=sku&limit=100&fields=id,sku,name,unit_price,available';
 const WRITER = [Permission.OrdersRead, Permission.OrdersWrite];
 
 describe('OrderPage', () => {

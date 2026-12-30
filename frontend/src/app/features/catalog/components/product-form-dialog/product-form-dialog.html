@@ -52,7 +52,7 @@
           <hlm-select-content *hlmSelectPortal>
             @for (category of categories(); track category.id) {
               <hlm-select-item [value]="category.id">
-                {{ category.name }}{{ category.archived ? ' (archived)' : '' }}
+                {{ category.name }}{{ isDeleted(category) ? ' (deleted)' : '' }}
               </hlm-select-item>
             }
           </hlm-select-content>
@@ -87,13 +87,6 @@
           <app-field-errors [field]="form.min_stock" for="product-min-stock" />
         </hlm-field>
       </div>
-
-      @if (editing() !== null) {
-        <hlm-field orientation="horizontal">
-          <hlm-checkbox inputId="product-archived" [formField]="form.archived" />
-          <label hlmFieldLabel for="product-archived">Archived (hidden from new orders)</label>
-        </hlm-field>
-      }
 
       <hlm-dialog-footer>
         <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
