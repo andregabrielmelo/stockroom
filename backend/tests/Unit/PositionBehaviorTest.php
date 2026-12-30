@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\Unit;
 
+use app\core\behaviors\SoftDeleteBehavior;
 use Override;
 use RuntimeException;
 use tests\Support\App\TestItem;
@@ -103,7 +104,8 @@ final class PositionBehaviorTest extends TestCase
         $other = $this->newItem();
         $this->step('X', null, $other);
         $this->step('Y', null, $other);
-        $d->delete();
+        $d->position = null;
+        $d->save();
         $a = $this->reload($a);
         $b = $this->reload($b);
         $c = $this->reload($c);
@@ -112,7 +114,8 @@ final class PositionBehaviorTest extends TestCase
         $this->assertSame(3, $c->currentPosition);
         $this->assertNull($this->reload($d)->currentPosition);
         $this->assertSame(3, $c->countGroupRecords);
-        $this->assertSame(3, $this->reload($d)->countGroupRecords);
+        // The record counts itself: moveLast() puts a row without a position last.
+        $this->assertSame(4, $this->reload($d)->countGroupRecords);
         $this->assertSame(3, new TestStep(['item_id' => $this->itemId])->countGroupRecords);
         $this->assertSame(2, new TestStep(['item_id' => $other])->countGroupRecords);
 
@@ -174,21 +177,65 @@ final class PositionBehaviorTest extends TestCase
         $b->hardDelete();
         $this->assertOrder(['A', 'C', 'D']);
 
-        $this->reload($c)->delete();
+        $this->reload($c)->hardDelete();
         $this->assertOrder(['A', 'D']);
-        $this->assertNull($this->reload($c)->position);
     }
 
-    public function testARestoredRowRejoinsLast(): void
+    public function testASoftDeleteIsAnUpdateThatKeepsThePlace(): void
     {
-        [$a] = $this->steps('A', 'B', 'C');
-        $a->delete();
-        $this->assertOrder(['B', 'C']);
+        [, $b] = $this->steps('A', 'B', 'C');
+        // Without TestStep's handlers, which clear the position.
+        $b->off(SoftDeleteBehavior::EVENT_BEFORE_SOFT_DELETE);
+        $b->off(SoftDeleteBehavior::EVENT_BEFORE_RESTORE);
 
-        $a = $this->reload($a);
-        $a->restore();
-        $this->assertOrder(['B', 'C', 'A']);
-        $this->assertSame(3, $a->position);
+        $b->delete();
+        $this->assertOrder(['A', 'B', 'C']);
+        $this->assertSame(2, $this->reload($b)->position);
+
+        $b->restore();
+        $this->assertOrder(['A', 'B', 'C']);
+    }
+
+    public function testANullPositionTakesTheRowOutUntilItGetsOneBack(): void
+    {
+        [, $b] = $this->steps('A', 'B', 'C', 'D');
+        $other = $this->newItem();
+        $this->step('X', null, $other);
+
+        $b->position = null;
+        $b->save();
+        $this->assertOrder(['A', 'C', 'D']);
+        $this->assertNull($this->reload($b)->position);
+
+        $b = $this->reload($b);
+        $b->item_id = $other;
+        $b->save();
+        $this->assertOrder(['X'], $other);
+        $this->assertNull($this->reload($b)->position);
+
+        $b = $this->reload($b);
+        $b->position = 1;
+        $b->save();
+        $this->assertOrder(['B', 'X'], $other);
+
+        $b = $this->reload($b);
+        $b->position = null;
+        $b->save();
+        $this->assertTrue($this->reload($b)->moveLast());
+        $this->assertOrder(['X', 'B'], $other);
+    }
+
+    public function testASoftDeleteThatClearsThePositionLeavesTheOrder(): void
+    {
+        [, $b] = $this->steps('A', 'B', 'C');
+
+        // TestStep clears the position in the soft delete's update, and sets one on restore.
+        $b->delete();
+        $this->assertOrder(['A', 'C']);
+        $this->assertNull($this->reload($b)->position);
+
+        $b->restore();
+        $this->assertOrder(['A', 'C', 'B']);
     }
 
     public function testItsChangesRunInATransaction(): void
