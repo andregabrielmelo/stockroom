@@ -28,8 +28,9 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [022](022-physical-and-reserved-stock.md) | Physical and reserved stock: a ledger and a balance |
 | [023](023-order-transitions.md) | Order transitions: one transaction each, guarded by the version |
 | [024](024-versioned-urls.md) | Versioned URLs: the endpoints under `/api/v1` (supersedes 008) |
-| [025](025-soft-delete-only-for-users.md) | Soft delete only where a model needs it: users (supersedes 020) |
+| [025](025-soft-delete-only-for-users.md) | *Superseded by 027.* Soft delete only where a model needs it: users (supersedes 020) |
 | [026](026-domain-folder.md) | `domain/<feature>/` for Stockroom's own code, `core/` for the framework layer (supersedes 002) |
+| [027](027-soft-delete-behaviors.md) | Soft delete through two behaviors the models that keep deleted rows attach; DELETE and restore (supersedes 025) |
 
 The records were consolidated on 2026-12-26: each states only what holds today, and the alternatives that were tried are in its Context. The 28 records before that, with their superseded decisions, are in the git history before that change.
 

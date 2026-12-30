@@ -1,6 +1,6 @@
 # 025. Soft delete only where a model needs it: users
 
-Status: Accepted (2026-12-29). Supersedes [020](020-opt-in-soft-delete-scopes.md).
+Status: Superseded by [027](027-soft-delete-behaviors.md) (2026-12-30). Accepted 2026-12-29. Supersedes [020](020-opt-in-soft-delete-scopes.md).
 
 ## Context
 
