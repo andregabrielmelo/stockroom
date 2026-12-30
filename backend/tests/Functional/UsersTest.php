@@ -98,6 +98,7 @@ final class UsersTest extends ApiTestCase
         $response = $this->post('/api/users', ['name' => 'Bia', 'email' => 'bia@example.com', 'password' => 'bia-password', 'status' => 'active', 'roles' => ['user', 'admin', 'admin']]);
 
         $response->assertStatus(201);
+        $response->assertHeader('Location', 'http://localhost/api/users/' . $response->json()['id']);
         $response->assertJsonContains(['email' => 'bia@example.com', 'status' => 'active']);
         $this->assertArrayNotHasKey('password', $response->json());
 

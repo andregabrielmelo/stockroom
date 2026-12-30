@@ -46,7 +46,9 @@ final class CatalogTest extends ApiTestCase
     public function testANewProductStartsWithNoStock(): void
     {
         $this->signInAs(Role::Manager);
-        $category = $this->post('/api/categories', ['name' => 'Peripherals'])->assertStatus(201)->json();
+        $created = $this->post('/api/categories', ['name' => 'Peripherals'])->assertStatus(201);
+        $category = $created->json();
+        $created->assertHeader('Location', "http://localhost/api/categories/{$category['id']}");
 
         $response = $this->post('/api/products', [
             'sku' => ' kb-01 ',
@@ -56,6 +58,7 @@ final class CatalogTest extends ApiTestCase
             'min_stock' => 5,
         ])->assertStatus(201);
 
+        $response->assertHeader('Location', 'http://localhost/api/products/' . $response->json()['id']);
         $response->assertJsonContains([
             'sku' => 'KB-01',
             'unit_price' => '249.90',

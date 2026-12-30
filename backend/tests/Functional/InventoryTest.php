@@ -30,9 +30,10 @@ final class InventoryTest extends ApiTestCase
         $product = $this->product('KB-01');
         $user = $this->signInAs(Role::Clerk);
 
-        $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 20, 'note' => ' PO 42 '])
+        $response = $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 20, 'note' => ' PO 42 '])
             ->assertStatus(201)
             ->assertJsonContains(['product_id' => $product->id, 'type' => 'receipt', 'quantity_delta' => 20, 'note' => 'PO 42', 'created_by' => $user->id]);
+        $response->assertHeader('Location', 'http://localhost/api/stock-movements/' . $response->json()['id']);
 
         $this->assertSame([20, 0], [$this->balance($product)->on_hand, $this->balance($product)->reserved]);
         $this->get("/api/products/$product->id")->assertJsonContains(['on_hand' => 20, 'available' => 20]);
@@ -45,7 +46,10 @@ final class InventoryTest extends ApiTestCase
         $this->withHeader('Idempotency-Key', 'c3f1a0e2-receipt');
 
         $first = $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])->assertStatus(201)->json();
-        $retry = $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])->assertStatus(200)->json();
+        $retry = $this->post('/api/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])
+            ->assertStatus(200)
+            ->assertHeaderMissing('Location')
+            ->json();
 
         $this->assertSame($first['id'], $retry['id']);
         $this->assertSame(1, (int) StockMovement::find()->count());
@@ -81,9 +85,10 @@ final class InventoryTest extends ApiTestCase
         $this->setStock($product, 10);
         $this->signInAs(Role::Clerk);
 
-        $this->post('/api/stock-movements/adjustments', ['product_id' => $product->id, 'quantity_delta' => -3, 'note' => 'Damaged in the warehouse'])
+        $response = $this->post('/api/stock-movements/adjustments', ['product_id' => $product->id, 'quantity_delta' => -3, 'note' => 'Damaged in the warehouse'])
             ->assertStatus(201)
             ->assertJsonContains(['type' => 'adjustment', 'quantity_delta' => -3]);
+        $response->assertHeader('Location', 'http://localhost/api/stock-movements/' . $response->json()['id']);
         $this->post('/api/stock-movements/adjustments', ['product_id' => $product->id, 'quantity_delta' => 1, 'note' => 'Found in the count'])
             ->assertStatus(201);
 

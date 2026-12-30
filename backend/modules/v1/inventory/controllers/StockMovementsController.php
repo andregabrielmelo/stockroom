@@ -14,6 +14,7 @@ use app\modules\v1\inventory\requests\ReceiptRequest;
 use app\modules\v1\inventory\searches\StockMovementSearch;
 use Override;
 use Yii;
+use yii\helpers\Url;
 
 /**
  * The stock ledger: GET /api/stock-movements (`?product_id=` for one product) and
@@ -110,7 +111,13 @@ final class StockMovementsController extends ActiveController
 
     private function respond(RecordedMovement $recorded): StockMovement
     {
-        Yii::$app->response->setStatusCode($recorded->replayed ? 200 : 201);
+        if ($recorded->replayed) {
+            // A replay creates nothing, so there's no new resource for a Location to name.
+            Yii::$app->response->setStatusCode(200);
+        } else {
+            Yii::$app->response->setStatusCode(201);
+            Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $recorded->movement->id], true));
+        }
 
         return $recorded->movement;
     }

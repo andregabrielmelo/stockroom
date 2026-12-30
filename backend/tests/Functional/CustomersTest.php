@@ -20,10 +20,11 @@ final class CustomersTest extends ApiTestCase
     {
         $this->signInAs(Role::Manager);
 
-        $customer = $this->post('/api/customers', ['name' => ' Acme Ltd. ', 'email' => 'buyer@acme.test', 'document' => ''])
+        $response = $this->post('/api/customers', ['name' => ' Acme Ltd. ', 'email' => 'buyer@acme.test', 'document' => ''])
             ->assertStatus(201)
-            ->assertJsonContains(['name' => 'Acme Ltd.', 'email' => 'buyer@acme.test', 'document' => null, 'archived' => false, 'version' => 0])
-            ->json();
+            ->assertJsonContains(['name' => 'Acme Ltd.', 'email' => 'buyer@acme.test', 'document' => null, 'archived' => false, 'version' => 0]);
+        $customer = $response->json();
+        $response->assertHeader('Location', "http://localhost/api/customers/{$customer['id']}");
         $this->patch("/api/customers/{$customer['id']}", ['archived' => true, 'version' => 0])
             ->assertStatus(200)
             ->assertJsonContains(['archived' => true, 'version' => 1]);

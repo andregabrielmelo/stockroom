@@ -14,6 +14,7 @@ use app\modules\v1\orders\searches\OrderSearch;
 use Override;
 use Yii;
 use yii\db\StaleObjectException;
+use yii\helpers\Url;
 use yii\web\ConflictHttpException;
 use yii\web\NotFoundHttpException;
 
@@ -75,6 +76,7 @@ final class OrdersController extends ActiveController
         $request = $this->validate(new OrderRequest(), Yii::$app->request->getBodyParams());
         $order = $this->orders->createDraft((int) $request->customer_id, $request->lines() ?? []);
         Yii::$app->response->setStatusCode(201);
+        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $order->id], true));
 
         return $order;
     }

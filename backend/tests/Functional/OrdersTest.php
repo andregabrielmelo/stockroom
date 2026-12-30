@@ -32,10 +32,14 @@ final class OrdersTest extends ApiTestCase
         $clip = $this->product('CL-1', price: '0.05');
         $this->signInAs(Role::Clerk);
 
-        $order = $this->post('/api/orders?expand=customer,lines.product', [
+        $response = $this->post('/api/orders?expand=customer,lines.product', [
             'customer_id' => $customer->id,
             'lines' => [['product_id' => $cable->id, 'quantity' => 3], ['product_id' => $clip->id, 'quantity' => 1]],
-        ])->assertStatus(201)->json();
+        ])->assertStatus(201);
+        $order = $response->json();
+
+        // The new order's own URL, without the request's query string.
+        $response->assertHeader('Location', "http://localhost/api/orders/{$order['id']}");
 
         $this->assertSame(['status' => 'draft', 'total' => '59.75', 'version' => 0], array_intersect_key($order, ['status' => 1, 'total' => 1, 'version' => 1]));
         $this->assertSame('Acme Ltd.', $order['customer']['name']);
