@@ -44,20 +44,20 @@ final readonly class StockService implements StockServiceInterface
         if ($this->db->getTransaction() === null) {
             throw new LogicException('Lock stock balances inside a transaction.');
         }
-        $ids = array_values(array_unique($productIds));
-        sort($ids);
-        if ($ids === []) {
+        if ($productIds === []) {
             return [];
         }
+        // PostgreSQL takes FOR UPDATE locks in ORDER BY order. Yii 2's Query has no locking
+        // clause, so the SQL gets it appended.
         $query = StockBalance::find()
-            ->andWhere([StockBalance::tableName() . '.product_id' => $ids])
+            ->andWhere([StockBalance::tableName() . '.product_id' => $productIds])
             ->orderBy([StockBalance::tableName() . '.product_id' => SORT_ASC]);
         [$sql, $params] = $this->db->getQueryBuilder()->build($query);
         $balances = [];
         foreach (StockBalance::findBySql("$sql FOR UPDATE", $params)->all() as $balance) {
             $balances[$balance->product_id] = $balance;
         }
-        $missing = array_diff($ids, array_keys($balances));
+        $missing = array_unique(array_diff($productIds, array_keys($balances)));
         if ($missing !== []) {
             throw new LogicException('No stock balance for product ' . implode(', ', $missing) . '.');
         }
