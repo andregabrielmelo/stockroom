@@ -28,7 +28,7 @@
       }
     </header>
 
-    <form novalidate (submit)="save($event)" aria-label="Order" class="space-y-6">
+    <section aria-label="Order" class="space-y-6">
       @if (error(); as message) {
         <p class="text-destructive text-sm" role="alert">{{ message }}</p>
       }
@@ -77,70 +77,43 @@
               <th hlmTh class="w-28 text-right">Unit price</th>
               <th hlmTh class="w-32 text-right">Subtotal</th>
               @if (editable()) {
-                <th hlmTh class="w-12"><span class="sr-only">Remove</span></th>
+                <th hlmTh class="w-12"><span class="sr-only">Actions</span></th>
               }
             </tr>
           </thead>
           <tbody hlmTBody>
-            @for (line of form.lines; track $index; let index = $index) {
+            @for (line of lines(); track line.id; let index = $index) {
               <tr hlmTr>
                 <td hlmTd>
-                  @if (editable()) {
-                    <hlm-select
-                      [value]="line.product_id().value() || null"
-                      [itemToString]="productLabel()"
-                      (valueChange)="chooseProduct(index, $event)"
-                    >
-                      <hlm-select-trigger
-                        class="w-full"
-                        [buttonId]="'line-' + index + '-product'"
-                        [attr.aria-label]="'Line ' + (index + 1) + ' product'"
-                      >
-                        <hlm-select-value placeholder="Choose a product" />
-                      </hlm-select-trigger>
-                      <hlm-select-content *hlmSelectPortal>
-                        @for (product of products(); track product.id) {
-                          <hlm-select-item [value]="product.id">{{
-                            optionLabel(product)
-                          }}</hlm-select-item>
-                        }
-                      </hlm-select-content>
-                    </hlm-select>
-                    <app-field-errors
-                      [field]="line.product_id"
-                      [for]="'line-' + index + '-product'"
-                    />
-                  } @else {
-                    @if (productFor(line.product_id().value()); as product) {
-                      <span class="font-medium">{{ product.sku }}</span>
-                      <span class="text-muted-foreground"> · {{ product.name }}</span>
-                    }
+                  @if (productFor(line.product_id); as product) {
+                    <span class="font-medium">{{ product.sku }}</span>
+                    <span class="text-muted-foreground"> · {{ product.name }}</span>
                   }
                 </td>
                 <td hlmTd class="text-right tabular-nums">
                   @if (editable()) {
                     <input
+                      #quantity
                       hlmInput
                       type="number"
+                      min="1"
                       step="1"
                       class="text-right"
                       [id]="'line-' + index + '-quantity'"
                       [attr.aria-label]="'Line ' + (index + 1) + ' quantity'"
-                      [formField]="line.quantity"
-                    />
-                    <app-field-errors
-                      [field]="line.quantity"
-                      [for]="'line-' + index + '-quantity'"
+                      [value]="line.quantity"
+                      [disabled]="busy()"
+                      (change)="changeQuantity(line, quantity.valueAsNumber)"
                     />
                   } @else {
-                    {{ line.quantity().value() }}
+                    {{ line.quantity }}
                   }
                 </td>
                 <td hlmTd class="text-right tabular-nums">
-                  {{ priceOf(line.product_id().value()) | money }}
+                  {{ priceOf(line.product_id) | money }}
                 </td>
                 <td hlmTd class="text-right tabular-nums">
-                  {{ subtotal(line.product_id().value(), line.quantity().value()) }}
+                  {{ subtotal(line.product_id, line.quantity) }}
                 </td>
                 @if (editable()) {
                   <td hlmTd>
@@ -149,8 +122,9 @@
                       variant="ghost"
                       size="icon"
                       type="button"
+                      [disabled]="busy()"
                       [attr.aria-label]="'Remove line ' + (index + 1)"
-                      (click)="removeLine(index)"
+                      (click)="removeLine(line)"
                     >
                       <ng-icon name="lucideTrash2" aria-hidden="true" />
                     </button>
@@ -160,7 +134,65 @@
             } @empty {
               <tr hlmTr>
                 <td hlmTd [attr.colspan]="editable() ? 5 : 4" class="text-muted-foreground">
-                  No lines yet.
+                  {{ isNew() ? 'Save the draft to add lines.' : 'No lines yet.' }}
+                </td>
+              </tr>
+            }
+            @if (editable() && !isNew() && lines().length < maxLines) {
+              <tr hlmTr>
+                <td hlmTd>
+                  <hlm-select
+                    [value]="lineForm.product_id().value() || null"
+                    [itemToString]="productLabel()"
+                    (valueChange)="chooseProduct($event)"
+                  >
+                    <hlm-select-trigger
+                      class="w-full"
+                      buttonId="new-line-product"
+                      aria-label="New line product"
+                    >
+                      <hlm-select-value placeholder="Choose a product" />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (product of addable(); track product.id) {
+                        <hlm-select-item [value]="product.id">{{
+                          optionLabel(product)
+                        }}</hlm-select-item>
+                      }
+                    </hlm-select-content>
+                  </hlm-select>
+                  <app-field-errors [field]="lineForm.product_id" for="new-line-product" />
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  <input
+                    hlmInput
+                    type="number"
+                    step="1"
+                    class="text-right"
+                    id="new-line-quantity"
+                    aria-label="New line quantity"
+                    [formField]="lineForm.quantity"
+                  />
+                  <app-field-errors [field]="lineForm.quantity" for="new-line-quantity" />
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ priceOf(lineForm.product_id().value()) | money }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ subtotal(lineForm.product_id().value(), lineForm.quantity().value()) }}
+                </td>
+                <td hlmTd>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    aria-label="Add line"
+                    [disabled]="lineForm().submitting()"
+                    (click)="addLine()"
+                  >
+                    <ng-icon name="lucidePlus" aria-hidden="true" />
+                  </button>
                 </td>
               </tr>
             }
@@ -179,25 +211,13 @@
         </table>
       </div>
 
-      @if (editable()) {
-        <button
-          hlmBtn
-          variant="outline"
-          size="sm"
-          type="button"
-          [disabled]="model().lines.length >= maxLines"
-          (click)="addLine()"
-        >
-          <ng-icon name="lucidePlus" aria-hidden="true" />
-          Add line
-        </button>
-      }
-
       @if (canWrite()) {
         <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
           @switch (isNew() ? 'new' : order()?.status) {
             @case ('new') {
-              <button hlmBtn type="submit" [disabled]="form().submitting()">Save draft</button>
+              <button hlmBtn type="button" [disabled]="form().submitting()" (click)="save()">
+                Save draft
+              </button>
             }
             @case ('draft') {
               <button
@@ -212,8 +232,9 @@
               <button
                 hlmBtn
                 variant="outline"
-                type="submit"
+                type="button"
                 [disabled]="!changed() || form().submitting()"
+                (click)="save()"
               >
                 Save draft
               </button>
@@ -244,7 +265,7 @@
           }
         </div>
       }
-    </form>
+    </section>
   }
 </div>
 

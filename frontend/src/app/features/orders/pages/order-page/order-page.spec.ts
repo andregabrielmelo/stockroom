@@ -49,7 +49,9 @@ describe('OrderPage', () => {
     if (order !== undefined) {
       httpMock.expectOne(`api/v1/orders/${String(order.id)}${EXPAND}`).flush(order);
     }
-    httpMock.expectOne(CUSTOMERS_URL).flush(aPage([aCustomer(1, 'Acme Ltd.')]));
+    httpMock
+      .expectOne(CUSTOMERS_URL)
+      .flush(aPage([aCustomer(1, 'Acme Ltd.'), aCustomer(2, 'Globex')]));
     httpMock
       .expectOne(PRODUCTS_URL)
       .flush(
@@ -70,10 +72,10 @@ describe('OrderPage', () => {
     await fixture.whenStable();
   }
 
-  function fill(id: string, value: string): void {
+  function fill(id: string, value: string, event = 'input'): void {
     const field = document.querySelector<HTMLInputElement>(`[id="${id}"]`)!;
     field.value = value;
-    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event(event));
   }
 
   function errorsOf(response: Record<string, string[]>) {
@@ -89,55 +91,122 @@ describe('OrderPage', () => {
     };
   }
 
-  it('builds a new draft at the current prices and opens it once saved', async () => {
+  it('creates a new draft for its customer and opens it to add lines', async () => {
     const { fixture, httpMock, navigate, element } = await setup(WRITER);
 
+    expect(element.querySelector('tbody')?.textContent).toContain('Save the draft to add lines.');
+    expect(button(element, 'Add line')).toBeUndefined();
     await choose(fixture, 'order-customer', 'Acme Ltd.');
-    button(element, 'Add line')!.click();
-    button(element, 'Add line')!.click();
-    fixture.detectChanges();
-    await choose(fixture, 'line-0-product', 'KB-1 · Product KB-1 (20 available)');
-    fill('line-0-quantity', '3');
-    await choose(fixture, 'line-1-product', 'CB-1 · Product CB-1 (3 available)');
-    fixture.detectChanges();
-    expect(element.querySelector('tfoot')?.textContent).toContain('$37.55');
-
     button(element, 'Save draft')!.click();
     const create = httpMock.expectOne(`api/v1/orders${EXPAND}`);
-    expect(create.request.body).toEqual({
-      customer_id: 1,
-      lines: [
-        { product_id: 7, quantity: 3 },
-        { product_id: 8, quantity: 1 },
-      ],
-    });
-    create.flush(anOrder(12));
+    expect(create.request.body).toEqual({ customer_id: 1 });
+    create.flush(anOrder(12, { lines: [] }));
     await settle();
 
     expect(navigate).toHaveBeenCalledWith(['/orders', 12], { replaceUrl: true });
     expect(toastTitles()).toEqual(['Draft #12 saved']);
   });
 
-  it('asks for a customer and a product before saving', async () => {
+  it('asks for a customer before saving', async () => {
     const { fixture, httpMock, element } = await setup(WRITER);
 
-    button(element, 'Add line')!.click();
-    fixture.detectChanges();
     button(element, 'Save draft')!.click();
     await settle();
     fixture.detectChanges();
 
     httpMock.expectNone(`api/v1/orders${EXPAND}`);
     expect(element.textContent).toContain('Choose a customer.');
+  });
+
+  it("names a draft's customer and its lines' products, not their ids", async () => {
+    const { element } = await setup(WRITER, anOrder(12));
+
+    expect(document.querySelector('[id="order-customer"]')?.textContent.trim()).toBe('Acme Ltd.');
+    expect(element.querySelector('tbody')?.textContent).toContain('KB-1 · Product KB-1');
+  });
+
+  it('adds a line at the current price, then reloads the order', async () => {
+    const { fixture, httpMock, element } = await setup(WRITER, anOrder(12));
+
+    // KB-1 is on the order already: each product goes on one line.
+    document.querySelector<HTMLButtonElement>('[id="new-line-product"]')!.click();
+    await fixture.whenStable();
+    expect(option('KB-1 · Product KB-1 (20 available)')).toBeUndefined();
+    option('CB-1 · Product CB-1 (3 available)')!.click();
+    await fixture.whenStable();
+    fill('new-line-quantity', '2');
+    fixture.detectChanges();
+    expect(element.querySelector('tfoot')?.textContent).toContain('$62.50');
+
+    button(element, 'Add line')!.click();
+    await settle();
+    const add = httpMock.expectOne('api/v1/orders/12/lines');
+    expect(add.request.body).toEqual({ product_id: 8, quantity: 2 });
+    add.flush({ id: 2, product_id: 8, quantity: 2, unit_price: '0.05' });
+    await settle();
+    // The reload starts on the next change detection.
+    TestBed.tick();
+    const withTwo = anOrder(12, { version: 1 });
+    withTwo.lines = [
+      ...(withTwo.lines ?? []),
+      { id: 2, product_id: 8, quantity: 2, unit_price: '0.05', product: anOrderProduct(8, 'CB-1') },
+    ];
+    httpMock.expectOne(`api/v1/orders/12${EXPAND}`).flush(withTwo);
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('tbody')?.textContent).toContain('CB-1 · Product CB-1');
+    expect(document.querySelector<HTMLInputElement>('[id="new-line-quantity"]')?.value).toBe('1');
+  });
+
+  it('asks for a product before adding a line', async () => {
+    const { fixture, httpMock, element } = await setup(WRITER, anOrder(12));
+
+    button(element, 'Add line')!.click();
+    await settle();
+    fixture.detectChanges();
+
+    httpMock.expectNone('api/v1/orders/12/lines');
     expect(element.textContent).toContain('Choose a product.');
   });
 
-  it("names a draft's customer and products in their closed selects, not their ids", async () => {
-    await setup(WRITER, anOrder(12));
+  it("changes a line's quantity and removes a line, reloading the order each time", async () => {
+    const { fixture, httpMock, element } = await setup(WRITER, anOrder(12));
 
-    const text = (id: string) => document.querySelector(`[id="${id}"]`)?.textContent.trim();
-    expect(text('order-customer')).toBe('Acme Ltd.');
-    expect(text('line-0-product')).toBe('KB-1 · Product KB-1 (20 available)');
+    fill('line-0-quantity', '6', 'change');
+    const change = httpMock.expectOne('api/v1/orders/12/lines/1');
+    expect(change.request.method).toBe('PATCH');
+    expect(change.request.body).toEqual({ quantity: 6 });
+    change.flush({ id: 1, product_id: 7, quantity: 6, unit_price: '12.50' });
+    await settle();
+    httpMock.expectOne(`api/v1/orders/12${EXPAND}`).flush(anOrder(12, { version: 1 }));
+    await settle();
+    fixture.detectChanges();
+
+    button(element, 'Remove line 1')!.click();
+    const remove = httpMock.expectOne('api/v1/orders/12/lines/1');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    httpMock.expectOne(`api/v1/orders/12${EXPAND}`).flush(anOrder(12, { version: 2, lines: [] }));
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('tbody')?.textContent).toContain('No lines yet.');
+  });
+
+  it('lists why a quantity was refused', async () => {
+    const { fixture, httpMock, element } = await setup(WRITER, anOrder(12));
+
+    fill('line-0-quantity', '0', 'change');
+    const { body, options } = errorsOf({ quantity: ['Quantity must be no less than 1.'] });
+    httpMock.expectOne('api/v1/orders/12/lines/1').flush(body, options);
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('ul[role="alert"]')?.textContent).toContain(
+      'Quantity must be no less than 1.',
+    );
   });
 
   it('confirms a saved draft with its version', async () => {
@@ -170,14 +239,37 @@ describe('OrderPage', () => {
     expect(alert.textContent).toContain('KB-1: 2 available, 5 ordered.');
   });
 
-  it('waits for a changed draft to be saved before confirming it', async () => {
-    const { fixture, element } = await setup(WRITER, anOrder(12));
+  it('waits for a changed customer to be saved before confirming the draft', async () => {
+    const { fixture, httpMock, element } = await setup(WRITER, anOrder(12, { version: 3 }));
 
-    fill('line-0-quantity', '6');
+    await choose(fixture, 'order-customer', 'Globex');
     fixture.detectChanges();
 
     expect(button(element, 'Confirm order')!.disabled).toBe(true);
-    expect(button(element, 'Save draft')!.disabled).toBe(false);
+    button(element, 'Save draft')!.click();
+    await settle();
+    const update = httpMock.expectOne(`api/v1/orders/12${EXPAND}`);
+    expect(update.request.method).toBe('PATCH');
+    expect(update.request.body).toEqual({ customer_id: 2, version: 3 });
+  });
+
+  it('reloads an order whose status no longer allows the change', async () => {
+    const { fixture, httpMock, element } = await setup(WRITER, anOrder(12));
+
+    button(element, 'Confirm order')!.click();
+    const { body, options } = errorsOf({
+      status: ['Only draft orders can be confirmed; this one is confirmed.'],
+    });
+    httpMock.expectOne(`api/v1/orders/12/confirm${EXPAND}`).flush(body, options);
+    await settle();
+    httpMock
+      .expectOne(`api/v1/orders/12${EXPAND}`)
+      .flush(anOrder(12, { status: 'confirmed', version: 1 }));
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('this one is confirmed');
+    expect(button(element, 'Ship order')).toBeDefined();
   });
 
   it('reloads an order that changed elsewhere', async () => {
@@ -187,7 +279,7 @@ describe('OrderPage', () => {
     httpMock.expectOne(`api/v1/orders/12/confirm${EXPAND}`).flush(
       {
         name: 'Conflict',
-        message: 'Only draft orders can be confirmed; this one is confirmed.',
+        message: 'Someone else changed this item. Reload it and try again.',
         code: 0,
         status: 409,
       },
@@ -200,7 +292,7 @@ describe('OrderPage', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(element.textContent).toContain('this one is confirmed');
+    expect(element.textContent).toContain('Someone else changed this item.');
     expect(button(element, 'Ship order')).toBeDefined();
   });
 

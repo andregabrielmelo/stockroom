@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace app\domain\workspaces\services;
 
+use app\core\exceptions\ValidationException;
 use app\domain\catalog\models\Category;
 use app\domain\catalog\models\Product;
 use app\domain\inventory\services\StockServiceInterface;
 use app\domain\orders\models\Customer;
+use app\domain\orders\models\Order;
+use app\domain\orders\models\OrderLine;
 use app\domain\orders\services\OrderServiceInterface;
 use LogicException;
 use Override;
@@ -112,11 +115,18 @@ final readonly class DemoData implements DemoDataInterface
             }
             $customers = $this->customers();
             foreach (self::ORDERS as [$customer, $quantities, $status]) {
-                $lines = [];
-                foreach ($quantities as $sku => $quantity) {
-                    $lines[] = ['product_id' => $products[$sku]->id, 'quantity' => $quantity];
+                $order = new Order(['customer_id' => $customers[$customer]->id]);
+                if (!$order->save()) {
+                    throw new ValidationException($order->getErrors());
                 }
-                $order = $this->orders->createDraft($customers[$customer]->id, $lines);
+                foreach ($quantities as $sku => $quantity) {
+                    $line = new OrderLine(['order_id' => $order->id, 'product_id' => $products[$sku]->id, 'quantity' => $quantity]);
+                    // The line raises this order's version, not a copy's.
+                    $line->populateRelation('order', $order);
+                    if (!$line->save()) {
+                        throw new ValidationException($line->getErrors());
+                    }
+                }
                 if ($status !== 'draft') {
                     $order = $this->orders->confirm($order, $order->version);
                 }

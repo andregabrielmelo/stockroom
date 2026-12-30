@@ -10,6 +10,7 @@ use app\modules\v1\catalog\controllers\ProductsController;
 use app\modules\v1\dashboard\controllers\DashboardController;
 use app\modules\v1\inventory\controllers\StockMovementsController;
 use app\modules\v1\orders\controllers\CustomersController;
+use app\modules\v1\orders\controllers\OrderLinesController;
 use app\modules\v1\orders\controllers\OrdersController;
 use app\modules\v1\users\controllers\MeController;
 use app\modules\v1\users\controllers\UsersController;
@@ -33,6 +34,7 @@ final class Module extends YiiModule
         'stock-movements' => StockMovementsController::class,
         'customers' => CustomersController::class,
         'orders' => OrdersController::class,
+        'order-lines' => OrderLinesController::class,
         'dashboard' => DashboardController::class,
     ];
 }

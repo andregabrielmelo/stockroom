@@ -151,8 +151,8 @@ $config = [
                     'logFile' => '@runtime/logs/request/app.log',
                     'enableDatePrefix' => true,
                 ],
-                // Business events (stock received and adjusted, orders confirmed, shipped and
-                // cancelled), one line each: Yii::info([...], 'business').
+                // Business events (stock received and adjusted, guests created and pruned, access
+                // refused), one line each: Yii::info([...], 'business').
                 'businessFile' => [
                     'class' => FileTarget::class,
                     'levels' => ['info'],

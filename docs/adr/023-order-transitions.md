@@ -1,6 +1,6 @@
 # 023. Order transitions: one transaction each, guarded by the version
 
-Status: Accepted (2026-12-29).
+Status: Accepted (2026-12-29). Partly superseded by [029](029-order-checks-in-the-models.md): drafts and their lines go through the REST actions and the models' rules, a transition the status doesn't allow is a 422, and the version is checked by the save itself.
 
 ## Context
 

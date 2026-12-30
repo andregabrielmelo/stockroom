@@ -35,7 +35,11 @@ return [
     'POST api/v1/stock-movements/adjustments' => 'v1/stock-movements/adjust',
     ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'only' => ['index', 'view', 'options'], 'controller' => ['stock-movements' => 'v1/stock-movements']],
 
-    // Orders: GET/POST /api/v1/orders, GET/PATCH /api/v1/orders/{id}, and the transitions.
+    // Orders: GET/POST /api/v1/orders, GET/PATCH /api/v1/orders/{id}, the transitions, and a draft's
+    // lines: POST /api/v1/orders/{id}/lines, PATCH/DELETE /api/v1/orders/{id}/lines/{lineId}.
+    'POST api/v1/orders/<orderId:\d+>/lines' => 'v1/order-lines/create',
+    'PATCH api/v1/orders/<orderId:\d+>/lines/<id:\d+>' => 'v1/order-lines/update',
+    'DELETE api/v1/orders/<orderId:\d+>/lines/<id:\d+>' => 'v1/order-lines/delete',
     'POST api/v1/orders/<id:\d+>/<action:(confirm|ship|cancel)>' => 'v1/orders/<action>',
     ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'except' => ['delete'], 'controller' => ['orders' => 'v1/orders']],
 ];

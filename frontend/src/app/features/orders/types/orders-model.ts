@@ -1,5 +1,6 @@
-// Shapes of the API's /api/v1/customers and /api/v1/orders endpoints: app\domain\orders\Customer's,
-// Order's and OrderLine's fields(), and the request models in modules/v1/orders/requests.
+// Shapes of the API's /api/v1/customers, /api/v1/orders and /api/v1/orders/{id}/lines endpoints:
+// app\domain\orders\models' Customer, Order and OrderLine (their fields() and rules()), and the
+// request models in modules/v1/orders/requests.
 
 import type { Deletable } from '../../../shared/types/deletable';
 import type { Page } from '../../../shared/types/page';
@@ -58,7 +59,10 @@ export interface Order {
   confirmed_at: string | null;
   shipped_at: string | null;
   cancelled_at: string | null;
-  /** Send it with every change: an order changed since is a 409. */
+  /**
+   * Send it with every change to the order (its customer, a transition): an order changed since is
+   * a 409. Each line written raises it.
+   */
   version: number;
   created_at: string;
   updated_at: string;
@@ -70,16 +74,21 @@ export interface Order {
 
 export type OrderPage = Page<Order>;
 
+/** POST /api/v1/orders (a new draft) and PATCH /api/v1/orders/{id} (drafts only; `version` required). */
+export interface OrderRequest {
+  customer_id: number;
+  version?: number;
+}
+
+/** POST /api/v1/orders/{id}/lines: a line for a draft, one per product. */
 export interface OrderLineRequest {
   product_id: number;
   quantity: number;
 }
 
-/** POST /api/v1/orders and PATCH /api/v1/orders/{id} (drafts only; `version` required on PATCH). */
-export interface OrderRequest {
-  customer_id?: number;
-  lines?: OrderLineRequest[];
-  version?: number;
+/** PATCH /api/v1/orders/{id}/lines/{lineId}: a line's product is chosen once. */
+export interface OrderLineUpdate {
+  quantity: number;
 }
 
 /** POST /api/v1/orders/{id}/<transition>. */
