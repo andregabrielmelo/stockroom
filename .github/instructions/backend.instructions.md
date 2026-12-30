@@ -34,9 +34,9 @@ Extend `app\core\rest\Controller`. Load and check the input with a request model
 ## Models
 
 - Generate with `./yii gii/model --tableName=<table> --modelClass=<Name> --ns='app\domain\<feature>'`, then: strict types, `final`, return types, rules only for client-settable fields, and labels through `Yii::t('app', ...)`.
-- List what clients see in `fields()` (the template does; dates through `DateHelper::datetimeToIso8601()`), never secrets or `deleted_at`; put relations in `extraFields()` for `?expand=`. A `version` column needs `optimisticLock()` returning `'version'`.
+- List what clients see in `fields()` (the template does; dates through `DateHelper::datetimeToIso8601()`), never secrets (the template leaves `deleted_at` out too; add it where clients see deleted records, as categories do); put relations in `extraFields()` for `?expand=`. A `version` column needs `optimisticLock()` returning `'version'`.
 - A model that shouldn't be audited does `unset($behaviors[AuditLogBehavior::NAME])` after `...parent::behaviors()`.
-- `find()` returns every row; `notDeleted()` and `deleted()` narrow it (call `alias()` first). `ActiveController` and `UserSearch` leave deleted records out; a query on users written by hand calls `notDeleted()` itself (ADR 025). `delete()` removes the row; only `User` overrides it to set `deleted_at`.
+- `find()` returns every row and `delete()` removes it. A model that keeps deleted rows attaches `SoftDeleteBehavior`, overrides `delete()` to `softDelete()`, and its query class attaches `SoftDeleteQueryBehavior` (`notDeleted()`, `deleted()`; call `alias()` first). A query written by hand on such a model calls `notDeleted()` itself; a controller hides deleted records by overriding `query()` (ADR 027).
 - Every model gets timestamp, blameable and audit: unset in `behaviors()` the ones the table has no columns for (Gii writes it).
 
 ## Errors

@@ -45,10 +45,10 @@ The framework layer every feature builds on. It names no class from `domain/` or
 | --- | --- |
 | `models/`, `enums/` | `AuditLog` (the `audit_log` rows `AuditLogBehavior` writes), and the `Values` trait (gives a backed enum a `values()` list) |
 | `auth/` | `Jwt` (the `jwt` component: signs and verifies access tokens), `JwtHttpBearerAuth` (the bearer-token filter every `Controller` uses), `OpaqueToken` (random tokens, stored hashed), `SystemClock` |
-| `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model (`SearchModel`) |
+| `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model (`SearchModel`); `findModel()` and the plain index start from `query()`. `RestoreAction`: `POST .../{id}/restore` for a model with `SoftDeleteBehavior`, opt-in |
 | `base/` | `SearchModel`: `q` (a text search, at most 200 characters) and loading and validation (a 422) for a list's search; a subclass declares its filters and builds the query, with its eager loading, in `query()` |
-| `db/` | `ActiveRecord`: the same behaviors for every model (below). `ActiveQuery`: the scopes `notDeleted()` and `deleted()` for a model that keeps deleted rows, which `find()` doesn't apply by itself. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
-| `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
+| `db/` | `ActiveRecord`: the same behaviors for every model (below). `ActiveQuery`: Yii's, the base of a model's own query class. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
+| `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `SoftDeleteBehavior` and `SoftDeleteQueryBehavior` (below), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
 | `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
 | `web/` | `ErrorHandler`: Yii's error shape plus a 422's `errors`, and a `StaleObjectException` as a 409 |
 | `components/`, `log/` | `RequestId` (`X-Request-ID`), `FileTarget` (a file under `runtime/logs/`, optionally one a day) |
@@ -84,20 +84,37 @@ A `version` column starts at 0 (the model's `[['version'], 'default', 'value' =>
 
 ### Soft delete
 
-`delete()` removes the row, as in Yii. A model that must keep its deleted rows overrides `delete()` and the two conditions below; only `User` does ([ADR 025](../docs/adr/025-soft-delete-only-for-users.md)): its `delete()` sets `deleted_at` through `save()` (so `updated_at`, `updated_by` and the audit log follow), because the blame columns and the audit log point at users, and `user_email_unique` frees a deleted user's email. There is no restore.
-
-`ActiveQuery` selects the rows. `find()` returns every row, as in Yii; `ActiveController` (index, view, update, delete: a deleted user is a 404) and `UserSearch` leave deleted rows out, and other code asks:
+`find()` returns every row and `delete()` removes it, as in Yii; the base classes know nothing of soft delete. A model that keeps its deleted rows attaches two behaviors ([ADR 027](../docs/adr/027-soft-delete-behaviors.md)): `User` (the blame columns and the audit log point at users, and `user_email_unique` frees a deleted user's email), `Category`, `Product` and `Customer` (products, movements and orders point at them).
 
 ```php
-User::find()->all();                // every row
-User::find()->notDeleted()->all();  // rows that aren't deleted
-User::find()->deleted()->all();     // only deleted rows
-$query->joinWith(['author' => fn(ActiveQuery $q) => $q->notDeleted()]);  // a join or relation to users, through its callback
+// The model: softDelete(), restore() and isDeleted, on `deleted_at` by default.
+public function behaviors(): array
+{
+    return [...parent::behaviors(), SoftDeleteBehavior::NAME => SoftDeleteBehavior::class];
+}
+
+// Yii's DeleteAction calls delete(), and answers 500 when it returns false.
+public function delete(): false|int
+{
+    return $this->softDelete() ? 1 : false;
+}
+
+// Its query class (`find()` returns it; a WorkspaceRecord builds it through inWorkspace()):
+public function behaviors(): array
+{
+    return [SoftDeleteQueryBehavior::NAME => SoftDeleteQueryBehavior::class];
+}
+
+Product::find()->all();               // every row
+Product::find()->notDeleted()->all(); // rows that aren't deleted
+Product::find()->deleted()->all();    // only deleted rows
+$query->joinWith(['product' => fn(ProductQuery $q) => $q->notDeleted()]);  // a join or relation, through its callback
 ```
 
-- **Conditions** come from the model: `ActiveRecord::notDeletedCondition($alias)` and `deletedCondition($alias)`, `null` in the base class, so `notDeleted()` changes nothing and `deleted()` matches nothing. `User` overrides both (`deleted_at` is or isn't null); `tests/Support/App/TestFlag.php` does it for an `is_deleted` flag.
-- **Aliases**: the columns are qualified with the query's alias, so call `alias()` before a scope.
-- Yii's `refresh()`, `findOne()`, validators and relations see every row: a unique validator on such a table says which rows count itself (`User`'s email rule does).
+- **`SoftDeleteBehavior`** sets `$softDeleteAttributeValues` (default `deleted_at` to the time; a closure is called with the record) or `$restoreAttributeValues` (default null), for the same attributes, through `save()` with `$touchAttributes` (`updated_at`, `updated_by`): the timestamp, blame and audit behaviors run (the audit log records an `updated`), the version goes up once, and a stale version throws `StaleObjectException`. `EVENT_BEFORE_SOFT_DELETE` and `EVENT_BEFORE_RESTORE` can cancel; the after events run in the same transaction. Both are idempotent: a record already in that state is left alone. `tests/Support/App/TestFlag.php` uses an `is_deleted` flag instead (a non-null kept value needs a default rule: a new record doesn't load the column's default).
+- **`SoftDeleteQueryBehavior`**: a kept row holds every restore value, a deleted one doesn't. The columns are qualified with the query's alias, so call `alias()` before a scope. The query class declares the scopes with `@method $this notDeleted()` for PHPStan.
+- **The API**: `ActiveController::findModel()` and its plain index start from `query()`, every row; `UsersController` overrides it so a deleted user is a 404. Categories, products and customers keep the `delete` action (a soft delete) and add `RestoreAction` (`POST .../{id}/restore`, behind `<resource>:restore`); their searches leave deleted rows out unless `deleted=true`.
+- Yii's `refresh()`, `findOne()`, validators and relations see every row: a validator on such a table says which rows count itself (`User`'s email rule, `Product`'s category rule).
 
 ### Copying and ordering records
 

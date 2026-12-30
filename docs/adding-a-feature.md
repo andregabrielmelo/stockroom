@@ -255,9 +255,9 @@ final class ProjectSearch extends SearchModel
 }
 ```
 
-A search on users starts from `User::find()->notDeleted()` ([ADR 025](adr/025-soft-delete-only-for-users.md)).
+A search on users starts from `User::find()->notDeleted()` ([ADR 027](adr/027-soft-delete-behaviors.md)).
 
-**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` removes the row: only `User` keeps its deleted rows ([ADR 025](adr/025-soft-delete-only-for-users.md)).
+**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` calls the model's `delete()`, which removes the row unless the model keeps deleted rows ([ADR 027](adr/027-soft-delete-behaviors.md)).
 
 `modules/v1/projects/controllers/ProjectsController.php`:
 
@@ -1300,6 +1300,6 @@ These are what CI runs (`.github/workflows/README.md`). Commit on a `feature/<na
 
 - **An ordered list** (a project's tasks): a `position` column (`$this->positionColumn()` and `$this->addPositionConstraint(...)` in the migration), `PositionBehavior` with the parent's id as its group, `position` in the model's rules, and `transactions()` returning `OP_ALL` (the behavior locks the group until the transaction ends). Clients reorder with `PATCH {"position": n}`.
 - **Copying** ("duplicate this project with its tasks"): `CloneableBehavior` on the model, listing the relations to copy, and `$project->cloneActiveRecord([...])` from a service or an action of your own, which throws `ValidationException($copy->errors)` when `$copy->hasErrors()`.
-- **Keeping deleted rows** (others point at them, as at users): a `deleted_at` column, and in the model a `delete()` that sets it and `notDeletedCondition()`/`deletedCondition()`, as `User` has; the API's actions then leave those rows out ([backend README](../backend/README.md#soft-delete), [ADR 025](adr/025-soft-delete-only-for-users.md)).
+- **Keeping deleted rows** (others point at them, as at products): a `deleted_at` column; `SoftDeleteBehavior` on the model, with a `delete()` that calls `softDelete()`; a query class with `SoftDeleteQueryBehavior`; `RestoreAction` and a `<resource>:restore` permission on the controller; and a `deleted` filter in the search, as `Category` has ([backend README](../backend/README.md#soft-delete), [ADR 027](adr/027-soft-delete-behaviors.md)).
 
 The [backend README](../backend/README.md#copying-and-ordering-records) has the details.
