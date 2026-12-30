@@ -203,7 +203,7 @@ docker compose exec api ./yii rbac/sync
 
 The feature's web code lives in a folder of the `v1` module, `modules/v1/projects/`, with `controllers/`, `searches/` and, for actions that aren't CRUD, `requests/` ([ADR 024](adr/024-versioned-urls.md): the module serves the URLs under `/api/v1/`).
 
-**The search model** turns the list's query string into a query. `SearchModel` handles `q` (a text search, ignoring case, over the columns `searchColumns()` names) and the comma lists `fields` and `expand` (checked against the model's `fields()` and `extraFields()`); the controller handles `page`, `limit` and `sort`. Add the feature's own filters: their attributes and rules, and a `search()` that adds their conditions to `parent::search()`'s query, with the columns qualified by the table name. A boolean in a query string arrives as `true`/`false` (what the browser sends) or `1`/`0`:
+**The search model** turns the list's query string into a query: a plain `yii\base\Model` whose attributes are `q` and the feature's filters, whose rules check them (a 422 otherwise), and whose `search()` builds the query, with the columns qualified by the table name. The controller handles `page`, `limit` and `sort`, and the serializer handles `fields` and `expand`, which only shape the JSON: the query reads every column. So `search()` eager-loads (`with()`) the relations the list's clients expand, or each row costs a query. A boolean in a query string arrives as `true`/`false` (what the browser sends) or `1`/`0`. The [to-do list](../TODO.md) has the design for narrowing the select from `fields`, which is left for later:
 
 `modules/v1/projects/searches/ProjectSearch.php`:
 
@@ -214,53 +214,57 @@ declare(strict_types=1);
 
 namespace app\modules\v1\projects\searches;
 
-use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
+use app\core\exceptions\ValidationException;
 use app\domain\projects\Project;
-use Override;
+use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
 /**
- * The projects list: `q` searches the name and description; `archived` filters.
- *
- * @extends SearchModel<Project>
+ * The projects list: `q` searches the name and description, ignoring case; `archived` filters.
+ * The owners (`?expand=owner`) are loaded with the page.
  */
-final class ProjectSearch extends SearchModel
+final class ProjectSearch extends Model
 {
+    public mixed $q = null;
     public mixed $archived = null;
-
-    public function modelClass(): string
-    {
-        return Project::class;
-    }
 
     public function rules(): array
     {
-        // A query string says `true` or `false` (or 1 and 0).
-        return [...parent::rules(), [['archived'], 'in', 'range' => ['true', 'false', '1', '0']]];
+        return [
+            [['q'], 'trim'],
+            [['q'], 'string', 'max' => 200],
+            // A query string says `true` or `false` (or 1 and 0).
+            [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
+        ];
     }
 
-    #[Override]
+    /**
+     * @param array<array-key, mixed> $params the request's query parameters
+     *
+     * @throws ValidationException
+     */
     public function search(array $params): ActiveDataProvider
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<Project> $query parent::search() built it from Project::find()->notDeleted() */
-        $query = $dataProvider->query;
-        $tableName = Project::tableName();
-
-        if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere(["$tableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+        $this->load($params, '');
+        if (!$this->validate()) {
+            throw new ValidationException($this->errors);
         }
 
-        return $dataProvider;
-    }
+        $projects = Project::tableName();
+        $query = Project::find()->with('owner');
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['or', ['ilike', "$projects.name", $this->q], ['ilike', "$projects.description", $this->q]]);
+        }
+        if (is_string($this->archived) && $this->archived !== '') {
+            $query->andWhere(["$projects.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+        }
 
-    protected function searchColumns(): array
-    {
-        return ['name', 'description'];
+        return new ActiveDataProvider(['query' => $query]);
     }
 }
 ```
+
+A search on users starts from `User::find()->notDeleted()` ([ADR 025](adr/025-soft-delete-only-for-users.md)).
 
 **The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` removes the row: only `User` keeps its deleted rows ([ADR 025](adr/025-soft-delete-only-for-users.md)).
 
