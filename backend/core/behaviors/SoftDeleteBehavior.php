@@ -23,7 +23,7 @@ use yii\db\AfterSaveEvent;
  * deletedCondition(), which ActiveQuery's notDeleted() and deleted() add.
  *
  * Each change raises a before event (cancellable through ModelEvent::$isValid) and an after event
- * (an AfterSaveEvent with the changed attributes), which the audit log and PositionBehavior use.
+ * (an AfterSaveEvent with the changed attributes), which the audit log uses.
  * It runs in a transaction, events included: what the handlers write commits or rolls back with
  * the row. It saves through save(), with $touchAttributes, so `updated_at`, `updated_by` and the
  * optimistic lock change with it, and a stale version throws.

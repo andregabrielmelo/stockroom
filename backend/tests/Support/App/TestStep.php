@@ -63,9 +63,25 @@ final class TestStep extends ActiveRecord
         unset($behaviors['timestamp'], $behaviors['blameable'], $behaviors[AuditLogBehavior::NAME]);
         /** @var array<string, mixed> $softDelete */
         $softDelete = $behaviors[SoftDeleteBehavior::NAME];
-        $behaviors[SoftDeleteBehavior::NAME] = ['touchAttributes' => []] + $softDelete;
+        // init() sets the position on soft delete and restore: saved in the same update.
+        $behaviors[SoftDeleteBehavior::NAME] = ['touchAttributes' => ['position']] + $softDelete;
 
         return $behaviors;
+    }
+
+    /**
+     * A soft-deleted step leaves the order, and a restored one rejoins it last: PositionBehavior
+     * sees only the update, so the model clears and sets the position itself.
+     */
+    public function init(): void
+    {
+        parent::init();
+        $this->on(SoftDeleteBehavior::EVENT_BEFORE_SOFT_DELETE, function (): void {
+            $this->position = null;
+        });
+        $this->on(SoftDeleteBehavior::EVENT_BEFORE_RESTORE, function (): void {
+            $this->position = $this->countGroupRecords;
+        });
     }
 
     /**

@@ -62,7 +62,7 @@ abstract class Migration extends YiiMigration
     }
 
     /**
-     * position: a row's place in its group, kept by PositionBehavior (null while soft-deleted).
+     * position: a row's place in its group, kept by PositionBehavior (null when out of the order).
      */
     protected function positionColumn(): ColumnSchemaBuilder
     {
