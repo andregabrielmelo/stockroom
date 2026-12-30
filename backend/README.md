@@ -22,7 +22,7 @@ docker compose exec api ./yii rbac/sync         # write the Role and Permission 
 | --- | --- |
 | `config/` | `common.php` (shared by both applications: db, mailer, log, i18n, auth), `web.php` (the API, with the APCu cache ([ADR 019](../docs/adr/019-apcu-cache.md))), `console.php` (`./yii`, with an `ArrayCache`), `test.php` (the tests), `routes.php` (every route), `params.php`; Gii's settings are in `common.php`, in development only |
 | `controllers/` | The API's own controllers (`site`) |
-| `modules/v1/` | The endpoints: `Module.php` lists the controllers, and each feature has a folder (`auth/`, `users/`) with `controllers/`, `requests/` input models and `searches/` ([ADR 008](../docs/adr/008-unversioned-urls-and-the-v1-module.md)) |
+| `modules/v1/` | The endpoints: `Module.php` lists the controllers, and each feature has a folder (`auth/`, `users/`) with `controllers/`, `requests/` input models and `searches/` ([ADR 024](../docs/adr/024-versioned-urls.md)) |
 | `core/` | Everything that isn't web code (below): the framework layer, and the models, enums and services the API and the console share ([ADR 002](../docs/adr/002-one-yii-application.md)) |
 | `commands/` | The console's controllers (`rbac`) |
 | `migrations/` | Namespaced migrations (`app\migrations\M<yymmddhhmmss><Name>`); `templates/` holds what `./yii migrate/create` writes |
@@ -148,7 +148,7 @@ Every error response is Yii's own shape, plus the field errors on a 422 ([ADR 01
 
 Requests carry an access token, `Authorization: Bearer <jwt>`: HS256 with `JWT_SECRET`, valid 24 hours (`ACCESS_TOKEN_TTL`), claim `sub` (the user id). It is the only token, and nothing about it is stored ([ADR 011](../docs/adr/011-one-jwt-in-local-storage.md)): it can't be revoked, but the user is looked up on every request, so a disabled or deleted user is refused on their next one.
 
-| Endpoint (POST, under `/api/auth`) | What it does |
+| Endpoint (POST, under `/api/v1/auth`) | What it does |
 | --- | --- |
 | `register` → 202 | Creates an inactive user and emails a confirmation link (`APP_URL/auth/confirm-email#token=…`; the token is in the fragment, which no server logs) |
 | `confirm-email` → 204, `resend-confirmation` → 202 | Activates the user; sends the link again (always 202) |
@@ -159,7 +159,7 @@ Requests carry an access token, `Authorization: Bearer <jwt>`: HS256 with `JWT_S
 
 There is no logout endpoint: a client signs out by forgetting its token.
 
-Users have one or more roles (`app\core\enums\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/users/me` changes the name. `/api/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
+Users have one or more roles (`app\core\enums\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
 
 ### API description
 

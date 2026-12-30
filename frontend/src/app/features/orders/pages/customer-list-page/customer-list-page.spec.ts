@@ -12,7 +12,7 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/customers?page=1&limit=10&archived=false';
+const LIST_URL = 'api/v1/customers?page=1&limit=10&archived=false';
 
 describe('CustomerListPage', () => {
   afterEach(() => clearToasts());
@@ -69,7 +69,7 @@ describe('CustomerListPage', () => {
     await fixture.whenStable();
     fill('customer-name', ' Globex ');
     button(dialog('New customer')!, 'Create customer')!.click();
-    const create = httpMock.expectOne('api/customers');
+    const create = httpMock.expectOne('api/v1/customers');
     expect(create.request.body).toEqual({
       name: 'Globex',
       email: null,

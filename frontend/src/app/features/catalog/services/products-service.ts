@@ -7,7 +7,7 @@ import { type TableQuery, toQueryParams } from '../../../shared/components/data-
 
 const BASE = `${API_BASE}/products`;
 
-/** The products API, /api/products (products:read to list, products:write to change). */
+/** The products API, /api/v1/products (products:read to list, products:write to change). */
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
   private readonly http = inject(HttpClient);

@@ -1,11 +1,11 @@
-// Shapes of the API's /api/stock-movements endpoints (app\core\models\StockMovement's fields(),
+// Shapes of the API's /api/v1/stock-movements endpoints (app\core\models\StockMovement's fields(),
 // ReceiptRequest and AdjustmentRequest), and the few product fields the stock pages show.
 
 import type { Page } from '../../../shared/types/page';
 
 export type StockMovementType = 'receipt' | 'shipment' | 'adjustment';
 
-/** A product as the stock pages need it: GET /api/products with `fields`. */
+/** A product as the stock pages need it: GET /api/v1/products with `fields`. */
 export interface StockProduct {
   id: number;
   sku: string;
@@ -34,14 +34,14 @@ export interface StockMovement {
 
 export type StockMovementPage = Page<StockMovement>;
 
-/** POST /api/stock-movements/receipts: goods that arrived. */
+/** POST /api/v1/stock-movements/receipts: goods that arrived. */
 export interface ReceiptRequest {
   product_id: number;
   quantity: number;
   note?: string;
 }
 
-/** POST /api/stock-movements/adjustments: a correction after a count, and why. */
+/** POST /api/v1/stock-movements/adjustments: a correction after a count, and why. */
 export interface AdjustmentRequest {
   product_id: number;
   quantity_delta: number;

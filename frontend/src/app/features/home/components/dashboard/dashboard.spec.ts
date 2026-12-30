@@ -31,7 +31,7 @@ describe('DashboardPanel', () => {
     });
     const fixture = TestBed.createComponent(DashboardPanel);
     TestBed.tick();
-    TestBed.inject(HttpTestingController).expectOne('api/dashboard').flush(response);
+    TestBed.inject(HttpTestingController).expectOne('api/v1/dashboard').flush(response);
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;

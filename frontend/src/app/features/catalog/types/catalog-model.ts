@@ -1,4 +1,4 @@
-// Shapes of the API's /api/categories and /api/products endpoints: app\core\models\Category's and
+// Shapes of the API's /api/v1/categories and /api/v1/products endpoints: app\core\models\Category's and
 // Product's fields() and rules().
 
 import type { Page } from '../../../shared/types/page';
@@ -15,7 +15,7 @@ export interface Category {
 
 export type CategoryPage = Page<Category>;
 
-/** POST /api/categories and PATCH /api/categories/{id}; send `version` on PATCH. */
+/** POST /api/v1/categories and PATCH /api/v1/categories/{id}; send `version` on PATCH. */
 export interface CategoryRequest {
   name: string;
   archived?: boolean;
@@ -48,7 +48,7 @@ export interface Product {
 
 export type ProductPage = Page<Product>;
 
-/** POST /api/products and PATCH /api/products/{id}; send `version` on PATCH. */
+/** POST /api/v1/products and PATCH /api/v1/products/{id}; send `version` on PATCH. */
 export interface ProductRequest {
   sku: string;
   name: string;

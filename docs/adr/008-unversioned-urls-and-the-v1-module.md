@@ -1,6 +1,6 @@
 # 008. Unversioned URLs; the endpoints in a `v1` module
 
-Status: Accepted (2026-12-26)
+Status: Superseded by [024](024-versioned-urls.md) (2026-12-29). Accepted 2026-12-26.
 
 ## Context
 

@@ -15,9 +15,9 @@ import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
 const EXPAND = '?expand=customer,lines.product';
-const CUSTOMERS_URL = 'api/customers?archived=false&sort=name&limit=100';
+const CUSTOMERS_URL = 'api/v1/customers?archived=false&sort=name&limit=100';
 const PRODUCTS_URL =
-  'api/products?archived=false&sort=sku&limit=100&fields=id,sku,name,unit_price,available';
+  'api/v1/products?archived=false&sort=sku&limit=100&fields=id,sku,name,unit_price,available';
 const WRITER = [Permission.OrdersRead, Permission.OrdersWrite];
 
 describe('OrderPage', () => {
@@ -47,7 +47,7 @@ describe('OrderPage', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     TestBed.tick();
     if (order !== undefined) {
-      httpMock.expectOne(`api/orders/${String(order.id)}${EXPAND}`).flush(order);
+      httpMock.expectOne(`api/v1/orders/${String(order.id)}${EXPAND}`).flush(order);
     }
     httpMock.expectOne(CUSTOMERS_URL).flush(aPage([aCustomer(1, 'Acme Ltd.')]));
     httpMock
@@ -103,7 +103,7 @@ describe('OrderPage', () => {
     expect(element.querySelector('tfoot')?.textContent).toContain('$37.55');
 
     button(element, 'Save draft')!.click();
-    const create = httpMock.expectOne(`api/orders${EXPAND}`);
+    const create = httpMock.expectOne(`api/v1/orders${EXPAND}`);
     expect(create.request.body).toEqual({
       customer_id: 1,
       lines: [
@@ -127,7 +127,7 @@ describe('OrderPage', () => {
     await settle();
     fixture.detectChanges();
 
-    httpMock.expectNone(`api/orders${EXPAND}`);
+    httpMock.expectNone(`api/v1/orders${EXPAND}`);
     expect(element.textContent).toContain('Choose a customer.');
     expect(element.textContent).toContain('Choose a product.');
   });
@@ -144,7 +144,7 @@ describe('OrderPage', () => {
     const { fixture, httpMock, element } = await setup(WRITER, anOrder(12, { version: 3 }));
 
     button(element, 'Confirm order')!.click();
-    const confirm = httpMock.expectOne(`api/orders/12/confirm${EXPAND}`);
+    const confirm = httpMock.expectOne(`api/v1/orders/12/confirm${EXPAND}`);
     expect(confirm.request.body).toEqual({ version: 3 });
     confirm.flush(anOrder(12, { status: 'confirmed', version: 4 }));
     await settle();
@@ -162,7 +162,7 @@ describe('OrderPage', () => {
     const { body, options } = errorsOf({
       lines: ['Not enough stock to confirm this order.', 'KB-1: 2 available, 5 ordered.'],
     });
-    httpMock.expectOne(`api/orders/12/confirm${EXPAND}`).flush(body, options);
+    httpMock.expectOne(`api/v1/orders/12/confirm${EXPAND}`).flush(body, options);
     await settle();
     fixture.detectChanges();
 
@@ -184,7 +184,7 @@ describe('OrderPage', () => {
     const { fixture, httpMock, element } = await setup(WRITER, anOrder(12));
 
     button(element, 'Confirm order')!.click();
-    httpMock.expectOne(`api/orders/12/confirm${EXPAND}`).flush(
+    httpMock.expectOne(`api/v1/orders/12/confirm${EXPAND}`).flush(
       {
         name: 'Conflict',
         message: 'Only draft orders can be confirmed; this one is confirmed.',
@@ -195,7 +195,7 @@ describe('OrderPage', () => {
     );
     await settle();
     httpMock
-      .expectOne(`api/orders/12${EXPAND}`)
+      .expectOne(`api/v1/orders/12${EXPAND}`)
       .flush(anOrder(12, { status: 'confirmed', version: 1 }));
     await settle();
     fixture.detectChanges();
@@ -244,7 +244,7 @@ describe('OrderPage', () => {
     expect(dialog.textContent).toContain('reserved stock becomes available again');
     button(dialog, 'Cancel order')!.click();
     httpMock
-      .expectOne(`api/orders/12/cancel${EXPAND}`)
+      .expectOne(`api/v1/orders/12/cancel${EXPAND}`)
       .flush(anOrder(12, { status: 'cancelled', version: 2 }));
     await settle();
 

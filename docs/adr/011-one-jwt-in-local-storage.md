@@ -8,7 +8,7 @@ The API serves an Angular app and, now and then, scripts. Bearer tokens need no 
 
 ## Decision
 
-- Signing in returns one access token: a JWT signed HS256 with `JWT_SECRET` (at least 32 bytes), with `sub` (the user's id), `jti`, `iss` (`JWT_ISSUER`), `aud` (`JWT_AUDIENCE`), `iat`, `nbf` and `exp`, valid `ACCESS_TOKEN_TTL` seconds (24 hours), with 30 seconds of leeway for clock drift. `POST /api/auth/refresh`, with a still-valid token, returns a new one.
+- Signing in returns one access token: a JWT signed HS256 with `JWT_SECRET` (at least 32 bytes), with `sub` (the user's id), `jti`, `iss` (`JWT_ISSUER`), `aud` (`JWT_AUDIENCE`), `iat`, `nbf` and `exp`, valid `ACCESS_TOKEN_TTL` seconds (24 hours), with 30 seconds of leeway for clock drift. `POST /api/v1/auth/refresh`, with a still-valid token, returns a new one.
 - `lcobucci/jwt` directly, without a Yii wrapper: `app\core\auth\Jwt` (the `jwt` component: `issue()`, and `loadToken()`, which returns the verified token or `null`, never throwing for a bad one) and `JwtHttpBearerAuth`, which passes the verified token to `User::findIdentityByAccessToken()`. A bad token is a 401, even on an optional action.
 - Nothing about tokens is stored, and there is no logout endpoint: signing out is the client forgetting its token. Every request finds the user by `sub` among active, not-deleted users.
 - The Angular app keeps the token in `AuthService` and `localStorage['app.auth.token']` only, refreshes it in its last hour, and follows other tabs through the `storage` event.

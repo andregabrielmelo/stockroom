@@ -11,7 +11,7 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [005](005-php-strict-types-enums-and-conventions.md) | PHP 8.5, strict types, enums, and conventions enforced where a tool can |
 | [006](006-configuration-from-required-environment-variables.md) | Configuration from environment variables, every one required |
 | [007](007-one-origin-no-cors.md) | One origin for the app and the API, no CORS |
-| [008](008-unversioned-urls-and-the-v1-module.md) | Unversioned URLs; the endpoints in a `v1` module |
+| [008](008-unversioned-urls-and-the-v1-module.md) | *Superseded by 024.* Unversioned URLs; the endpoints in a `v1` module |
 | [009](009-snake-case-json-and-hand-written-types.md) | snake_case JSON, hand-written frontend types, no OpenAPI description for now |
 | [010](010-problem-details-errors.md) | *Superseded by 017.* Errors as RFC 9457 problem details |
 | [011](011-one-jwt-in-local-storage.md) | Authentication: one JWT, refreshable while valid, kept in localStorage |
@@ -27,6 +27,7 @@ Each record is one decision: the situation, what was decided, and what follows f
 | [021](021-workspaces-for-guests.md) | Workspaces: one shared, one per guest (supersedes 015) |
 | [022](022-physical-and-reserved-stock.md) | Physical and reserved stock: a ledger and a balance |
 | [023](023-order-transitions.md) | Order transitions: one transaction each, guarded by the version |
+| [024](024-versioned-urls.md) | Versioned URLs: the endpoints under `/api/v1` (supersedes 008) |
 
 The records were consolidated on 2026-12-26: each states only what holds today, and the alternatives that were tried are in its Context. The 28 records before that, with their superseded decisions, are in the git history before that change.
 

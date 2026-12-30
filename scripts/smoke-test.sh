@@ -102,27 +102,38 @@ curl -sfI "$base/$asset" | grep -qi '^cache-control: public, max-age=31536000, i
 pass "hashed assets are cached for a year"
 
 login=$(curl -s -D - -H 'Content-Type: application/json' \
-    -d "{\"email\":\"$admin_email\",\"password\":\"$admin_password\"}" "$base/api/auth/login")
+    -d "{\"email\":\"$admin_email\",\"password\":\"$admin_password\"}" "$base/api/v1/auth/login")
 echo "$login" | grep -q '^HTTP/[0-9.]* 200' || fail "login: $(echo "$login" | head -1)"
 if echo "$login" | grep -qi '^set-cookie:'; then fail "login set a cookie: the API takes none"; fi
 token=$(echo "$login" | tail -1 | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
-pass "POST /api/auth/login returns an access token and sets no cookie"
+pass "POST /api/v1/auth/login returns an access token and sets no cookie"
 
 refreshed=$(curl -sf -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' \
-    "$base/api/auth/refresh") || fail "POST /api/auth/refresh"
+    "$base/api/v1/auth/refresh") || fail "POST /api/v1/auth/refresh"
 echo "$refreshed" | grep -q '"access_token":"' || fail "refresh: $refreshed"
-pass "POST /api/auth/refresh trades the token for a new one"
+pass "POST /api/v1/auth/refresh trades the token for a new one"
 
-me=$(curl -sf -H "Authorization: Bearer $token" "$base/api/users/me") || fail "GET /api/users/me"
+me=$(curl -sf -H "Authorization: Bearer $token" "$base/api/v1/users/me") || fail "GET /api/v1/users/me"
 echo "$me" | grep -q "\"email\":\"$admin_email\"" || fail "users/me: $me"
 echo "$me" | grep -q '"roles":\[[^]]*"admin"' || fail "the admin isn't an admin: $me"
-pass "GET /api/users/me as the admin"
+pass "GET /api/v1/users/me as the admin"
 
-guest=$(curl -sf -X POST -H 'Content-Type: application/json' -d '{}' "$base/api/auth/guest") || fail "POST /api/auth/guest"
+guest=$(curl -sf -X POST -H 'Content-Type: application/json' -d '{}' "$base/api/v1/auth/guest") || fail "POST /api/v1/auth/guest"
 guest_token=$(echo "$guest" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
 [ -n "$guest_token" ] || fail "guest: $guest"
-dashboard=$(curl -sf -H "Authorization: Bearer $guest_token" "$base/api/dashboard") || fail "GET /api/dashboard as the guest"
+dashboard=$(curl -sf -H "Authorization: Bearer $guest_token" "$base/api/v1/dashboard") || fail "GET /api/v1/dashboard as the guest"
 echo "$dashboard" | grep -q '"products":{"total":24,' || fail "the guest's demo data: $dashboard"
-pass "POST /api/auth/guest signs in to a workspace of demo data"
+pass "POST /api/v1/auth/guest signs in to a workspace of demo data"
+
+# nginx limits the public endpoints by their path: one a version prefix no longer matched
+# would drop the limit without an error. 10 a minute and a burst of 10: 25 in a row must meet a 429.
+limited=false
+for _ in $(seq 1 25); do
+    status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+        -d '{"email":"nobody@example.com"}' "$base/api/v1/auth/forgot-password")
+    if [ "$status" = 429 ]; then limited=true; break; fi
+done
+[ "$limited" = true ] || fail "25 password resets in a row were never limited (last: $status)"
+pass "POST /api/v1/auth/* is rate limited"
 
 echo "Smoke test passed."

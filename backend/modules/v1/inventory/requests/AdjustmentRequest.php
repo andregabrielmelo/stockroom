@@ -9,7 +9,7 @@ use Yii;
 use yii\base\Model;
 
 /**
- * A correction after a count (POST /api/stock-movements/adjustments): a signed change of one
+ * A correction after a count (POST /api/v1/stock-movements/adjustments): a signed change of one
  * product's stock, and why.
  */
 final class AdjustmentRequest extends Model

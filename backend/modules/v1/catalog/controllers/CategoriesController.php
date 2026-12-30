@@ -10,7 +10,7 @@ use app\modules\v1\catalog\searches\CategorySearch;
 use Override;
 
 /**
- * Categories: /api/categories and /api/categories/{id}, behind categories:read and
+ * Categories: /api/v1/categories and /api/v1/categories/{id}, behind categories:read and
  * categories:write. There is no delete: products point at categories, so they're archived
  * (`archived: true`) instead.
  *

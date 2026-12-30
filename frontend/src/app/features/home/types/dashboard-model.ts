@@ -1,4 +1,4 @@
-// Shape of GET /api/dashboard (app\modules\v1\dashboard\controllers\DashboardController).
+// Shape of GET /api/v1/dashboard (app\modules\v1\dashboard\controllers\DashboardController).
 
 export type OrderStatus = 'draft' | 'confirmed' | 'shipped' | 'cancelled';
 

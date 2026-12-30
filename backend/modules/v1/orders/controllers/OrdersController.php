@@ -14,12 +14,13 @@ use app\modules\v1\orders\searches\OrderSearch;
 use Override;
 use Yii;
 use yii\db\StaleObjectException;
+use yii\helpers\Url;
 use yii\web\ConflictHttpException;
 use yii\web\NotFoundHttpException;
 
 /**
- * Orders: GET /api/orders and /api/orders/{id} behind orders:read; creating and changing drafts
- * (POST, PATCH) and POST /api/orders/{id}/confirm, /ship and /cancel behind orders:write.
+ * Orders: GET /api/v1/orders and /api/v1/orders/{id} behind orders:read; creating and changing drafts
+ * (POST, PATCH) and POST /api/v1/orders/{id}/confirm, /ship and /cancel behind orders:write.
  * OrderService does the work (ADR 023). Every write takes the order's `version`: a stale one is a
  * 409, and so is a transition the order's status doesn't allow.
  *
@@ -75,6 +76,7 @@ final class OrdersController extends ActiveController
         $request = $this->validate(new OrderRequest(), Yii::$app->request->getBodyParams());
         $order = $this->orders->createDraft((int) $request->customer_id, $request->lines() ?? []);
         Yii::$app->response->setStatusCode(201);
+        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $order->id], true));
 
         return $order;
     }

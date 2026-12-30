@@ -24,7 +24,7 @@ describe('StockService', () => {
 
     httpMock
       .expectOne(
-        'api/stock-movements?page=1&limit=20&sort=-id&q=lost&expand=product&product_id=7&type=adjustment',
+        'api/v1/stock-movements?page=1&limit=20&sort=-id&q=lost&expand=product&product_id=7&type=adjustment',
       )
       .flush(aPage([]));
   });
