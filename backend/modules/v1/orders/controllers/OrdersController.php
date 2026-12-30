@@ -73,7 +73,7 @@ final class OrdersController extends ActiveController
      */
     public function actionCreate(): Order
     {
-        $request = $this->validate(new OrderRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new OrderRequest(), Yii::$app->request->bodyParams);
         $order = $this->orders->createDraft((int) $request->customer_id, $request->lines() ?? []);
         Yii::$app->response->setStatusCode(201);
         Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $order->id], true));
@@ -90,7 +90,7 @@ final class OrdersController extends ActiveController
     public function actionUpdate(string $id): Order
     {
         $order = $this->findModel($id);
-        $request = $this->validate(new OrderRequest(['scenario' => OrderRequest::SCENARIO_UPDATE]), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new OrderRequest(['scenario' => OrderRequest::SCENARIO_UPDATE]), Yii::$app->request->bodyParams);
 
         return $this->orders->updateDraft(
             $order,
@@ -164,6 +164,6 @@ final class OrdersController extends ActiveController
      */
     private function version(): int
     {
-        return (int) $this->validate(new VersionRequest(), Yii::$app->request->getBodyParams())->version;
+        return (int) $this->validate(new VersionRequest(), Yii::$app->request->bodyParams)->version;
     }
 }
