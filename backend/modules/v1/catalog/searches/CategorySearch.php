@@ -10,19 +10,20 @@ use app\domain\catalog\Category;
 use Override;
 
 /**
- * The categories list: `q` searches the name, ignoring case; `archived` (true or false) filters.
+ * The categories list: `q` searches the name, ignoring case. Deleted categories are left out;
+ * `deleted=true` lists only them (`true` or `false`, anything else is a 422).
  *
  * @extends SearchModel<Category>
  */
 final class CategorySearch extends SearchModel
 {
-    public mixed $archived = null;
+    public mixed $deleted = null;
 
     public function rules(): array
     {
         return [
             ...parent::rules(),
-            [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
+            [['deleted'], 'boolean', 'trueValue' => 'true', 'falseValue' => 'false', 'strict' => true],
         ];
     }
 
@@ -34,8 +35,11 @@ final class CategorySearch extends SearchModel
         if (is_string($this->q) && $this->q !== '') {
             $query->andWhere(['ilike', "$categoryTableName.name", $this->q]);
         }
-        if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere(["$categoryTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+        // Deleted rows only when asked for: `deleted=true`.
+        if ($this->deleted === 'true') {
+            $query->deleted();
+        } else {
+            $query->notDeleted();
         }
 
         return $query;

@@ -78,8 +78,8 @@ final class DashboardController extends Controller
         $balances = StockBalance::tableName();
         /** @var array{total: int|string, low_stock: int|string} $row */
         $row = Product::find()
+            ->notDeleted()
             ->innerJoinWith('balance', false)
-            ->andWhere(["$products.archived" => false])
             ->select([
                 'total' => new Expression('count(*)'),
                 'low_stock' => new Expression("count(*) FILTER (WHERE $balances.on_hand - $balances.reserved < $products.min_stock)"),

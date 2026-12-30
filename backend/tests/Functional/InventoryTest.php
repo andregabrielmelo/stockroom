@@ -151,11 +151,10 @@ final class InventoryTest extends ApiTestCase
         $movement->save(false);
     }
 
-    public function testArchivedProductsTakeNoStock(): void
+    public function testDeletedProductsTakeNoStock(): void
     {
         $product = $this->product('KB-01');
-        $product->archived = true;
-        $this->assertTrue($product->save());
+        $this->assertTrue($product->softDelete());
         $this->signInAs(Role::Clerk);
 
         $response = $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 1])->assertStatus(422);

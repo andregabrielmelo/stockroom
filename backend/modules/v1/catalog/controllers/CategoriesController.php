@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace app\modules\v1\catalog\controllers;
 
 use app\core\rest\ActiveController;
+use app\core\rest\RestoreAction;
 use app\domain\catalog\Category;
 use app\modules\v1\catalog\searches\CategorySearch;
 use Override;
 
 /**
  * Categories: /api/v1/categories and /api/v1/categories/{id}, behind categories:read and
- * categories:write. There is no delete: products point at categories, so they're archived
- * (`archived: true`) instead.
+ * categories:write. DELETE soft-deletes one (products point at it) and POST
+ * /api/v1/categories/{id}/restore, behind categories:restore, brings it back. A deleted category
+ * is still found by id; lists take `deleted` (CategorySearch).
  *
  * @extends ActiveController<Category>
  */
@@ -33,10 +35,15 @@ final class CategoriesController extends ActiveController
     #[Override]
     public function actions(): array
     {
-        $actions = parent::actions();
-        unset($actions['delete']);
-
-        return $actions;
+        return [
+            ...parent::actions(),
+            'restore' => [
+                'class' => RestoreAction::class,
+                'modelClass' => $this->modelClass,
+                'findModel' => $this->findModel(...),
+                'checkAccess' => $this->checkAccess(...),
+            ],
+        ];
     }
 
     /**
@@ -45,6 +52,6 @@ final class CategoriesController extends ActiveController
     #[Override]
     protected function getPermissionActions(): array
     {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update']];
+        return ['read' => ['index', 'view'], 'write' => ['create', 'update', 'delete'], 'restore' => ['restore']];
     }
 }

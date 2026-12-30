@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\modules\v1\catalog\controllers;
 
 use app\core\rest\ActiveController;
+use app\core\rest\RestoreAction;
 use app\domain\catalog\Product;
 use app\modules\v1\catalog\searches\ProductSearch;
 use Override;
@@ -12,8 +13,9 @@ use Override;
 /**
  * Products: /api/v1/products and /api/v1/products/{id}, behind products:read and products:write, with
  * each product's stock (`on_hand`, `reserved`, `available`, `low_stock`) and `?expand=category`.
- * There is no delete: stock movements and orders point at products, so they're archived
- * (`archived: true`) instead.
+ * DELETE soft-deletes one (stock movements and orders point at it) and POST
+ * /api/v1/products/{id}/restore, behind products:restore, brings it back. A deleted product is
+ * still found by id; lists take `deleted` (ProductSearch).
  *
  * @extends ActiveController<Product>
  */
@@ -34,10 +36,15 @@ final class ProductsController extends ActiveController
     #[Override]
     public function actions(): array
     {
-        $actions = parent::actions();
-        unset($actions['delete']);
-
-        return $actions;
+        return [
+            ...parent::actions(),
+            'restore' => [
+                'class' => RestoreAction::class,
+                'modelClass' => $this->modelClass,
+                'findModel' => $this->findModel(...),
+                'checkAccess' => $this->checkAccess(...),
+            ],
+        ];
     }
 
     /**
@@ -46,6 +53,6 @@ final class ProductsController extends ActiveController
     #[Override]
     protected function getPermissionActions(): array
     {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update']];
+        return ['read' => ['index', 'view'], 'write' => ['create', 'update', 'delete'], 'restore' => ['restore']];
     }
 }

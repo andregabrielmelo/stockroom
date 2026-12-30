@@ -28,7 +28,7 @@ interface OrderServiceInterface
      *
      * @param list<array{product_id: int, quantity: int}> $lines
      *
-     * @throws ValidationException the customer or a product doesn't exist or is archived
+     * @throws ValidationException the customer or a product doesn't exist or is deleted
      */
     public function createDraft(int $customerId, array $lines): Order;
 
@@ -46,7 +46,7 @@ interface OrderServiceInterface
     /**
      * Draft → confirmed: freezes the prices and reserves the stock of every line, or of none.
      *
-     * @throws ValidationException no lines, an archived product, or not enough stock available
+     * @throws ValidationException no lines, a deleted product, or not enough stock available
      * @throws ConflictHttpException the order isn't a draft
      * @throws StaleObjectException
      */

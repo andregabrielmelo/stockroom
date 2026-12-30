@@ -6,6 +6,7 @@ namespace app\domain\workspaces;
 
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
+use LogicException;
 use Override;
 use Yii;
 use yii\base\InvalidConfigException;
@@ -13,7 +14,7 @@ use yii\base\InvalidConfigException;
 /**
  * A model whose rows belong to a workspace (a `workspace_id` column): find() returns only the
  * current workspace's rows, and a new record joins it. The column is never a client's to set or
- * see. Without a current workspace both throw, so no query can reach every workspace by mistake
+ * see. A model with its own query class builds it through inWorkspace(). Without a current workspace both throw, so no query can reach every workspace by mistake
  * (ADR 021).
  *
  * @property int $workspace_id
@@ -27,7 +28,26 @@ abstract class WorkspaceRecord extends ActiveRecord
     #[Override]
     public static function find(): ActiveQuery
     {
-        return parent::find()->andWhere([static::tableName() . '.workspace_id' => Yii::$app->workspace->requireId()]);
+        return static::inWorkspace(parent::find());
+    }
+
+    /**
+     * $query narrowed to the current workspace's rows: what find() returns, for a model whose own
+     * find() builds its own query class (`static::inWorkspace(new ProductQuery(static::class))`).
+     *
+     * @template Q of ActiveQuery
+     *
+     * @param Q $query
+     *
+     * @return Q
+     *
+     * @throws LogicException without a current workspace
+     */
+    protected static function inWorkspace(ActiveQuery $query): ActiveQuery
+    {
+        $query->andWhere([static::tableName() . '.workspace_id' => Yii::$app->workspace->requireId()]);
+
+        return $query;
     }
 
     /**

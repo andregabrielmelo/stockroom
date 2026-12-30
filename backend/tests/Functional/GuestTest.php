@@ -37,7 +37,7 @@ final class GuestTest extends ApiTestCase
         $this->assertNotContains('users:read', $me['permissions']);
         $this->get('/api/v1/users')->assertStatus(403);
         $dashboard = $this->get('/api/v1/dashboard')->assertStatus(200)->json();
-        // 25 products, one of them archived.
+        // 25 products, one of them deleted.
         $this->assertSame(24, $dashboard['products']['total']);
         $this->assertSame(['draft' => 2, 'confirmed' => 3, 'shipped' => 3, 'cancelled' => 1], $dashboard['orders']);
         $this->assertGreaterThan(0, $dashboard['products']['low_stock']);

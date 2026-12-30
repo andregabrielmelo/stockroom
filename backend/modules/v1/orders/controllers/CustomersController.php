@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\controllers;
 
 use app\core\rest\ActiveController;
+use app\core\rest\RestoreAction;
 use app\domain\orders\Customer;
 use app\modules\v1\orders\searches\CustomerSearch;
 use Override;
 
 /**
  * Customers: /api/v1/customers and /api/v1/customers/{id}, behind customers:read and customers:write.
- * There is no delete: orders point at customers, so they're archived (`archived: true`) instead.
+ * DELETE soft-deletes one (orders point at it) and POST /api/v1/customers/{id}/restore, behind
+ * customers:restore, brings it back. A deleted customer is still found by id; lists take
+ * `deleted` (CustomerSearch).
  *
  * @extends ActiveController<Customer>
  */
@@ -32,10 +35,15 @@ final class CustomersController extends ActiveController
     #[Override]
     public function actions(): array
     {
-        $actions = parent::actions();
-        unset($actions['delete']);
-
-        return $actions;
+        return [
+            ...parent::actions(),
+            'restore' => [
+                'class' => RestoreAction::class,
+                'modelClass' => $this->modelClass,
+                'findModel' => $this->findModel(...),
+                'checkAccess' => $this->checkAccess(...),
+            ],
+        ];
     }
 
     /**
@@ -44,6 +52,6 @@ final class CustomersController extends ActiveController
     #[Override]
     protected function getPermissionActions(): array
     {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update']];
+        return ['read' => ['index', 'view'], 'write' => ['create', 'update', 'delete'], 'restore' => ['restore']];
     }
 }

@@ -19,7 +19,7 @@ use yii\db\Connection;
  */
 final readonly class DemoData implements DemoDataInterface
 {
-    /** By category: SKU, name, price, minimum stock, units received (0: none, archived). */
+    /** By category: SKU, name, price, minimum stock, units received (0: none, and the product is deleted). */
     private const array PRODUCTS = [
         'Peripherals' => [
             ['KB-100', 'Mechanical keyboard', '89.90', 5, 24],
@@ -144,8 +144,10 @@ final readonly class DemoData implements DemoDataInterface
                     'name' => $name,
                     'unit_price' => $price,
                     'min_stock' => $minStock,
-                    'archived' => $received === 0,
                 ]));
+                if ($received === 0 && !$products[$sku]->softDelete()) {
+                    throw new LogicException("The demo product $sku wasn't deleted.");
+                }
             }
         }
 

@@ -110,9 +110,9 @@ final readonly class StockService implements StockServiceInterface
         try {
             /** @var StockMovement $movement */
             $movement = $this->db->transaction(function () use ($type, $productId, $delta, $note, $idempotencyKey): StockMovement {
-                $product = Product::find()->andWhere([Product::tableName() . '.id' => $productId, Product::tableName() . '.archived' => false])->exists();
+                $product = Product::find()->notDeleted()->andWhere([Product::tableName() . '.id' => $productId])->exists();
                 if (!$product) {
-                    throw new ValidationException(['product_id' => [Yii::t('app/error', 'Choose a product that exists and isn\'t archived.')]]);
+                    throw new ValidationException(['product_id' => [Yii::t('app/error', 'Choose a product that exists and isn\'t deleted.')]]);
                 }
                 $balance = $this->lockBalances([$productId])[$productId];
 
