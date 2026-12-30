@@ -23,6 +23,7 @@ use app\core\helpers\DateHelper;
  * @property-read list<TestTag> $tags
  * @property-read TestDetail|null $detail
  * @property-read list<TestStep> $steps
+ * @property-read list<TestStep> $visibleSteps
  *
  * @mixin CloneableBehavior
  */
@@ -50,7 +51,7 @@ final class TestItem extends ActiveRecord
     {
         return [
             ...parent::behaviors(),
-            CloneableBehavior::NAME => ['class' => CloneableBehavior::class, 'relations' => ['tags', 'detail', 'steps']],
+            CloneableBehavior::NAME => ['class' => CloneableBehavior::class, 'relations' => ['tags', 'detail', 'visibleSteps']],
         ];
     }
 
@@ -112,5 +113,15 @@ final class TestItem extends ActiveRecord
     {
         /** @var ActiveQuery<TestStep> */
         return $this->hasMany(TestStep::class, ['item_id' => 'id'])->orderBy(['position' => SORT_ASC]);
+    }
+
+    /**
+     * The steps that aren't soft-deleted: the ones a copy of the item gets.
+     *
+     * @return ActiveQuery<TestStep>
+     */
+    public function getVisibleSteps(): ActiveQuery
+    {
+        return $this->getSteps()->notDeleted();
     }
 }
