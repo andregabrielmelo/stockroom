@@ -8,21 +8,20 @@ use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
 use app\domain\orders\models\Order;
 use app\domain\orders\services\OrderServiceInterface;
-use app\modules\v1\orders\requests\OrderRequest;
 use app\modules\v1\orders\requests\VersionRequest;
 use app\modules\v1\orders\searches\OrderSearch;
 use Override;
 use Yii;
+use yii\base\Action;
 use yii\db\StaleObjectException;
-use yii\helpers\Url;
-use yii\web\ConflictHttpException;
 use yii\web\NotFoundHttpException;
 
 /**
- * Orders: GET /api/v1/orders and /api/v1/orders/{id} behind orders:read; creating and changing drafts
- * (POST, PATCH) and POST /api/v1/orders/{id}/confirm, /ship and /cancel behind orders:write.
- * OrderService does the work (ADR 023). Every write takes the order's `version`: a stale one is a
- * 409, and so is a transition the order's status doesn't allow.
+ * Orders: GET /api/v1/orders and /api/v1/orders/{id} behind orders:read; creating a draft (POST,
+ * its customer), changing a draft's customer (PATCH, with `version`) and POST
+ * /api/v1/orders/{id}/confirm, /ship and /cancel behind orders:write. A draft's lines are
+ * OrderLinesController's. Order's rules check each write: a change its status doesn't allow is a
+ * 422 on `status`, and a stale `version` a 409. OrderService moves the stock (ADR 023, ADR 029).
  *
  * @extends ActiveController<Order>
  */
@@ -51,9 +50,30 @@ final class OrdersController extends ActiveController
     public function actions(): array
     {
         $actions = parent::actions();
-        unset($actions['create'], $actions['update'], $actions['delete']);
+        unset($actions['delete']);
 
         return $actions;
+    }
+
+    /**
+     * A draft is edited with the version it was read at: Yii's UpdateAction would take a PATCH
+     * without one at the stored version, so that is a 422 first.
+     *
+     * @param Action<static> $action
+     *
+     * @throws ValidationException
+     */
+    #[Override]
+    public function beforeAction($action): bool
+    {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+        if ($action->id === 'update') {
+            $this->version();
+        }
+
+        return true;
     }
 
     /**
@@ -70,40 +90,7 @@ final class OrdersController extends ActiveController
 
     /**
      * @throws ValidationException
-     */
-    public function actionCreate(): Order
-    {
-        $request = $this->validate(new OrderRequest(), Yii::$app->request->bodyParams);
-        $order = $this->orders->createDraft((int) $request->customer_id, $request->lines() ?? []);
-        Yii::$app->response->setStatusCode(201);
-        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $order->id], true));
-
-        return $order;
-    }
-
-    /**
-     * @throws ValidationException
      * @throws NotFoundHttpException
-     * @throws ConflictHttpException
-     * @throws StaleObjectException
-     */
-    public function actionUpdate(string $id): Order
-    {
-        $order = $this->findModel($id);
-        $request = $this->validate(new OrderRequest(['scenario' => OrderRequest::SCENARIO_UPDATE]), Yii::$app->request->bodyParams);
-
-        return $this->orders->updateDraft(
-            $order,
-            (int) $request->version,
-            $request->customer_id === null ? null : (int) $request->customer_id,
-            $request->lines(),
-        );
-    }
-
-    /**
-     * @throws ValidationException
-     * @throws NotFoundHttpException
-     * @throws ConflictHttpException
      * @throws StaleObjectException
      */
     public function actionConfirm(string $id): Order
@@ -114,7 +101,6 @@ final class OrdersController extends ActiveController
     /**
      * @throws ValidationException
      * @throws NotFoundHttpException
-     * @throws ConflictHttpException
      * @throws StaleObjectException
      */
     public function actionShip(string $id): Order
@@ -125,7 +111,6 @@ final class OrdersController extends ActiveController
     /**
      * @throws ValidationException
      * @throws NotFoundHttpException
-     * @throws ConflictHttpException
      * @throws StaleObjectException
      */
     public function actionCancel(string $id): Order

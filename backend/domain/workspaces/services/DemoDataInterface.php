@@ -14,8 +14,8 @@ interface DemoDataInterface
 {
     /**
      * Fills the current workspace: categories, products with stock received and a few
-     * adjustments, customers, and orders in every status, all through StockService and
-     * OrderService, so the ledger and the balances agree.
+     * adjustments, customers, and orders in every status, all through StockService, the order
+     * models and OrderService, so the ledger and the balances agree.
      *
      * @throws LogicException there is no current workspace, or it already has products
      */
