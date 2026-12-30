@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace app\core\behaviors;
 
+use app\core\helpers\DateHelper;
 use Closure;
-use DateTimeImmutable;
 use Throwable;
 use yii\base\Behavior;
 use yii\base\Event;
@@ -86,7 +86,7 @@ final class SoftDeleteBehavior extends Behavior
     public function init(): void
     {
         parent::init();
-        $this->softDeleteAttributeValues ??= ['deleted_at' => self::now(...)];
+        $this->softDeleteAttributeValues ??= ['deleted_at' => DateHelper::now(...)];
 
         $deleted = array_keys($this->softDeleteAttributeValues);
         $restored = array_keys($this->restoreAttributeValues);
@@ -143,14 +143,6 @@ final class SoftDeleteBehavior extends Behavior
         }
 
         return $this->change(self::EVENT_BEFORE_RESTORE, $this->restoreAttributeValues, self::EVENT_AFTER_RESTORE);
-    }
-
-    /**
-     * The current time as timestamptz columns take it.
-     */
-    private static function now(): string
-    {
-        return new DateTimeImmutable()->format('Y-m-d H:i:s.uP');
     }
 
     /**
