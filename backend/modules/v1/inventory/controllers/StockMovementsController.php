@@ -61,7 +61,7 @@ final class StockMovementsController extends ActiveController
      */
     public function actionReceive(): StockMovement
     {
-        $request = $this->validate(new ReceiptRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new ReceiptRequest(), Yii::$app->request->bodyParams);
 
         return $this->respond($this->stockService->receive(
             (int) $request->product_id,
@@ -76,7 +76,7 @@ final class StockMovementsController extends ActiveController
      */
     public function actionAdjust(): StockMovement
     {
-        $request = $this->validate(new AdjustmentRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new AdjustmentRequest(), Yii::$app->request->bodyParams);
 
         return $this->respond($this->stockService->adjust(
             (int) $request->product_id,

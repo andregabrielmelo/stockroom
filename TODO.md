@@ -93,3 +93,17 @@ The design, when it's worth doing:
 - **Docs and tests.** A new ADR that partly supersedes 027's "each overrides `delete()`". Update `AGENTS.md` §3, `.github/instructions/backend.instructions.md`, `docs/adding-a-feature.md`, `backend/README.md`, and the doc comments of `SoftDeleteBehavior` and `ActiveRecord`. Add a unit test that `delete()` on `TestFlag`, through the trait, keeps the row and marks it deleted.
 
 To decide: whether saving about 5 lines per model is worth a second place to look. Do it when a fifth model needs soft delete, or when `delete()` grows (a hard delete, a different return).
+
+## Request bodies that aren't JSON objects
+
+Controllers pass `Yii::$app->request->bodyParams` straight to `Controller::validate(Model $model, array $data)` (`core/rest/Controller.php`). For an `application/json` body, `yii\web\JsonParser::parse()` returns what `Json::decode()` gives, and that isn't always an array: a body of `42`, `"x"` or `true` comes back as an int, a string or a bool. Under `strict_types`, passing it to `validate()` is a `TypeError`, so the client gets a 500 where invalid input should be a 422 (or a 400). Every action that validates a body is affected: auth, users, me, orders, stock movements. PHPStan doesn't see it: `bodyParams` is `@property mixed`, and level 8 lets `mixed` through where an `array` is expected (level 9 would report it).
+
+The options:
+
+- **One method on `core/rest/Controller`** that reads the body and rejects anything that isn't an array, used by every action instead of `bodyParams`.
+- **`validate()` takes `mixed`** and checks it, so callers stay as they are.
+- **A JSON parser that refuses anything but an object or a list**, configured in `config/web.php` in place of `JsonParser`, so `bodyParams` is always an array.
+
+Whichever it is, add a functional test that sends `42` as JSON to an endpoint that validates its body and expects the chosen status.
+
+To decide: 400 (`BadRequestHttpException`, the body isn't the shape the API takes) or 422 (a validation error with no field), and which layer checks it.

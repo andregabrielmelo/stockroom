@@ -145,8 +145,6 @@ final class UsersController extends ActiveController
      */
     private function request(): UserRequest
     {
-        $body = Yii::$app->request->getBodyParams();
-
-        return $this->validate(new UserRequest(), is_array($body) ? $body : []);
+        return $this->validate(new UserRequest(), Yii::$app->request->bodyParams);
     }
 }
