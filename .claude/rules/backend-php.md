@@ -8,7 +8,7 @@ paths:
 Only what no tool checks. The hook runs `cs:fix` on each file you edit, and `composer check` covers the rest. The full rules are in `docs/php-conventions.md`.
 
 - Request data never goes straight into `findOne()`, `findAll()` or `where()`: `findOne((int) $id)` or `['id' => $id]`.
-- Conditions use hash or operator format, or a string with bound `params`. Never put a value into SQL text, and never take a column name from the request without an allowlist (`SearchModel` does it).
+- Conditions use hash or operator format, or a string with bound `params`. Never put a value into SQL text, and never take a column name from the request without an allowlist (`Sort`'s attributes, a search model's rules).
 - Lists eager-load their relations (`with()`, `joinWith()`). Use `exists()` to check for a row. Writes to more than one row or table go in `$db->transaction(...)`. Check what `save()` returns.
 - `fields()` never returns hashes, tokens or keys. `rules()` cover only what a client may set.
 - A service takes its components and settings in its constructor, and callers inject its interface (ADR 003). `core/` and `domain/` never touch `request`, `response` or the signed-in `user`; `core/` never names a domain class (ADR 026).

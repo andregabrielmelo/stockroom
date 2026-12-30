@@ -39,7 +39,7 @@ use yii\db\ActiveRecord as YiiActiveRecord;
  *
  * delete() removes the row, as Yii's does. A model that keeps deleted rows (User) overrides it and
  * notDeletedCondition() and deletedCondition(), which ActiveQuery's notDeleted() and deleted() add;
- * here they add nothing. find() returns every row; ActiveController and SearchModel add
+ * here they add nothing. find() returns every row; ActiveController and UserSearch add
  * notDeleted(), so the API never shows a deleted row (ADR 025).
  *
  * A model with a `version` column returns it from optimisticLock() and defaults it to 0 in its

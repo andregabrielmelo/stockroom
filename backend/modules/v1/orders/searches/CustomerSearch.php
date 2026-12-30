@@ -8,22 +8,16 @@ use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
 use app\domain\orders\Customer;
 use Override;
-use yii\data\ActiveDataProvider;
 
 /**
- * The customers list: `q` searches the name, email and document; `archived` (true or false)
- * filters.
+ * The customers list: `q` searches the name, email and document, ignoring case; `archived` (true
+ * or false) filters.
  *
  * @extends SearchModel<Customer>
  */
 final class CustomerSearch extends SearchModel
 {
     public mixed $archived = null;
-
-    public function modelClass(): string
-    {
-        return Customer::class;
-    }
 
     public function rules(): array
     {
@@ -34,20 +28,21 @@ final class CustomerSearch extends SearchModel
     }
 
     #[Override]
-    public function search(array $params): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<Customer> $query */
-        $query = $dataProvider->query;
+        $customerTableName = Customer::tableName();
+        $query = Customer::find();
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['or',
+                ['ilike', "$customerTableName.name", $this->q],
+                ['ilike', "$customerTableName.email", $this->q],
+                ['ilike', "$customerTableName.document", $this->q],
+            ]);
+        }
         if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere([Customer::tableName() . '.archived' => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+            $query->andWhere(["$customerTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
         }
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['name', 'email', 'document'];
+        return $query;
     }
 }

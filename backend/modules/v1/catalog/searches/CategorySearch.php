@@ -8,10 +8,9 @@ use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
 use app\domain\catalog\Category;
 use Override;
-use yii\data\ActiveDataProvider;
 
 /**
- * The categories list: `q` searches the name; `archived` (true or false) filters.
+ * The categories list: `q` searches the name, ignoring case; `archived` (true or false) filters.
  *
  * @extends SearchModel<Category>
  */
@@ -19,31 +18,26 @@ final class CategorySearch extends SearchModel
 {
     public mixed $archived = null;
 
-    public function modelClass(): string
-    {
-        return Category::class;
-    }
-
     public function rules(): array
     {
-        return [...parent::rules(), [['archived'], 'in', 'range' => ['true', 'false', '1', '0']]];
+        return [
+            ...parent::rules(),
+            [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
+        ];
     }
 
     #[Override]
-    public function search(array $params): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<Category> $query */
-        $query = $dataProvider->query;
+        $categoryTableName = Category::tableName();
+        $query = Category::find();
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['ilike', "$categoryTableName.name", $this->q]);
+        }
         if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere([Category::tableName() . '.archived' => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+            $query->andWhere(["$categoryTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
         }
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['name'];
+        return $query;
     }
 }

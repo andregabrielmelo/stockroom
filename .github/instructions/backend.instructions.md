@@ -25,7 +25,7 @@ final class ProjectsController extends ActiveController
 
 - Permissions are checked by Yii's `AccessControl` (`ActiveController` builds it from `$resource`; other controllers configure it with `'permissions' => [...]`). A rule about one record goes in `checkAccess()` (`UsersController` refuses deleting your own account), a filter on every query in `scope()`.
 - The controller lives in `modules/v1/<feature>/controllers/` and is listed in `v1\Module::$controllerMap` (`'projects' => ProjectsController::class`). The route is a `yii\rest\UrlRule` in `config/routes.php` (`'prefix' => 'api/v1', 'pluralize' => false, 'controller' => ['projects' => 'v1/projects']`).
-- The search model extends `app\core\base\SearchModel`: `modelClass()`, `searchColumns()` (what `q` searches), the filters' `rules()`, and a `search()` that adds the filters to `parent::search()`'s query (columns qualified by the model's static `tableName()`). `fields` and `expand` are comma lists. Query-string booleans arrive as `true`/`false` or `1`/`0`.
+- The search model, in `modules/v1/<feature>/searches/`, extends `app\core\base\SearchModel` (what `ActiveController::$searchModelClass` takes), whose final `search(array $queryParameters)` has `q`, loads and validates (`ValidationException`). The subclass adds its filters as attributes, their rules after `...parent::rules()`, and a `query(): ActiveQuery` that builds the query (`ilike` for `q`, columns qualified by the model's static `tableName()` in a `$<table>TableName` variable, `$productTableName`), eager-loading with `with()` the relations its clients expand. `fields` and `expand` are the serializer's: they shape the JSON, not the query. Query-string booleans arrive as `true`/`false` or `1`/`0`.
 
 ## Any other endpoint
 
@@ -36,7 +36,7 @@ Extend `app\core\rest\Controller`. Load and check the input with a request model
 - Generate with `./yii gii/model --tableName=<table> --modelClass=<Name> --ns='app\domain\<feature>'`, then: strict types, `final`, return types, rules only for client-settable fields, and labels through `Yii::t('app', ...)`.
 - List what clients see in `fields()` (the template does; dates through `DateHelper::datetimeToIso8601()`), never secrets or `deleted_at`; put relations in `extraFields()` for `?expand=`. A `version` column needs `optimisticLock()` returning `'version'`.
 - A model that shouldn't be audited does `unset($behaviors[AuditLogBehavior::NAME])` after `...parent::behaviors()`.
-- `find()` returns every row; `notDeleted()` and `deleted()` narrow it (call `alias()` first). `ActiveController` and `SearchModel` leave deleted records out; a query on users written by hand calls `notDeleted()` itself (ADR 025). `delete()` removes the row; only `User` overrides it to set `deleted_at`.
+- `find()` returns every row; `notDeleted()` and `deleted()` narrow it (call `alias()` first). `ActiveController` and `UserSearch` leave deleted records out; a query on users written by hand calls `notDeleted()` itself (ADR 025). `delete()` removes the row; only `User` overrides it to set `deleted_at`.
 - Every model gets timestamp, blameable and audit: unset in `behaviors()` the ones the table has no columns for (Gii writes it).
 
 ## Errors

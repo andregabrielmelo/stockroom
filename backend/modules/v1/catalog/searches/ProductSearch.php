@@ -9,13 +9,13 @@ use app\core\db\ActiveQuery;
 use app\domain\catalog\Product;
 use app\domain\inventory\StockBalance;
 use Override;
-use yii\data\ActiveDataProvider;
 use yii\db\Expression;
 
 /**
- * The products list: `q` searches the SKU and name; filters `category_id`, `archived` (true or
- * false) and `low_stock` (true: what's available is under the product's minimum). Each product's
- * stock balance is loaded with the page, in one query for all of them.
+ * The products list: `q` searches the SKU and name, ignoring case; filters `category_id`,
+ * `archived` (true or false) and `low_stock` (true: what's available is under the product's
+ * minimum). Each product's stock balance (its stock fields) and category (`?expand=category`)
+ * are loaded with the page, one query each.
  *
  * @extends SearchModel<Product>
  */
@@ -24,11 +24,6 @@ final class ProductSearch extends SearchModel
     public mixed $category_id = null;
     public mixed $archived = null;
     public mixed $low_stock = null;
-
-    public function modelClass(): string
-    {
-        return Product::class;
-    }
 
     public function rules(): array
     {
@@ -40,30 +35,24 @@ final class ProductSearch extends SearchModel
     }
 
     #[Override]
-    public function search(array $params): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<Product> $query */
-        $query = $dataProvider->query;
-        $products = Product::tableName();
-        $balances = StockBalance::tableName();
-
-        $query->with('balance');
-        $query->andFilterWhere(["$products.category_id" => $this->category_id]);
+        $productTableName = Product::tableName();
+        $stockBalanceTableName = StockBalance::tableName();
+        $query = Product::find()->with('category', 'balance');
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['or', ['ilike', "$productTableName.sku", $this->q], ['ilike', "$productTableName.name", $this->q]]);
+        }
+        $query->andFilterWhere(["$productTableName.category_id" => $this->category_id]);
         if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere(["$products.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+            $query->andWhere(["$productTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
         }
         if (is_string($this->low_stock) && $this->low_stock !== '') {
-            $low = new Expression("$balances.on_hand - $balances.reserved < $products.min_stock");
+            $low = new Expression("$stockBalanceTableName.on_hand - $stockBalanceTableName.reserved < $productTableName.min_stock");
             $query->innerJoinWith('balance', false)
                 ->andWhere(filter_var($this->low_stock, FILTER_VALIDATE_BOOL) ? $low : ['not', $low]);
         }
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['sku', 'name'];
+        return $query;
     }
 }

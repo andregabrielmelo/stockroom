@@ -25,9 +25,11 @@ use yii\web\NotFoundHttpException;
  * CRUD endpoints for one model, with Yii's actions: index (paginated, sorted, searchable), view,
  * create, update and delete (the model's delete(): User keeps the row).
  *
- * - Lists: `page`, `limit` (default 20, at most 100), `sort` (`-created_at,name`), `q` and the
- *   filters of $searchModelClass. Deleted rows a model keeps are never listed, and view, update and
- *   delete answer 404 for them (findModel() and the index query add ActiveQuery::notDeleted()).
+ * - Lists: `page`, `limit` (default 20, at most 100) and `sort` (`-created_at,name`); `q`, the
+ *   filters and the eager-loaded relations come from $searchModelClass, and `fields` and `expand`
+ *   only shape the serialized items. Deleted rows a model keeps are never listed, and view, update
+ *   and delete answer 404 for them (findModel(), the default index query and the search models add
+ *   ActiveQuery::notDeleted()).
  * - Permissions: `<resource>:read` for index and view, `<resource>:write` for the rest
  *   (getPermissionActions() changes the mapping), checked by Yii's AccessControl filter before the
  *   action runs. Without a $resource every action is forbidden. checkAccess() is Yii's hook for
