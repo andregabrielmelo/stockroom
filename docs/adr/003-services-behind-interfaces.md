@@ -8,7 +8,7 @@ A service written as a `yii\base\Component` keeps its settings in public propert
 
 ## Decision
 
-- A service in `core/services/` is a plain `final readonly` class. Its constructor takes every component it uses and every setting, with no defaults.
+- A service in `domain/<feature>/` ([026](026-domain-folder.md)) is a plain `final readonly` class. Its constructor takes every component it uses and every setting, with no defaults.
 - It implements an interface beside it, `<Name>ServiceInterface`, which holds the doc comments: what each method does, returns and throws.
 - `config/common.php` binds the interface in `container.singletons` with a factory closure that calls the constructor (`new UserService(jwt: Yii::$app->jwt, ..., appUrl: $appUrl)`). The `env()` settings are read when the configuration loads, so a missing one stops the app at startup ([006](006-configuration-from-required-environment-variables.md)).
 - Callers type-hint the interface: controllers take it in their constructor, and tests ask `Yii::$container` for it.

@@ -1,6 +1,6 @@
 # 002. One Yii application: `core/` for what isn't web code, `modules/v1/` for the endpoints
 
-Status: Accepted (2026-12-26)
+Status: Superseded by [026](026-domain-folder.md). Accepted (2026-12-26).
 
 ## Context
 
