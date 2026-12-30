@@ -28,6 +28,9 @@ final class DashboardTest extends ApiTestCase
         $this->setStock($low, 6, 2);
         $fine = $this->product('OK-1', minStock: 1);
         $this->setStock($fine, 3);
+        // Exactly at its minimum: not low.
+        $atMinimum = $this->product('EDGE-1', minStock: 4);
+        $this->setStock($atMinimum, 6, 2);
         $deleted = $this->product('OLD-1', minStock: 10);
         $this->assertTrue($deleted->softDelete());
         $customer = $this->customer();
@@ -41,7 +44,7 @@ final class DashboardTest extends ApiTestCase
 
         $dashboard = $this->get('/api/v1/dashboard')->assertStatus(200)->json();
 
-        $this->assertSame(['total' => 2, 'low_stock' => 1], $dashboard['products']);
+        $this->assertSame(['total' => 3, 'low_stock' => 1], $dashboard['products']);
         $this->assertSame(['draft' => 2, 'confirmed' => 0, 'shipped' => 0, 'cancelled' => 1], $dashboard['orders']);
         $this->assertSame([2, 1, 3], array_column($dashboard['recent_movements'], 'quantity_delta'));
         $this->assertSame('OK-1', $dashboard['recent_movements'][0]['product']['sku']);

@@ -193,6 +193,15 @@ final class Product extends WorkspaceRecord
     }
 
     /**
+     * Whether what's available is under the minimum. ProductQuery::lowStock() is the same rule in
+     * SQL: change both together.
+     */
+    public function isLowStock(): bool
+    {
+        return ($this->balance?->getAvailable() ?? 0) < $this->min_stock;
+    }
+
+    /**
      * @param bool $insert
      * @param array<string, mixed> $changedAttributes
      */
@@ -228,7 +237,7 @@ final class Product extends WorkspaceRecord
             'on_hand' => static fn(self $model): int => $model->balance->on_hand ?? 0,
             'reserved' => static fn(self $model): int => $model->balance->reserved ?? 0,
             'available' => static fn(self $model): int => $model->balance?->getAvailable() ?? 0,
-            'low_stock' => static fn(self $model): bool => ($model->balance?->getAvailable() ?? 0) < $model->min_stock,
+            'low_stock' => static fn(self $model): bool => $model->isLowStock(),
             'deleted_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->deleted_at),
             'version',
             'created_at' => static fn(self $model): ?string => DateHelper::datetimeToIso8601($model->created_at),

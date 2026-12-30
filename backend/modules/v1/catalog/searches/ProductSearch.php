@@ -6,10 +6,8 @@ namespace app\modules\v1\catalog\searches;
 
 use app\core\base\SearchModel;
 use app\domain\catalog\models\Product;
-use app\domain\inventory\models\StockBalance;
 use Override;
 use yii\db\ActiveQuery;
-use yii\db\Expression;
 
 /**
  * The products list: `q` searches the SKU and name, ignoring case; filters `category_id` and
@@ -39,7 +37,6 @@ final class ProductSearch extends SearchModel
     protected function query(): ActiveQuery
     {
         $productTableName = Product::tableName();
-        $stockBalanceTableName = StockBalance::tableName();
         $query = Product::find()->with('category', 'balance');
         if (is_string($this->q) && $this->q !== '') {
             $query->andWhere(['or', ['ilike', "$productTableName.sku", $this->q], ['ilike', "$productTableName.name", $this->q]]);
@@ -52,9 +49,7 @@ final class ProductSearch extends SearchModel
             $query->notDeleted();
         }
         if (is_string($this->low_stock) && $this->low_stock !== '') {
-            $low = new Expression("$stockBalanceTableName.on_hand - $stockBalanceTableName.reserved < $productTableName.min_stock");
-            $query->innerJoinWith('balance', false)
-                ->andWhere(filter_var($this->low_stock, FILTER_VALIDATE_BOOL) ? $low : ['not', $low]);
+            $query->lowStock(filter_var($this->low_stock, FILTER_VALIDATE_BOOL));
         }
 
         return $query;
