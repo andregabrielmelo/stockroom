@@ -148,7 +148,7 @@ final readonly class OrderService implements OrderServiceInterface
     {
         $this->requireVersion($order, $version);
         $this->requireTransition($order, OrderStatus::Cancelled);
-        $wasConfirmed = $order->orderStatus() === OrderStatus::Confirmed;
+        $wasConfirmed = $order->orderStatus === OrderStatus::Confirmed;
 
         /** @var Order */
         return $this->db->transaction(function () use ($order, $wasConfirmed): Order {
@@ -184,7 +184,7 @@ final readonly class OrderService implements OrderServiceInterface
      */
     private function requireTransition(Order $order, OrderStatus $to): void
     {
-        $from = $order->orderStatus();
+        $from = $order->orderStatus;
         if (in_array($from, $to->reachableFrom(), true)) {
             return;
         }
@@ -303,7 +303,7 @@ final readonly class OrderService implements OrderServiceInterface
 
     private function reloaded(Order $order): Order
     {
-        return Order::findWithLines()->andWhere([Order::tableName() . '.id' => $order->id])->one()
+        return Order::find()->with(['customer', 'lines.product.balance'])->andWhere([Order::tableName() . '.id' => $order->id])->one()
             ?? throw new LogicException("Order $order->id disappeared.");
     }
 
