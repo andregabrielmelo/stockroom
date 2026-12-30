@@ -75,3 +75,21 @@ The design to bring back when a list needs it:
 - **References.** In the Yii 2 guide, [Active Record: lazy and eager loading](https://www.yiiframework.com/doc/guide/2.0/en/db-active-record#lazy-eager-loading) (with `select()`, `with()` needs the link columns) and [REST resources](https://www.yiiframework.com/doc/guide/2.0/en/rest-resources) (`fields()`, `extraFields()`).
 
 To decide: when a list's rows are wide, or its pages slow, enough to narrow the select; whether endpoints need their own expand policies; and whether unknown `fields`/`expand` names should be a 422 again.
+
+## Repeated methods in the models: `delete()`, `optimisticLock()`, `find()`
+
+Several models repeat the same few lines:
+
+- `delete()` as `return $this->softDelete() ? 1 : false;` in `User`, `Category`, `Product` and `Customer` ([ADR 027](docs/adr/027-soft-delete-behaviors.md)).
+- `optimisticLock()` returning `'version'` in `Category`, `Product`, `Customer` and `Order`, and in the test models `TestItem` and `TestFlag`. Gii's template writes it too.
+- `find()` building its query class with `Yii::createObject(XQuery::class, [self::class])`, which then needs a `/** @var XQuery<X> */` cast and `@throws InvalidConfigException`.
+
+A behavior can't remove the first two. A behavior's methods are reached through `Component::__call()`, which PHP calls only for a method the class doesn't have, and `BaseActiveRecord` defines both `delete()` and `optimisticLock()`. Events don't help either: Yii calls `optimisticLock()` directly, with no event, and cancelling `EVENT_BEFORE_DELETE` makes `delete()` return false, which Yii's `DeleteAction` answers with a 500 (rejected in ADR 027). ADR 027 also ruled out a base class: `User` isn't a `WorkspaceRecord`, and the combinations multiply.
+
+The design, when it's worth doing:
+
+- **Traits in `core/db/`.** `SoftDeletes` holds `delete()`, for a model that also attaches `SoftDeleteBehavior`. `OptimisticLocking` holds `optimisticLock()`, for the `version` column from `Migration::versionColumns()`; the model still writes the default-0 rule. Both get `@phpstan-require-extends ActiveRecord`, and the models keep `@mixin SoftDeleteBehavior` so PHPStan resolves `softDelete()` in the trait. Gii's template writes `use OptimisticLocking;`.
+- **`find()` with `new`.** `return self::inWorkspace(new CategoryQuery(self::class));`, the form `WorkspaceRecord`'s doc already shows and Yii's Gii writes. The query classes' `@template T of X = X` default should let PHPStan type it without the cast or the `@throws`. Check that with `composer check`; the `@return` line may go too. `User::find()` keeps its cast: `User` isn't final and returns `UserActiveQuery<static>`. The method itself stays in each model: it is how PHPStan knows `Category::find()` returns a `CategoryQuery`.
+- **Docs and tests.** A new ADR that partly supersedes 027's "each overrides `delete()`". Update `AGENTS.md` §3, `.github/instructions/backend.instructions.md`, `docs/adding-a-feature.md`, `backend/README.md`, and the doc comments of `SoftDeleteBehavior` and `ActiveRecord`. Add a unit test that `delete()` on `TestFlag`, through the trait, keeps the row and marks it deleted.
+
+To decide: whether saving about 5 lines per model is worth a second place to look. Do it when a fifth model needs soft delete, or when `delete()` grows (a hard delete, a different return).
