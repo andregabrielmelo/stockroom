@@ -38,7 +38,7 @@ final class ProductsController extends ActiveController
     {
         return [
             ...parent::actions(),
-            'restore' => [
+            RestoreAction::NAME => [
                 'class' => RestoreAction::class,
                 'modelClass' => $this->modelClass,
                 'findModel' => $this->findModel(...),
@@ -53,6 +53,6 @@ final class ProductsController extends ActiveController
     #[Override]
     protected function getPermissionActions(): array
     {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update', 'delete'], 'restore' => ['restore']];
+        return ['read' => ['index', 'view'], 'write' => ['create', 'update', 'delete'], 'restore' => [RestoreAction::NAME]];
     }
 }
