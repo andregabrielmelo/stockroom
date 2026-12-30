@@ -48,14 +48,14 @@ final class CloneableBehaviorTest extends TestCase
         $this->assertSame([1, 2], array_map(static fn(TestStep $step): ?int => $step->position, $steps));
         $this->assertSame(['a', 'b'], array_column(TestNote::find()->where(['step_id' => $steps[1]->id])->orderBy('id')->asArray()->all(), 'body'));
 
-        // The original is untouched; the soft-deleted step, which visibleSteps leaves out, stayed behind.
-        $this->assertSame(3, (int) TestStep::find()->where(['item_id' => $item->id])->count());
+        // The original is untouched.
+        $this->assertSame(2, (int) TestStep::find()->where(['item_id' => $item->id])->count());
         $this->assertSame(2, (int) TestStep::find()->where(['item_id' => $copy->id])->count());
     }
 
     /**
      * An item with two tags, a detail, and steps "Second", "First" (in that order; "First" has
-     * notes a and b) plus a soft-deleted "Gone".
+     * notes a and b).
      */
     private function itemWithEverything(): TestItem
     {
@@ -70,9 +70,6 @@ final class CloneableBehaviorTest extends TestCase
         $first = new TestStep(['item_id' => $item->id, 'name' => 'First']);
         $first->save();
         new TestStep(['item_id' => $item->id, 'name' => 'Second', 'position' => 1])->save();
-        $gone = new TestStep(['item_id' => $item->id, 'name' => 'Gone']);
-        $gone->save();
-        $gone->delete();
         foreach (['a', 'b'] as $body) {
             new TestNote(['step_id' => $first->id, 'body' => $body])->save();
         }
@@ -143,7 +140,7 @@ final class CloneableBehaviorTest extends TestCase
         $copy = $item->cloneActiveRecord();
 
         $this->assertInstanceOf(TestItem::class, $copy);
-        $this->assertSame(['visibleSteps.1.notes.2.body'], array_keys($copy->errors));
+        $this->assertSame(['steps.1.notes.2.body'], array_keys($copy->errors));
         $this->assertSame($before, $this->counts());
     }
 

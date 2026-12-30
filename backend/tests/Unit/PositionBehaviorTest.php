@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace tests\Unit;
 
-use app\core\behaviors\SoftDeleteBehavior;
 use Override;
 use RuntimeException;
 use tests\Support\App\TestItem;
@@ -174,26 +173,11 @@ final class PositionBehaviorTest extends TestCase
     {
         [, $b, $c] = $this->steps('A', 'B', 'C', 'D');
 
-        $b->hardDelete();
+        $b->delete();
         $this->assertOrder(['A', 'C', 'D']);
 
-        $this->reload($c)->hardDelete();
+        $this->reload($c)->delete();
         $this->assertOrder(['A', 'D']);
-    }
-
-    public function testASoftDeleteIsAnUpdateThatKeepsThePlace(): void
-    {
-        [, $b] = $this->steps('A', 'B', 'C');
-        // Without TestStep's handlers, which clear the position.
-        $b->off(SoftDeleteBehavior::EVENT_BEFORE_SOFT_DELETE);
-        $b->off(SoftDeleteBehavior::EVENT_BEFORE_RESTORE);
-
-        $b->delete();
-        $this->assertOrder(['A', 'B', 'C']);
-        $this->assertSame(2, $this->reload($b)->position);
-
-        $b->restore();
-        $this->assertOrder(['A', 'B', 'C']);
     }
 
     public function testANullPositionTakesTheRowOutUntilItGetsOneBack(): void
@@ -223,19 +207,6 @@ final class PositionBehaviorTest extends TestCase
         $b->save();
         $this->assertTrue($this->reload($b)->moveLast());
         $this->assertOrder(['X', 'B'], $other);
-    }
-
-    public function testASoftDeleteThatClearsThePositionLeavesTheOrder(): void
-    {
-        [, $b] = $this->steps('A', 'B', 'C');
-
-        // TestStep clears the position in the soft delete's update, and sets one on restore.
-        $b->delete();
-        $this->assertOrder(['A', 'C']);
-        $this->assertNull($this->reload($b)->position);
-
-        $b->restore();
-        $this->assertOrder(['A', 'C', 'B']);
     }
 
     public function testItsChangesRunInATransaction(): void

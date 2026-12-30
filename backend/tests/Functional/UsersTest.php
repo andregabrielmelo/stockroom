@@ -6,6 +6,8 @@ namespace tests\Functional;
 
 use app\core\enums\Role;
 use app\core\enums\UserStatus;
+use app\core\models\AuditLog;
+use app\core\models\User;
 use tests\Support\ApiTestCase;
 
 /**
@@ -205,9 +207,9 @@ final class UsersTest extends ApiTestCase
         $response->assertJsonContains(['code' => 0]);
     }
 
-    public function testDeletingAUserFreesTheirEmail(): void
+    public function testDeletingAUserKeepsTheRowAndFreesTheirEmail(): void
     {
-        $user = $this->haveUser();
+        $user = $this->haveUser(['name' => 'Saulo Apagado']);
         $token = $this->signInAsUser($user);
         $this->signInAs(Role::Admin);
 
@@ -215,6 +217,18 @@ final class UsersTest extends ApiTestCase
         $response->assertStatus(204);
         $response = $this->get("/api/v1/users/$user->id");
         $response->assertStatus(404);
+        $response = $this->get('/api/v1/users', ['q' => 'Saulo Apagado']);
+        $this->assertSame(0, $response->json()['_meta']['totalCount']);
+
+        // The row stays, marked: the blame columns and the audit log point at it.
+        $row = User::find()->andWhere(['id' => $user->id])->one();
+        $this->assertInstanceOf(User::class, $row);
+        $this->assertNotNull($row->deleted_at);
+        $this->assertSame([$user->id], array_map(intval(...), User::find()->deleted()->andWhere(['id' => $user->id])->select('id')->column()));
+        $log = AuditLog::find()->andWhere(['table_name' => 'user', 'record_id' => (string) $user->id])->orderBy(['id' => SORT_DESC])->one();
+        $this->assertInstanceOf(AuditLog::class, $log);
+        $this->assertSame('updated', $log->action);
+        $this->assertSame(['deleted_at' => null], $log->old_values);
 
         $response = $this->post('/api/v1/users', ['name' => 'Again', 'email' => $user->email, 'password' => 'another-password']);
         $response->assertStatus(201);

@@ -12,6 +12,7 @@ use Lcobucci\JWT\Token\RegisteredClaims;
 use Lcobucci\JWT\UnencryptedToken;
 use Override;
 use SensitiveParameter;
+use Throwable;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\base\NotSupportedException;
@@ -87,6 +88,24 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
     }
 
     /**
+     * @return array<mixed>
+     */
+    #[Override]
+    public static function notDeletedCondition(string $alias): array
+    {
+        return ["$alias.deleted_at" => null];
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    #[Override]
+    public static function deletedCondition(string $alias): array
+    {
+        return ['not', ["$alias.deleted_at" => null]];
+    }
+
+    /**
      * An active user, by id: who a token may belong to.
      *
      * @throws InvalidConfigException
@@ -136,6 +155,24 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
         }
 
         return parent::beforeSave($insert);
+    }
+
+    /**
+     * Marks the user deleted instead of removing the row, which the blame columns and the audit
+     * log point at; the email address is free again (`user_email_unique` covers only rows without
+     * `deleted_at`). Saved as an update, so `updated_at` and `updated_by` change with it and the
+     * audit log records it.
+     *
+     * @return false|int 1|false
+     *
+     * @throws Throwable
+     */
+    #[Override]
+    public function delete(): false|int
+    {
+        $this->deleted_at = self::now();
+
+        return $this->save(false, ['deleted_at', 'updated_at', 'updated_by']) ? 1 : false;
     }
 
     /**

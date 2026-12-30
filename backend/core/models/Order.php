@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace app\core\models;
 
-use app\core\behaviors\SoftDeleteBehavior;
 use app\core\db\ActiveQuery;
 use app\core\db\WorkspaceRecord;
 use app\core\enums\OrderStatus;
@@ -37,18 +36,6 @@ final class Order extends WorkspaceRecord
     public static function tableName(): string
     {
         return '{{%order}}';
-    }
-
-    /**
-     * @return array<int|string, mixed>
-     */
-    #[Override]
-    public function behaviors(): array
-    {
-        $behaviors = parent::behaviors();
-        unset($behaviors[SoftDeleteBehavior::NAME]);
-
-        return $behaviors;
     }
 
     public function optimisticLock(): string

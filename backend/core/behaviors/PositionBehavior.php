@@ -26,8 +26,7 @@ use yii\db\Expression;
  * - An update that sets `position` to null takes the row out of the order, closing the gap; one
  *   that gives it a position again puts it back like an insert. A row without one stays out,
  *   even when it changes group.
- * - Delete: the rows after it move up one. Only Yii's insert, update and delete events count: a
- *   soft delete is an update, so the row keeps its place unless the same save clears `position`.
+ * - Delete: the rows after it move up one. Only Yii's insert, update and delete events count.
  * - moveTo(), moveFirst(), moveLast(), movePrevious() and moveNext() save just the position, so
  *   they shift the other rows the same way, and return false when the row didn't move.
  * - currentPosition, countGroupRecords, isFirst, isLast, findPrevious(), findNext(), findFirst()
