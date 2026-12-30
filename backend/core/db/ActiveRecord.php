@@ -6,7 +6,7 @@ namespace app\core\db;
 
 use app\core\behaviors\AuditLogBehavior;
 use app\core\behaviors\BooleanTypecastBehavior;
-use DateTimeImmutable;
+use app\core\helpers\DateHelper;
 use yii\behaviors\BlameableBehavior;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord as YiiActiveRecord;
@@ -46,14 +46,6 @@ use yii\db\ActiveRecord as YiiActiveRecord;
 abstract class ActiveRecord extends YiiActiveRecord
 {
     /**
-     * The current time as the timestamptz columns take it.
-     */
-    protected static function now(): string
-    {
-        return new DateTimeImmutable()->format('Y-m-d H:i:s.uP');
-    }
-
-    /**
      * @return array<int|string, mixed>
      */
     public function behaviors(): array
@@ -65,7 +57,7 @@ abstract class ActiveRecord extends YiiActiveRecord
                 // The columns are timestamptz: a time string the model can send back at once, not
                 // TimestampBehavior's time() nor an Expression (which stays in the model until a
                 // refresh).
-                'value' => self::now(...),
+                'value' => DateHelper::now(...),
             ],
             // Its default value is the signed-in user's id, and null without a `user` component.
             'blameable' => ['class' => BlameableBehavior::class],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\core\helpers;
 
 use DateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
@@ -16,6 +17,14 @@ use Yii;
  */
 final class DateHelper
 {
+    /**
+     * The current time as timestamptz columns take it, with microseconds and the offset.
+     */
+    public static function now(): string
+    {
+        return new DateTimeImmutable()->format('Y-m-d H:i:s.uP');
+    }
+
     /**
      * @throws Exception
      */
