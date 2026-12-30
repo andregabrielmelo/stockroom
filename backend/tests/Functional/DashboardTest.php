@@ -15,7 +15,7 @@ use tests\Support\TestResponse;
 use Yii;
 
 /**
- * GET /api/dashboard: the workspace's numbers, in a fixed number of queries.
+ * GET /api/v1/dashboard: the workspace's numbers, in a fixed number of queries.
  */
 final class DashboardTest extends ApiTestCase
 {
@@ -40,7 +40,7 @@ final class DashboardTest extends ApiTestCase
         }
         $this->signInAs(Role::Clerk);
 
-        $dashboard = $this->get('/api/dashboard')->assertStatus(200)->json();
+        $dashboard = $this->get('/api/v1/dashboard')->assertStatus(200)->json();
 
         $this->assertSame(['total' => 2, 'low_stock' => 1], $dashboard['products']);
         $this->assertSame(['draft' => 2, 'confirmed' => 0, 'shipped' => 0, 'cancelled' => 1], $dashboard['orders']);
@@ -55,7 +55,7 @@ final class DashboardTest extends ApiTestCase
         Yii::$app->workspace->id = Workspace::shared()->id;
         $this->signInAs(Role::Clerk);
 
-        $dashboard = $this->get('/api/dashboard')->assertStatus(200)->json();
+        $dashboard = $this->get('/api/v1/dashboard')->assertStatus(200)->json();
 
         $this->assertSame(0, $dashboard['products']['total']);
     }
@@ -63,14 +63,14 @@ final class DashboardTest extends ApiTestCase
     public function testItTakesTheSameQueriesWhateverTheData(): void
     {
         $this->signInAs(Role::Clerk);
-        $this->get('/api/dashboard')->assertStatus(200);
-        $empty = $this->countQueries(fn(): TestResponse => $this->get('/api/dashboard')->assertStatus(200));
+        $this->get('/api/v1/dashboard')->assertStatus(200);
+        $empty = $this->countQueries(fn(): TestResponse => $this->get('/api/v1/dashboard')->assertStatus(200));
         for ($i = 0; $i < 5; ++$i) {
             $product = $this->product("P-$i");
             $this->assertTrue(new StockMovement(['product_id' => $product->id, 'type' => 'receipt', 'quantity_delta' => 1])->save(false));
         }
 
-        $full = $this->countQueries(fn(): TestResponse => $this->get('/api/dashboard')->assertStatus(200));
+        $full = $this->countQueries(fn(): TestResponse => $this->get('/api/v1/dashboard')->assertStatus(200));
 
         // The movements' products and their balances: two more queries, once there are movements.
         $this->assertSame($empty + 2, $full);
@@ -80,6 +80,6 @@ final class DashboardTest extends ApiTestCase
     {
         $this->signInAs();
 
-        $this->get('/api/dashboard')->assertStatus(403);
+        $this->get('/api/v1/dashboard')->assertStatus(403);
     }
 }

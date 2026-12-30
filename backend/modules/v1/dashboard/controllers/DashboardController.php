@@ -15,7 +15,7 @@ use yii\db\Expression;
 use yii\filters\AccessControl;
 
 /**
- * GET /api/dashboard, behind dashboard:read: four numbers about the current workspace, each from
+ * GET /api/v1/dashboard, behind dashboard:read: four numbers about the current workspace, each from
  * one query whatever the amount of data.
  *
  * - `products`: active products, and how many are under their minimum stock;

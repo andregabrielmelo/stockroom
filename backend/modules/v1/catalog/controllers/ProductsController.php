@@ -10,7 +10,7 @@ use app\modules\v1\catalog\searches\ProductSearch;
 use Override;
 
 /**
- * Products: /api/products and /api/products/{id}, behind products:read and products:write, with
+ * Products: /api/v1/products and /api/v1/products/{id}, behind products:read and products:write, with
  * each product's stock (`on_hand`, `reserved`, `available`, `low_stock`) and `?expand=category`.
  * There is no delete: stock movements and orders point at products, so they're archived
  * (`archived: true`) instead.

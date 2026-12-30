@@ -4,6 +4,7 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+- **Breaking: versioned URLs** ([ADR 024](docs/adr/024-versioned-urls.md), superseding 008): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.
 - **`Location` on every 201:** creating an order, a receipt or an adjustment now names the new resource, as users, categories, products and customers already did. A replayed idempotent request (200) has none.
 - **Fail fast:** the mailer is built at startup, so a bad `MAILER_DSN` (a typo, or a scheme like `resend://` whose bridge isn't installed) stops `migrate`, and with it the deploy, instead of answering every sign-in with a 500.
 

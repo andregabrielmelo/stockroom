@@ -7,7 +7,7 @@ import { type TableQuery, toQueryParams } from '../../../shared/components/data-
 
 const BASE = `${API_BASE}/categories`;
 
-/** The categories API, /api/categories (categories:read to list, categories:write to change). */
+/** The categories API, /api/v1/categories (categories:read to list, categories:write to change). */
 @Injectable({ providedIn: 'root' })
 export class CategoriesService {
   private readonly http = inject(HttpClient);

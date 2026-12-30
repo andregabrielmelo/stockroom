@@ -10,7 +10,7 @@ use app\modules\v1\orders\searches\CustomerSearch;
 use Override;
 
 /**
- * Customers: /api/customers and /api/customers/{id}, behind customers:read and customers:write.
+ * Customers: /api/v1/customers and /api/v1/customers/{id}, behind customers:read and customers:write.
  * There is no delete: orders point at customers, so they're archived (`archived: true`) instead.
  *
  * @extends ActiveController<Customer>

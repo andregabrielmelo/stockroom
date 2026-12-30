@@ -16,7 +16,7 @@ import { type TableQuery, toQueryParams } from '../../../shared/components/data-
 const BASE = `${API_BASE}/stock-movements`;
 
 /**
- * The stock ledger, /api/stock-movements (stock:read to list, stock:write to receive and adjust).
+ * The stock ledger, /api/v1/stock-movements (stock:read to list, stock:write to receive and adjust).
  * Receipts and adjustments send an `Idempotency-Key`: sending the same request again with the
  * same key returns the movement it recorded instead of recording another.
  */

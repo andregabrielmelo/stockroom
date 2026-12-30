@@ -10,7 +10,7 @@ use Yii;
 use yii\base\Model;
 
 /**
- * A draft order (POST /api/orders, PATCH /api/orders/{id}): the customer, and the lines, each a
+ * A draft order (POST /api/v1/orders, PATCH /api/v1/orders/{id}): the customer, and the lines, each a
  * product and a quantity, every product once. On PATCH, `version` is required and a field left
  * out stays as it is.
  */

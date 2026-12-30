@@ -14,9 +14,9 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/stock-movements?page=1&limit=10&expand=product';
+const LIST_URL = 'api/v1/stock-movements?page=1&limit=10&expand=product';
 const PRODUCTS_URL =
-  'api/products?archived=false&sort=sku&limit=100&fields=id,sku,name,on_hand,reserved,available';
+  'api/v1/products?archived=false&sort=sku&limit=100&fields=id,sku,name,on_hand,reserved,available';
 
 describe('StockMovementListPage', () => {
   afterEach(() => clearToasts());
@@ -127,7 +127,7 @@ describe('StockMovementListPage', () => {
     fill('movement-quantity', '20');
     fill('movement-note', ' PO 42 ');
     button(dialog('Receive stock')!, 'Receive')!.click();
-    const receive = httpMock.expectOne('api/stock-movements/receipts');
+    const receive = httpMock.expectOne('api/v1/stock-movements/receipts');
     expect(receive.request.body).toEqual({ product_id: 7, quantity: 20, note: 'PO 42' });
     expect(receive.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
     receive.flush(aMovement(3, { quantity_delta: 20 }));
@@ -150,7 +150,7 @@ describe('StockMovementListPage', () => {
     button(element, 'Receive stock')!.click();
     await fixture.whenStable();
     button(dialog('Receive stock')!, 'Receive')!.click();
-    const first = httpMock.expectOne('api/stock-movements/receipts');
+    const first = httpMock.expectOne('api/v1/stock-movements/receipts');
     const key = first.request.headers.get('Idempotency-Key');
     first.flush(null, { status: 502, statusText: 'Bad Gateway' });
     await settle();
@@ -158,7 +158,7 @@ describe('StockMovementListPage', () => {
     expect(dialog('Receive stock')?.textContent).toContain('Could not record the movement.');
 
     button(dialog('Receive stock')!, 'Receive')!.click();
-    const retry = httpMock.expectOne('api/stock-movements/receipts');
+    const retry = httpMock.expectOne('api/v1/stock-movements/receipts');
 
     expect(retry.request.headers.get('Idempotency-Key')).toBe(key);
   });
@@ -176,7 +176,7 @@ describe('StockMovementListPage', () => {
     await settle();
     fixture.detectChanges();
 
-    httpMock.expectNone('api/stock-movements/adjustments');
+    httpMock.expectNone('api/v1/stock-movements/adjustments');
     const text = dialog('Adjust stock')?.textContent;
     expect(text).toContain('An adjustment must change the stock.');
     expect(text).toContain('Say why the stock changed.');
@@ -194,7 +194,7 @@ describe('StockMovementListPage', () => {
     fill('movement-quantity', '-8');
     fill('movement-note', 'Lost');
     button(dialog('Adjust stock')!, 'Adjust')!.click();
-    const adjust = httpMock.expectOne('api/stock-movements/adjustments');
+    const adjust = httpMock.expectOne('api/v1/stock-movements/adjustments');
     expect(adjust.request.body).toEqual({ product_id: 7, quantity_delta: -8, note: 'Lost' });
     adjust.flush(
       {

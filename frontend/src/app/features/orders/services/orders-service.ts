@@ -18,7 +18,7 @@ const BASE = `${API_BASE}/orders`;
 const FULL = { expand: 'customer,lines.product' };
 
 /**
- * The orders API, /api/orders (orders:read to see, orders:write to change). Every change sends
+ * The orders API, /api/v1/orders (orders:read to see, orders:write to change). Every change sends
  * the order's `version`: an order changed since, or in a status that doesn't allow the change,
  * is a 409.
  */

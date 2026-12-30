@@ -17,8 +17,8 @@ use Yii;
 use yii\helpers\Url;
 
 /**
- * The stock ledger: GET /api/stock-movements (`?product_id=` for one product) and
- * /api/stock-movements/{id} behind stock:read; POST .../receipts and .../adjustments behind
+ * The stock ledger: GET /api/v1/stock-movements (`?product_id=` for one product) and
+ * /api/v1/stock-movements/{id} behind stock:read; POST .../receipts and .../adjustments behind
  * stock:write. StockService records the movement and updates the balance in one transaction.
  *
  * Both POSTs take an optional `Idempotency-Key` header: a retry with the same key answers 200

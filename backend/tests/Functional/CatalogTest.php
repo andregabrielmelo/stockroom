@@ -17,7 +17,7 @@ use Yii;
 use yii\db\StaleObjectException;
 
 /**
- * /api/categories and /api/products: managers change the catalog, clerks read it, and each
+ * /api/v1/categories and /api/v1/products: managers change the catalog, clerks read it, and each
  * workspace has its own.
  */
 final class CatalogTest extends ApiTestCase
@@ -30,27 +30,27 @@ final class CatalogTest extends ApiTestCase
         $this->product('KB-01', 'Keyboard');
         $this->signInAs(Role::Clerk);
 
-        $this->get('/api/products')->assertStatus(200);
-        $this->post('/api/products', ['sku' => 'X', 'name' => 'X', 'category_id' => 1, 'unit_price' => '1'])->assertStatus(403);
-        $this->post('/api/categories', ['name' => 'Cables'])->assertStatus(403);
+        $this->get('/api/v1/products')->assertStatus(200);
+        $this->post('/api/v1/products', ['sku' => 'X', 'name' => 'X', 'category_id' => 1, 'unit_price' => '1'])->assertStatus(403);
+        $this->post('/api/v1/categories', ['name' => 'Cables'])->assertStatus(403);
     }
 
     public function testPlainUsersCantSeeTheCatalog(): void
     {
         $this->signInAs();
 
-        $this->get('/api/products')->assertStatus(403);
-        $this->get('/api/categories')->assertStatus(403);
+        $this->get('/api/v1/products')->assertStatus(403);
+        $this->get('/api/v1/categories')->assertStatus(403);
     }
 
     public function testANewProductStartsWithNoStock(): void
     {
         $this->signInAs(Role::Manager);
-        $created = $this->post('/api/categories', ['name' => 'Peripherals'])->assertStatus(201);
+        $created = $this->post('/api/v1/categories', ['name' => 'Peripherals'])->assertStatus(201);
         $category = $created->json();
-        $created->assertHeader('Location', "http://localhost/api/categories/{$category['id']}");
+        $created->assertHeader('Location', "http://localhost/api/v1/categories/{$category['id']}");
 
-        $response = $this->post('/api/products', [
+        $response = $this->post('/api/v1/products', [
             'sku' => ' kb-01 ',
             'name' => 'Mechanical keyboard',
             'category_id' => $category['id'],
@@ -58,7 +58,7 @@ final class CatalogTest extends ApiTestCase
             'min_stock' => 5,
         ])->assertStatus(201);
 
-        $response->assertHeader('Location', 'http://localhost/api/products/' . $response->json()['id']);
+        $response->assertHeader('Location', 'http://localhost/api/v1/products/' . $response->json()['id']);
         $response->assertJsonContains([
             'sku' => 'KB-01',
             'unit_price' => '249.90',
@@ -79,14 +79,14 @@ final class CatalogTest extends ApiTestCase
         $category = $this->category('Cables');
 
         foreach (['0', '7', '12.5', '0012.05', '9999999999.99'] as $price) {
-            $this->post('/api/products', ['sku' => "P-$price", 'name' => 'Cable', 'category_id' => $category->id, 'unit_price' => $price])
+            $this->post('/api/v1/products', ['sku' => "P-$price", 'name' => 'Cable', 'category_id' => $category->id, 'unit_price' => $price])
                 ->assertStatus(201);
         }
         $prices = Product::find()->select('unit_price')->orderBy('id')->column();
         $this->assertSame(['0.00', '7.00', '12.50', '12.05', '9999999999.99'], $prices);
 
         foreach (['-1', '1.999', 'abc', '12345678901', ''] as $price) {
-            $response = $this->post('/api/products', ['sku' => 'BAD', 'name' => 'Cable', 'category_id' => $category->id, 'unit_price' => $price]);
+            $response = $this->post('/api/v1/products', ['sku' => 'BAD', 'name' => 'Cable', 'category_id' => $category->id, 'unit_price' => $price]);
             $response->assertStatus(422);
             $this->assertArrayHasKey('unit_price', $response->json()['errors'], "price $price");
         }
@@ -98,7 +98,7 @@ final class CatalogTest extends ApiTestCase
         $this->product('KB-01', 'Keyboard');
         $category = $this->category('Other');
 
-        $response = $this->post('/api/products', ['sku' => 'kb-01', 'name' => 'Another', 'category_id' => $category->id, 'unit_price' => '1']);
+        $response = $this->post('/api/v1/products', ['sku' => 'kb-01', 'name' => 'Another', 'category_id' => $category->id, 'unit_price' => '1']);
         $response->assertStatus(422);
         $this->assertArrayHasKey('sku', $response->json()['errors']);
 
@@ -119,11 +119,11 @@ final class CatalogTest extends ApiTestCase
         $this->product('VIS-1', 'Visible');
 
         $this->signInAs(Role::Manager);
-        $skus = array_column($this->get('/api/products')->assertStatus(200)->json()['items'], 'sku');
+        $skus = array_column($this->get('/api/v1/products')->assertStatus(200)->json()['items'], 'sku');
 
         $this->assertSame(['VIS-1'], $skus);
-        $this->get("/api/products/$hidden->id")->assertStatus(404);
-        $this->patch("/api/products/$hidden->id", ['name' => 'Mine now', 'version' => 0])->assertStatus(404);
+        $this->get("/api/v1/products/$hidden->id")->assertStatus(404);
+        $this->patch("/api/v1/products/$hidden->id", ['name' => 'Mine now', 'version' => 0])->assertStatus(404);
     }
 
     public function testAProductCantMoveIntoAnArchivedCategory(): void
@@ -132,7 +132,7 @@ final class CatalogTest extends ApiTestCase
         $product = $this->product('KB-01', 'Keyboard');
         $archived = $this->category('Old stuff', true);
 
-        $response = $this->patch("/api/products/$product->id", ['category_id' => $archived->id, 'version' => 0]);
+        $response = $this->patch("/api/v1/products/$product->id", ['category_id' => $archived->id, 'version' => 0]);
         $response->assertStatus(422);
         $this->assertArrayHasKey('category_id', $response->json()['errors']);
 
@@ -141,7 +141,7 @@ final class CatalogTest extends ApiTestCase
         $this->assertNotNull($category);
         $category->archived = true;
         $this->assertTrue($category->save());
-        $this->patch("/api/products/$product->id", ['name' => 'Old keyboard', 'version' => 0])->assertStatus(200);
+        $this->patch("/api/v1/products/$product->id", ['name' => 'Old keyboard', 'version' => 0])->assertStatus(200);
     }
 
     public function testProductsAreArchivedNotDeleted(): void
@@ -149,12 +149,12 @@ final class CatalogTest extends ApiTestCase
         $this->signInAs(Role::Manager);
         $product = $this->product('KB-01', 'Keyboard');
 
-        $this->delete("/api/products/$product->id")->assertStatus(405);
-        $this->patch("/api/products/$product->id", ['archived' => true, 'version' => 0])
+        $this->delete("/api/v1/products/$product->id")->assertStatus(405);
+        $this->patch("/api/v1/products/$product->id", ['archived' => true, 'version' => 0])
             ->assertStatus(200)
             ->assertJsonContains(['archived' => true, 'version' => 1]);
 
-        $skus = fn(string $archived): array => array_column($this->get('/api/products', ['archived' => $archived])->json()['items'], 'sku');
+        $skus = fn(string $archived): array => array_column($this->get('/api/v1/products', ['archived' => $archived])->json()['items'], 'sku');
         $this->assertSame([], $skus('false'));
         $this->assertSame(['KB-01'], $skus('true'));
     }
@@ -163,10 +163,10 @@ final class CatalogTest extends ApiTestCase
     {
         $this->signInAs(Role::Manager);
         $product = $this->product('KB-01', 'Keyboard');
-        $this->patch("/api/products/$product->id", ['name' => 'Keyboard 2', 'version' => 0])->assertStatus(200);
+        $this->patch("/api/v1/products/$product->id", ['name' => 'Keyboard 2', 'version' => 0])->assertStatus(200);
 
         $this->expectException(StaleObjectException::class);
-        $this->patch("/api/products/$product->id", ['name' => 'Keyboard 3', 'version' => 0]);
+        $this->patch("/api/v1/products/$product->id", ['name' => 'Keyboard 3', 'version' => 0]);
     }
 
     public function testFiltersByCategoryAndLowStock(): void
@@ -179,15 +179,15 @@ final class CatalogTest extends ApiTestCase
         $this->setStock($fine, 3, 0);
         $this->product('OTHER-1', 'Elsewhere');
 
-        $skus = fn(array $query): array => array_column($this->get('/api/products', $query)->assertStatus(200)->json()['items'], 'sku');
+        $skus = fn(array $query): array => array_column($this->get('/api/v1/products', $query)->assertStatus(200)->json()['items'], 'sku');
 
         $this->assertSame(['LOW-1', 'OK-1'], $skus(['category_id' => $cables->id, 'sort' => 'sku']));
         // OTHER-1 has nothing and needs nothing: 0 available isn't under a minimum of 0.
         $this->assertSame(['LOW-1'], $skus(['low_stock' => 'true']));
         $this->assertSame(['OK-1', 'OTHER-1'], $skus(['low_stock' => 'false', 'sort' => 'sku']));
-        $this->get('/api/products', ['low_stock' => 'maybe'])->assertStatus(422);
+        $this->get('/api/v1/products', ['low_stock' => 'maybe'])->assertStatus(422);
 
-        $item = $this->get("/api/products/$low->id", ['expand' => 'category'])->json();
+        $item = $this->get("/api/v1/products/$low->id", ['expand' => 'category'])->json();
         $this->assertSame(['on_hand' => 12, 'reserved' => 5, 'available' => 7, 'low_stock' => true, 'name' => 'Cables'], [
             'on_hand' => $item['on_hand'], 'reserved' => $item['reserved'], 'available' => $item['available'],
             'low_stock' => $item['low_stock'], 'name' => $item['category']['name'],
@@ -200,13 +200,13 @@ final class CatalogTest extends ApiTestCase
         $category = $this->category('Bulk');
         $this->product('A-1', 'A', $category);
         // The first request also loads the user's role assignments, which later ones reuse.
-        $this->get('/api/products')->assertStatus(200);
-        $few = $this->countQueries(fn(): TestResponse => $this->get('/api/products', ['expand' => 'category'])->assertStatus(200));
+        $this->get('/api/v1/products')->assertStatus(200);
+        $few = $this->countQueries(fn(): TestResponse => $this->get('/api/v1/products', ['expand' => 'category'])->assertStatus(200));
 
         for ($i = 2; $i <= 12; ++$i) {
             $this->product("A-$i", "A $i", $category);
         }
-        $many = $this->countQueries(fn(): TestResponse => $this->get('/api/products', ['expand' => 'category'])->assertStatus(200));
+        $many = $this->countQueries(fn(): TestResponse => $this->get('/api/v1/products', ['expand' => 'category'])->assertStatus(200));
 
         $this->assertSame($few, $many);
     }

@@ -8,7 +8,7 @@ use app\core\models\StockMovement;
 use yii\base\Model;
 
 /**
- * Goods that arrived (POST /api/stock-movements/receipts): how many of which product.
+ * Goods that arrived (POST /api/v1/stock-movements/receipts): how many of which product.
  */
 final class ReceiptRequest extends Model
 {

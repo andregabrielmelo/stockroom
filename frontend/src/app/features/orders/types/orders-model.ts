@@ -1,4 +1,4 @@
-// Shapes of the API's /api/customers and /api/orders endpoints: app\core\models\Customer's,
+// Shapes of the API's /api/v1/customers and /api/v1/orders endpoints: app\core\models\Customer's,
 // Order's and OrderLine's fields(), and the request models in modules/v1/orders/requests.
 
 import type { Page } from '../../../shared/types/page';
@@ -18,7 +18,7 @@ export interface Customer {
 
 export type CustomerPage = Page<Customer>;
 
-/** POST /api/customers and PATCH /api/customers/{id}; send `version` on PATCH. */
+/** POST /api/v1/customers and PATCH /api/v1/customers/{id}; send `version` on PATCH. */
 export interface CustomerRequest {
   name: string;
   email: string | null;
@@ -29,7 +29,7 @@ export interface CustomerRequest {
 
 export type OrderStatus = 'draft' | 'confirmed' | 'shipped' | 'cancelled';
 
-/** A product as orders need it: GET /api/products with `fields`, or a line's `product`. */
+/** A product as orders need it: GET /api/v1/products with `fields`, or a line's `product`. */
 export interface OrderProduct {
   id: number;
   sku: string;
@@ -75,14 +75,14 @@ export interface OrderLineRequest {
   quantity: number;
 }
 
-/** POST /api/orders and PATCH /api/orders/{id} (drafts only; `version` required on PATCH). */
+/** POST /api/v1/orders and PATCH /api/v1/orders/{id} (drafts only; `version` required on PATCH). */
 export interface OrderRequest {
   customer_id?: number;
   lines?: OrderLineRequest[];
   version?: number;
 }
 
-/** POST /api/orders/{id}/<transition>. */
+/** POST /api/v1/orders/{id}/<transition>. */
 export type OrderTransition = 'confirm' | 'ship' | 'cancel';
 
 /** The orders list's own filters, on top of page, sort and search. */

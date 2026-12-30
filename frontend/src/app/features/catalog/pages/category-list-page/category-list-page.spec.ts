@@ -13,7 +13,7 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/categories?page=1&limit=10&archived=false';
+const LIST_URL = 'api/v1/categories?page=1&limit=10&archived=false';
 
 describe('CategoryListPage', () => {
   afterEach(() => clearToasts());
@@ -63,7 +63,7 @@ describe('CategoryListPage', () => {
     await fixture.whenStable();
     document.querySelector<HTMLButtonElement>('#category-archived')!.click();
     button(dialog('Edit category')!, 'Save')!.click();
-    const update = httpMock.expectOne('api/categories/1');
+    const update = httpMock.expectOne('api/v1/categories/1');
     expect(update.request.body).toEqual({ name: 'Peripherals', archived: true, version: 0 });
     update.flush(aCategory(1, 'Peripherals', { archived: true, version: 1 }));
     await settle();

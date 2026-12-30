@@ -22,7 +22,7 @@ import { DashboardPanel } from '../../components/dashboard/dashboard';
 export class HomePage {
   private readonly currentUser = inject(CurrentUserService);
 
-  // From GET /api/users/me, which the route's guard has already loaded.
+  // From GET /api/v1/users/me, which the route's guard has already loaded.
   protected readonly profile = this.currentUser.profile;
   protected readonly canSeeDashboard = computed(
     () => this.profile() !== null && this.currentUser.hasPermission(Permission.DashboardRead),

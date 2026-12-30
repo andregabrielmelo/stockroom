@@ -17,7 +17,7 @@ use tests\Support\TestResponse;
 use Yii;
 
 /**
- * /api/orders: drafts, and confirm (reserve), ship (stock leaves) and cancel (release), each
+ * /api/v1/orders: drafts, and confirm (reserve), ship (stock leaves) and cancel (release), each
  * all-or-nothing and safe to repeat.
  */
 final class OrdersTest extends ApiTestCase
@@ -32,14 +32,14 @@ final class OrdersTest extends ApiTestCase
         $clip = $this->product('CL-1', price: '0.05');
         $this->signInAs(Role::Clerk);
 
-        $response = $this->post('/api/orders?expand=customer,lines.product', [
+        $response = $this->post('/api/v1/orders?expand=customer,lines.product', [
             'customer_id' => $customer->id,
             'lines' => [['product_id' => $cable->id, 'quantity' => 3], ['product_id' => $clip->id, 'quantity' => 1]],
         ])->assertStatus(201);
         $order = $response->json();
 
         // The new order's own URL, without the request's query string.
-        $response->assertHeader('Location', "http://localhost/api/orders/{$order['id']}");
+        $response->assertHeader('Location', "http://localhost/api/v1/orders/{$order['id']}");
 
         $this->assertSame(['status' => 'draft', 'total' => '59.75', 'version' => 0], array_intersect_key($order, ['status' => 1, 'total' => 1, 'version' => 1]));
         $this->assertSame('Acme Ltd.', $order['customer']['name']);
@@ -57,10 +57,10 @@ final class OrdersTest extends ApiTestCase
         $order = $this->draft($customer->id, [$cable->id => 1]);
         $this->setPrice($cable, '21.00');
 
-        $this->patch("/api/orders/{$order['id']}?expand=lines", ['lines' => [['product_id' => $cable->id, 'quantity' => 2]], 'version' => 0])
+        $this->patch("/api/v1/orders/{$order['id']}?expand=lines", ['lines' => [['product_id' => $cable->id, 'quantity' => 2]], 'version' => 0])
             ->assertStatus(200)
             ->assertJsonContains(['total' => '42.00', 'version' => 1, 'lines' => [['quantity' => 2, 'unit_price' => '21.00']]]);
-        $this->patch("/api/orders/{$order['id']}", ['lines' => [], 'version' => 0])->assertStatus(409);
+        $this->patch("/api/v1/orders/{$order['id']}", ['lines' => [], 'version' => 0])->assertStatus(409);
         $this->assertSame('42.00', $this->order($order['id'])->total);
     }
 
@@ -78,7 +78,7 @@ final class OrdersTest extends ApiTestCase
             ->assertJsonContains(['status' => 'confirmed', 'total' => '125.00', 'version' => 1]);
 
         $this->assertSame([20, 5], [$this->balance($cable)->on_hand, $this->balance($cable)->reserved]);
-        $this->get("/api/products/$cable->id")->assertJsonContains(['available' => 15]);
+        $this->get("/api/v1/products/$cable->id")->assertJsonContains(['available' => 15]);
         $this->setPrice($cable, '30.00');
         $this->assertSame('125.00', $this->order($order['id'])->total);
         $this->assertNotNull($this->order($order['id'])->confirmed_at);
@@ -145,7 +145,7 @@ final class OrdersTest extends ApiTestCase
         $order = $this->draft($customer->id, [$cable->id => 5]);
         $this->confirm($order['id'], 0)->assertStatus(200);
 
-        $this->post("/api/orders/{$order['id']}/cancel", ['version' => 1])
+        $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => 1])
             ->assertStatus(200)
             ->assertJsonContains(['status' => 'cancelled', 'version' => 2]);
 
@@ -162,10 +162,10 @@ final class OrdersTest extends ApiTestCase
         $this->signInAs(Role::Clerk);
         $order = $this->draft($customer->id, [$cable->id => 5]);
 
-        $this->post("/api/orders/{$order['id']}/cancel", ['version' => 0])->assertStatus(200);
+        $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => 0])->assertStatus(200);
 
         $this->assertSame([20, 0], [$this->balance($cable)->on_hand, $this->balance($cable)->reserved]);
-        $this->patch("/api/orders/{$order['id']}", ['lines' => [], 'version' => 1])->assertStatus(409);
+        $this->patch("/api/v1/orders/{$order['id']}", ['lines' => [], 'version' => 1])->assertStatus(409);
     }
 
     public function testShippingTakesTheReservedStockOutThroughTheLedger(): void
@@ -179,7 +179,7 @@ final class OrdersTest extends ApiTestCase
         $order = $this->draft($customer->id, [$cable->id => 5, $clip->id => 7]);
         $this->confirm($order['id'], 0)->assertStatus(200);
 
-        $this->post("/api/orders/{$order['id']}/ship", ['version' => 1])
+        $this->post("/api/v1/orders/{$order['id']}/ship", ['version' => 1])
             ->assertStatus(200)
             ->assertJsonContains(['status' => 'shipped', 'version' => 2]);
 
@@ -191,8 +191,8 @@ final class OrdersTest extends ApiTestCase
             $movements,
         ));
         $this->assertFalse(StockReservation::find()->exists());
-        $this->post("/api/orders/{$order['id']}/cancel", ['version' => 2])->assertStatus(409);
-        $this->post("/api/orders/{$order['id']}/ship", ['version' => 2])->assertStatus(409);
+        $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => 2])->assertStatus(409);
+        $this->post("/api/v1/orders/{$order['id']}/ship", ['version' => 2])->assertStatus(409);
     }
 
     public function testADraftCantBeShipped(): void
@@ -201,8 +201,8 @@ final class OrdersTest extends ApiTestCase
         $this->signInAs(Role::Clerk);
         $order = $this->draft($customer->id, []);
 
-        $this->post("/api/orders/{$order['id']}/ship", ['version' => 0])->assertStatus(409);
-        $this->post("/api/orders/{$order['id']}/ship", [])->assertStatus(422);
+        $this->post("/api/v1/orders/{$order['id']}/ship", ['version' => 0])->assertStatus(409);
+        $this->post("/api/v1/orders/{$order['id']}/ship", [])->assertStatus(422);
     }
 
     public function testLinesAreChecked(): void
@@ -218,10 +218,10 @@ final class OrdersTest extends ApiTestCase
             [['product_id' => 999999, 'quantity' => 1]],
             'not a list',
         ] as $lines) {
-            $response = $this->post('/api/orders', ['customer_id' => $customer->id, 'lines' => $lines])->assertStatus(422);
+            $response = $this->post('/api/v1/orders', ['customer_id' => $customer->id, 'lines' => $lines])->assertStatus(422);
             $this->assertArrayHasKey('lines', $response->json()['errors'], json_encode($lines, JSON_THROW_ON_ERROR));
         }
-        $this->post('/api/orders', ['customer_id' => $archivedCustomer->id, 'lines' => []])->assertStatus(422);
+        $this->post('/api/v1/orders', ['customer_id' => $archivedCustomer->id, 'lines' => []])->assertStatus(422);
         $this->assertFalse(Order::find()->exists());
     }
 
@@ -234,10 +234,10 @@ final class OrdersTest extends ApiTestCase
         Yii::$app->workspace->id = Workspace::shared()->id;
         $this->signInAs(Role::Manager);
 
-        $this->get("/api/orders/$hiddenOrder->id")->assertStatus(404);
-        $this->post("/api/orders/$hiddenOrder->id/cancel", ['version' => 0])->assertStatus(404);
-        $this->post('/api/orders', ['customer_id' => $hiddenCustomer->id])->assertStatus(422);
-        $this->assertSame([], $this->get('/api/orders')->json()['items']);
+        $this->get("/api/v1/orders/$hiddenOrder->id")->assertStatus(404);
+        $this->post("/api/v1/orders/$hiddenOrder->id/cancel", ['version' => 0])->assertStatus(404);
+        $this->post('/api/v1/orders', ['customer_id' => $hiddenCustomer->id])->assertStatus(422);
+        $this->assertSame([], $this->get('/api/v1/orders')->json()['items']);
     }
 
     public function testOrdersAreFoundByNumberCustomerAndStatus(): void
@@ -247,14 +247,14 @@ final class OrdersTest extends ApiTestCase
         $this->signInAs(Role::Clerk);
         $first = $this->draft($acme->id, []);
         $second = $this->draft($globex->id, []);
-        $this->post("/api/orders/{$second['id']}/cancel", ['version' => 0])->assertStatus(200);
+        $this->post("/api/v1/orders/{$second['id']}/cancel", ['version' => 0])->assertStatus(200);
 
         $ids = static fn(TestResponse $response): array => array_column($response->assertStatus(200)->json()['items'], 'id');
 
-        $this->assertSame([$first['id']], $ids($this->get('/api/orders', ['q' => 'acme'])));
-        $this->assertSame([$second['id']], $ids($this->get('/api/orders', ['q' => "#{$second['id']}"])));
-        $this->assertSame([$second['id']], $ids($this->get('/api/orders', ['status' => 'cancelled'])));
-        $this->assertSame([$second['id'], $first['id']], $ids($this->get('/api/orders')));
+        $this->assertSame([$first['id']], $ids($this->get('/api/v1/orders', ['q' => 'acme'])));
+        $this->assertSame([$second['id']], $ids($this->get('/api/v1/orders', ['q' => "#{$second['id']}"])));
+        $this->assertSame([$second['id']], $ids($this->get('/api/v1/orders', ['status' => 'cancelled'])));
+        $this->assertSame([$second['id'], $first['id']], $ids($this->get('/api/v1/orders')));
     }
 
     public function testAnOrdersPageTakesTheSameQueriesWhateverItsLines(): void
@@ -269,11 +269,11 @@ final class OrdersTest extends ApiTestCase
         $small = $this->draft($customer->id, $one)['id'];
         $large = $this->draft($customer->id, $many)['id'];
         $expand = ['expand' => 'customer,lines.product'];
-        $this->get("/api/orders/$small", $expand)->assertStatus(200);
+        $this->get("/api/v1/orders/$small", $expand)->assertStatus(200);
 
         $this->assertSame(
-            $this->countQueries(fn(): TestResponse => $this->get("/api/orders/$small", $expand)->assertStatus(200)),
-            $this->countQueries(fn(): TestResponse => $this->get("/api/orders/$large", $expand)->assertStatus(200)),
+            $this->countQueries(fn(): TestResponse => $this->get("/api/v1/orders/$small", $expand)->assertStatus(200)),
+            $this->countQueries(fn(): TestResponse => $this->get("/api/v1/orders/$large", $expand)->assertStatus(200)),
         );
     }
 
@@ -282,8 +282,8 @@ final class OrdersTest extends ApiTestCase
         $customer = $this->customer();
         $this->signInAs();
 
-        $this->get('/api/orders')->assertStatus(403);
-        $this->post('/api/orders', ['customer_id' => $customer->id])->assertStatus(403);
+        $this->get('/api/v1/orders')->assertStatus(403);
+        $this->post('/api/v1/orders', ['customer_id' => $customer->id])->assertStatus(403);
     }
 
     /**
@@ -298,12 +298,12 @@ final class OrdersTest extends ApiTestCase
             $lines[] = ['product_id' => $productId, 'quantity' => $quantity];
         }
 
-        return $this->post('/api/orders', ['customer_id' => $customerId, 'lines' => $lines])->assertStatus(201)->json();
+        return $this->post('/api/v1/orders', ['customer_id' => $customerId, 'lines' => $lines])->assertStatus(201)->json();
     }
 
     private function confirm(int $id, int $version): TestResponse
     {
-        return $this->post("/api/orders/$id/confirm", ['version' => $version]);
+        return $this->post("/api/v1/orders/$id/confirm", ['version' => $version]);
     }
 
     private function order(int $id): Order
