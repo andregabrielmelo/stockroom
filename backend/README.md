@@ -12,7 +12,7 @@ docker compose exec api composer cs:fix         # fix code style (PHP-CS-Fixer, 
 docker compose exec api composer rector:fix     # apply Rector's changes
 docker compose exec api ./yii migrate           # apply migrations (also done when the container starts)
 docker compose exec api ./yii migrate/create 'app\migrations\CreatePostTable'   # a table with the core columns
-docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\core\models'
+docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\domain\posts'
 docker compose exec api ./yii rbac/sync         # write the Role and Permission enums to the RBAC tables
 ```
 
@@ -23,7 +23,8 @@ docker compose exec api ./yii rbac/sync         # write the Role and Permission 
 | `config/` | `common.php` (shared by both applications: db, mailer, log, i18n, auth), `web.php` (the API, with the APCu cache ([ADR 019](../docs/adr/019-apcu-cache.md))), `console.php` (`./yii`, with an `ArrayCache`), `test.php` (the tests), `routes.php` (every route), `params.php`; Gii's settings are in `common.php`, in development only |
 | `controllers/` | The API's own controllers (`site`) |
 | `modules/v1/` | The endpoints: `Module.php` lists the controllers, and each feature has a folder (`auth/`, `users/`) with `controllers/`, `requests/` input models and `searches/` ([ADR 024](../docs/adr/024-versioned-urls.md)) |
-| `core/` | Everything that isn't web code (below): the framework layer, and the models, enums and services the API and the console share ([ADR 002](../docs/adr/002-one-yii-application.md)) |
+| `core/` | The framework layer (below): what extends Yii, shared by the API and the console |
+| `domain/` | Stockroom's own code, a folder per feature: models, enums, services (below, [ADR 026](../docs/adr/026-domain-folder.md)) |
 | `commands/` | The console's controllers (`rbac`) |
 | `migrations/` | Namespaced migrations (`app\migrations\M<yymmddhhmmss><Name>`); `templates/` holds what `./yii migrate/create` writes |
 | `mail/` | Email views |
@@ -34,21 +35,21 @@ docker compose exec api ./yii rbac/sync         # write the Role and Permission 
 | `stubs/` | For PHPStan only: `Application.php`, the type of `Yii::$app` with the app's components |
 | `docker/` | The PHP image (`Dockerfile`: targets `dev`, and `prod` for production), PHP and FPM settings, the dev entrypoint, the production `migrate.sh`, the dev nginx config |
 
-One application, two entry points: `web/index.php` merges `config/common.php` with `config/web.php`, and `yii` merges it with `config/console.php` ([ADR 002](../docs/adr/002-one-yii-application.md)). Everything is in the `app\` namespace, autoloaded through Composer's PSR-4 map (`tests\` in development); `@app` is the backend folder. Code the console runs (`core/`) never uses web-only classes such as `Yii::$app->request`.
+One application, two entry points: `web/index.php` merges `config/common.php` with `config/web.php`, and `yii` merges it with `config/console.php` ([ADR 002](../docs/adr/002-one-yii-application.md)). Everything is in the `app\` namespace, autoloaded through Composer's PSR-4 map (`tests\` in development); `@app` is the backend folder. Code the console runs (`core/`, `domain/`) never uses web-only classes such as `Yii::$app->request`.
 
 ## The core layer (`core`)
 
-The framework layer every feature builds on, and the features' models, enums and services. Nothing in it reaches for `request`, `response` or the signed-in `user`.
+The framework layer every feature builds on. It names no class from `domain/` or `modules/`, and nothing in it reaches for `request`, `response` or the signed-in `user`.
 
 | Folder | What it gives you |
 | --- | --- |
-| `models/`, `enums/`, `services/` | ActiveRecord models (`User`, which mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments, and `UserActiveQuery` with `byEmail()` and `active()`; `AuditLog`: the `audit_log` rows `AuditLogBehavior` writes), backed enums (`Role`, `Permission`, `UserStatus`; the `Values` trait gives each a `values()` list), services behind interfaces bound in `config/common.php` (`UserServiceInterface`, implemented by `UserService`: registration, sign-in, password reset, the access token, and creating and updating users with their password and roles) |
+| `models/`, `enums/` | `AuditLog` (the `audit_log` rows `AuditLogBehavior` writes), and the `Values` trait (gives a backed enum a `values()` list) |
 | `auth/` | `Jwt` (the `jwt` component: signs and verifies access tokens), `JwtHttpBearerAuth` (the bearer-token filter every `Controller` uses), `OpaqueToken` (random tokens, stored hashed), `SystemClock` |
 | `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model |
 | `base/` | `SearchModel`: `q` (a text search ignoring case, over `searchColumns()`), the comma lists `fields`/`expand` checked against the model (the requested columns, and the key, are selected; expanded relations eager-loaded), filters in a subclass's `search()`; deleted rows a model keeps are left out |
 | `db/` | `ActiveRecord`: the same behaviors for every model (below). `ActiveQuery`: the scopes `notDeleted()` and `deleted()` for a model that keeps deleted rows, which `find()` doesn't apply by itself. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
 | `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
-| `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422), `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
+| `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
 | `web/` | `ErrorHandler`: Yii's error shape plus a 422's `errors`, and a `StaleObjectException` as a 409 |
 | `components/`, `log/` | `RequestId` (`X-Request-ID`), `FileTarget` (a file under `runtime/logs/`, optionally one a day) |
 | `helpers/` | `ActiveRecordHelper` (the names in a model's `fields()` and `extraFields()`), `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone, and back) |
@@ -56,7 +57,7 @@ The framework layer every feature builds on, and the features' models, enums and
 
 ### Models
 
-Generate a model with Gii, `./yii gii/model --tableName=project --modelClass=Project --ns='app\core\models'` (or the Model Generator at <http://localhost:8080/gii>). Its template, `tools/gii/model/model.php`, writes a final class on `app\core\db\ActiveRecord` with `fields()` (timestamps through `DateHelper`, secret-looking columns and `deleted_at` left out) and `optimisticLock()` with a default-0 `version` rule when the table has a `version` column. The template also writes a `behaviors()` that unsets what the table has no columns for. Keep only the rules for what a client may set, and the fields clients need ([the feature guide](../docs/adding-a-feature.md), step 2).
+Generate a model with Gii, `./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects'` (or the Model Generator at <http://localhost:8080/gii>). Its template, `tools/gii/model/model.php`, writes a final class on `app\core\db\ActiveRecord` with `fields()` (timestamps through `DateHelper`, secret-looking columns and `deleted_at` left out) and `optimisticLock()` with a default-0 `version` rule when the table has a `version` column. The template also writes a `behaviors()` that unsets what the table has no columns for. Keep only the rules for what a client may set, and the fields clients need ([the feature guide](../docs/adding-a-feature.md), step 2).
 
 `ActiveRecord::behaviors()` returns the same list for every model, for the columns the migration template gives every table (`Migration`'s column sets):
 
@@ -144,7 +145,7 @@ Requests carry an access token, `Authorization: Bearer <jwt>`: HS256 with `JWT_S
 
 There is no logout endpoint: a client signs out by forgetting its token.
 
-Users have one or more roles (`app\core\enums\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
+Users have one or more roles (`app\domain\users\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
 
 ### API description
 
@@ -153,6 +154,18 @@ There is no OpenAPI description for now ([ADR 009](../docs/adr/009-snake-case-js
 ### Logs
 
 The API logs to files in `runtime/logs/`, one a day per kind: `error/`, `warning/` (both with the query string), `request/` (one line per request), and `debug/` (warnings logged under the `debug` category), as `<yyyymmdd>_app.log`. In production they are on the `logs` volume (`deploy/compose.prod.yaml`), so they survive a deploy ([ADR 013](../docs/adr/013-log-files-on-a-volume.md)). Apart from that query string, no log target records request variables: bodies hold passwords and tokens, and `$_SERVER` and `$_ENV` the secrets.
+
+## The domain (`domain`)
+
+What makes Stockroom Stockroom, one flat folder per feature, each in its own namespace (`app\domain\orders\Order`): its models, query classes, enums, services behind interfaces (bound in `config/common.php`, [ADR 003](../docs/adr/003-services-behind-interfaces.md)) and exceptions. It builds on `core/`, and never uses `modules/` ([ADR 026](../docs/adr/026-domain-folder.md)). Nothing in it reaches for `request`, `response` or the signed-in `user`.
+
+| Folder | What it holds |
+| --- | --- |
+| `catalog/` | `Category`, `Product` |
+| `inventory/` | `StockMovement` (the ledger), `StockBalance`, `StockReservation`, `StockMovementType`, `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)), `RecordedMovement` |
+| `orders/` | `Customer`, `Order`, `OrderLine`, `OrderStatus`, `OrderService` (the transitions: [ADR 023](../docs/adr/023-order-transitions.md)) |
+| `users/` | `User` (mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments), `UserActiveQuery` (`byEmail()`, `active()`), `Role`, `Permission`, `UserStatus`, `UserService` (registration, sign-in, password reset, the access token, creating and updating users with their password and roles), `EmailNotConfirmedException` |
+| `workspaces/` | `Workspace`, `WorkspaceRecord` (the base class of every domain model: limits queries to the current workspace), `CurrentWorkspace` (the `workspace` component), `GuestService`, `DemoData` ([ADR 021](../docs/adr/021-workspaces-for-guests.md)) |
 
 ## Configuration
 
