@@ -9,7 +9,6 @@ declare(strict_types=1);
  */
 
 use app\core\components\RequestId;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
 use app\domain\inventory\StockService;
@@ -23,6 +22,7 @@ use app\domain\workspaces\DemoData;
 use app\domain\workspaces\DemoDataInterface;
 use app\domain\workspaces\GuestService;
 use app\domain\workspaces\GuestServiceInterface;
+use yii\db\ActiveQuery;
 use yii\db\Connection;
 use yii\gii\generators\model\Generator as ModelGenerator;
 use yii\gii\Module as GiiModule;

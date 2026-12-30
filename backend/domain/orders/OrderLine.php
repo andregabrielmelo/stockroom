@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace app\domain\orders;
 
 use app\core\behaviors\AuditLogBehavior;
-use app\core\db\ActiveQuery;
 use app\domain\catalog\Product;
 use app\domain\workspaces\WorkspaceRecord;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * One product of an order, and how many. Written only by OrderService: replaced as a whole while

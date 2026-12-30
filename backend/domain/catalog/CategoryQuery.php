@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace app\domain\catalog;
 
 use app\core\behaviors\SoftDeleteQueryBehavior;
-use app\core\db\ActiveQuery;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * Category::find()'s query, with SoftDeleteQueryBehavior's scopes: Category::find()->notDeleted() for

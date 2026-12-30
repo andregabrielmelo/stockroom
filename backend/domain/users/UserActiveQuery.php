@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace app\domain\users;
 
 use app\core\behaviors\SoftDeleteQueryBehavior;
-use app\core\db\ActiveQuery;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * User::find()'s query, with the scopes the account flows use, and SoftDeleteQueryBehavior's:

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace app\modules\v1\catalog\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
 use app\domain\catalog\Category;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The categories list: `q` searches the name, ignoring case. Deleted categories are left out;

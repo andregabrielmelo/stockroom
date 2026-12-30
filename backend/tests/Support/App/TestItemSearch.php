@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace tests\Support\App;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The test items list: `q` searches the name, ignoring case; `active` filters. The tags

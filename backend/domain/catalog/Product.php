@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\domain\catalog;
 
 use app\core\behaviors\SoftDeleteBehavior;
-use app\core\db\ActiveQuery;
 use app\core\helpers\DateHelper;
 use app\domain\inventory\StockBalance;
 use app\domain\workspaces\WorkspaceRecord;
@@ -14,6 +13,7 @@ use Override;
 use Throwable;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\db\ActiveQuery;
 
 /**
  * A product: a SKU, unique in its workspace, a category, a unit price (exact, two decimal places,

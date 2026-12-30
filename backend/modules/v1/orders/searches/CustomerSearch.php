@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
 use app\domain\orders\Customer;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The customers list: `q` searches the name, email and document, ignoring case. Deleted

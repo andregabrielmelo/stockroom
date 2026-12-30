@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace app\domain\orders;
 
 use app\core\behaviors\SoftDeleteQueryBehavior;
-use app\core\db\ActiveQuery;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * Customer::find()'s query, with SoftDeleteQueryBehavior's scopes: Customer::find()->notDeleted() for

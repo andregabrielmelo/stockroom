@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace app\domain\orders;
 
-use app\core\db\ActiveQuery;
 use app\core\helpers\DateHelper;
 use app\domain\workspaces\WorkspaceRecord;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * A customer's order (ADR 023). OrderService writes it: a draft's customer and lines change

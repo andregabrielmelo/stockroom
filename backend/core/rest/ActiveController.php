@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace app\core\rest;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 use yii\filters\AccessControl;
 use yii\rest\CreateAction;
 use yii\rest\DeleteAction;

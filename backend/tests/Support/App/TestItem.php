@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace tests\Support\App;
 
 use app\core\behaviors\CloneableBehavior;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\helpers\DateHelper;
+use yii\db\ActiveQuery;
 
 /**
  * @property int $id

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace tests\Unit;
 
 use app\core\behaviors\SoftDeleteQueryBehavior;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\domain\users\User;
 use tests\Support\App\TestFlag;
@@ -13,6 +12,7 @@ use tests\Support\App\TestTag;
 use tests\Support\TestCase;
 use yii\base\InvalidConfigException;
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 
 /**
  * SoftDeleteQueryBehavior's scopes: find() returns every row, notDeleted() and deleted() narrow

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace app\domain\workspaces;
 
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use LogicException;
 use Override;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\db\ActiveQuery;
 
 /**
  * A model whose rows belong to a workspace (a `workspace_id` column): find() returns only the

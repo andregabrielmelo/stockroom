@@ -7,8 +7,6 @@ namespace app\core\db;
 use app\core\behaviors\AuditLogBehavior;
 use app\core\behaviors\BooleanTypecastBehavior;
 use DateTimeImmutable;
-use Yii;
-use yii\base\InvalidConfigException;
 use yii\behaviors\BlameableBehavior;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord as YiiActiveRecord;
@@ -47,16 +45,6 @@ use yii\db\ActiveRecord as YiiActiveRecord;
  */
 abstract class ActiveRecord extends YiiActiveRecord
 {
-    /**
-     * @return ActiveQuery<static>
-     * @throws InvalidConfigException
-     */
-    public static function find(): ActiveQuery
-    {
-        /** @var ActiveQuery<static> */
-        return Yii::createObject(ActiveQuery::class, [static::class]);
-    }
-
     /**
      * The current time as the timestamptz columns take it.
      */

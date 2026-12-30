@@ -215,9 +215,9 @@ declare(strict_types=1);
 namespace app\modules\v1\projects\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
 use app\domain\projects\Project;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The projects list: `q` searches the name and description, ignoring case; `archived` filters.

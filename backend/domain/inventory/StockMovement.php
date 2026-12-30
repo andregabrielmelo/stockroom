@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\domain\inventory;
 
 use app\core\behaviors\AuditLogBehavior;
-use app\core\db\ActiveQuery;
 use app\core\helpers\DateHelper;
 use app\domain\catalog\Product;
 use app\domain\workspaces\WorkspaceRecord;
@@ -14,6 +13,7 @@ use Override;
 use Yii;
 use yii\behaviors\BlameableBehavior;
 use yii\behaviors\TimestampBehavior;
+use yii\db\ActiveQuery;
 
 /**
  * One line of the stock ledger: a signed change of a product's on-hand quantity, and why (ADR

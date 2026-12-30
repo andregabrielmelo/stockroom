@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace app\modules\v1\catalog\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
 use app\domain\catalog\Product;
 use app\domain\inventory\StockBalance;
 use Override;
+use yii\db\ActiveQuery;
 use yii\db\Expression;
 
 /**
