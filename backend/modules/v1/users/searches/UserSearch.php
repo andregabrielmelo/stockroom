@@ -4,25 +4,24 @@ declare(strict_types=1);
 
 namespace app\modules\v1\users\searches;
 
-use app\core\exceptions\ValidationException;
-use app\core\rest\SearchModelInterface;
+use app\core\base\SearchModel;
+use app\core\db\ActiveQuery;
 use app\domain\users\Role;
 use app\domain\users\User;
 use app\domain\users\UserStatus;
 use Override;
 use Yii;
-use yii\base\Model;
-use yii\data\ActiveDataProvider;
 use yii\db\Query;
 
 /**
  * The users list, of the current workspace only (guests' users are in their own), without deleted
  * users: `q` searches name and email (ignoring case); filters `status`, and `role` (users who have
  * that role, among others).
+ *
+ * @extends SearchModel<User>
  */
-final class UserSearch extends Model implements SearchModelInterface
+final class UserSearch extends SearchModel
 {
-    public mixed $q = null;
     /** A status's value from the query string; the rules check it. */
     public mixed $status = null;
     /** A role's value from the query string; the rules check it. */
@@ -31,21 +30,15 @@ final class UserSearch extends Model implements SearchModelInterface
     public function rules(): array
     {
         return [
-            [['q'], 'trim'],
-            [['q'], 'string', 'max' => 200],
+            ...parent::rules(),
             [['status'], 'in', 'range' => UserStatus::values()],
             [['role'], 'in', 'range' => Role::values()],
         ];
     }
 
     #[Override]
-    public function search(array $queryParameters): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $this->load($queryParameters, '');
-        if (!$this->validate()) {
-            throw new ValidationException($this->errors);
-        }
-
         $userTableName = User::tableName();
         $query = User::find()->notDeleted();
         $query->andWhere(["$userTableName.workspace_id" => Yii::$app->workspace->requireId()]);
@@ -61,6 +54,6 @@ final class UserSearch extends Model implements SearchModelInterface
                 ->where(['item_name' => $this->role])]);
         }
 
-        return new ActiveDataProvider(['query' => $query]);
+        return $query;
     }
 }

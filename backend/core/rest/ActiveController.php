@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\core\rest;
 
+use app\core\base\SearchModel;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
 use Yii;
@@ -46,7 +47,7 @@ abstract class ActiveController extends Controller
     /** @var class-string<T> */
     public string $modelClass;
 
-    /** @var class-string<SearchModelInterface>|null Filters and search for index; null lists every row. */
+    /** @var class-string<SearchModel<T>>|null Filters and search for index; null lists every row. */
     public ?string $searchModelClass = null;
 
     /** The permission prefix: `users` gives users:read and users:write. */

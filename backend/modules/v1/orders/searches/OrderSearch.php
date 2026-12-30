@@ -4,43 +4,36 @@ declare(strict_types=1);
 
 namespace app\modules\v1\orders\searches;
 
-use app\core\exceptions\ValidationException;
-use app\core\rest\SearchModelInterface;
+use app\core\base\SearchModel;
+use app\core\db\ActiveQuery;
 use app\domain\orders\Customer;
 use app\domain\orders\Order;
 use app\domain\orders\OrderStatus;
 use Override;
-use yii\base\Model;
-use yii\data\ActiveDataProvider;
 
 /**
  * The orders list: `q` is an order number or part of the customer's name; filters `status` and
  * `customer_id`. The customers (`?expand=customer`) are loaded with the page.
+ *
+ * @extends SearchModel<Order>
  */
-final class OrderSearch extends Model implements SearchModelInterface
+final class OrderSearch extends SearchModel
 {
-    public mixed $q = null;
     public mixed $status = null;
     public mixed $customer_id = null;
 
     public function rules(): array
     {
         return [
-            [['q'], 'trim'],
-            [['q'], 'string', 'max' => 200],
+            ...parent::rules(),
             [['status'], 'in', 'range' => OrderStatus::values()],
             [['customer_id'], 'integer'],
         ];
     }
 
     #[Override]
-    public function search(array $queryParameters): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $this->load($queryParameters, '');
-        if (!$this->validate()) {
-            throw new ValidationException($this->errors);
-        }
-
         $orderTableName = Order::tableName();
         $customerTableName = Customer::tableName();
         $query = Order::find()->with('customer');
@@ -53,6 +46,6 @@ final class OrderSearch extends Model implements SearchModelInterface
             ]);
         }
 
-        return new ActiveDataProvider(['query' => $query]);
+        return $query;
     }
 }

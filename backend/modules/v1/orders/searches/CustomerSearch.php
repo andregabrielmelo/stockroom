@@ -4,39 +4,32 @@ declare(strict_types=1);
 
 namespace app\modules\v1\orders\searches;
 
-use app\core\exceptions\ValidationException;
-use app\core\rest\SearchModelInterface;
+use app\core\base\SearchModel;
+use app\core\db\ActiveQuery;
 use app\domain\orders\Customer;
 use Override;
-use yii\base\Model;
-use yii\data\ActiveDataProvider;
 
 /**
  * The customers list: `q` searches the name, email and document, ignoring case; `archived` (true
  * or false) filters.
+ *
+ * @extends SearchModel<Customer>
  */
-final class CustomerSearch extends Model implements SearchModelInterface
+final class CustomerSearch extends SearchModel
 {
-    public mixed $q = null;
     public mixed $archived = null;
 
     public function rules(): array
     {
         return [
-            [['q'], 'trim'],
-            [['q'], 'string', 'max' => 200],
+            ...parent::rules(),
             [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
         ];
     }
 
     #[Override]
-    public function search(array $queryParameters): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $this->load($queryParameters, '');
-        if (!$this->validate()) {
-            throw new ValidationException($this->errors);
-        }
-
         $customerTableName = Customer::tableName();
         $query = Customer::find();
         if (is_string($this->q) && $this->q !== '') {
@@ -50,6 +43,6 @@ final class CustomerSearch extends Model implements SearchModelInterface
             $query->andWhere(["$customerTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
         }
 
-        return new ActiveDataProvider(['query' => $query]);
+        return $query;
     }
 }

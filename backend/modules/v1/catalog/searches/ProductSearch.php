@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace app\modules\v1\catalog\searches;
 
-use app\core\exceptions\ValidationException;
-use app\core\rest\SearchModelInterface;
+use app\core\base\SearchModel;
+use app\core\db\ActiveQuery;
 use app\domain\catalog\Product;
 use app\domain\inventory\StockBalance;
 use Override;
-use yii\base\Model;
-use yii\data\ActiveDataProvider;
 use yii\db\Expression;
 
 /**
@@ -18,10 +16,11 @@ use yii\db\Expression;
  * `archived` (true or false) and `low_stock` (true: what's available is under the product's
  * minimum). Each product's stock balance (its stock fields) and category (`?expand=category`)
  * are loaded with the page, one query each.
+ *
+ * @extends SearchModel<Product>
  */
-final class ProductSearch extends Model implements SearchModelInterface
+final class ProductSearch extends SearchModel
 {
-    public mixed $q = null;
     public mixed $category_id = null;
     public mixed $archived = null;
     public mixed $low_stock = null;
@@ -29,21 +28,15 @@ final class ProductSearch extends Model implements SearchModelInterface
     public function rules(): array
     {
         return [
-            [['q'], 'trim'],
-            [['q'], 'string', 'max' => 200],
+            ...parent::rules(),
             [['category_id'], 'integer'],
             [['archived', 'low_stock'], 'in', 'range' => ['true', 'false', '1', '0']],
         ];
     }
 
     #[Override]
-    public function search(array $queryParameters): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $this->load($queryParameters, '');
-        if (!$this->validate()) {
-            throw new ValidationException($this->errors);
-        }
-
         $productTableName = Product::tableName();
         $stockBalanceTableName = StockBalance::tableName();
         $query = Product::find()->with('category', 'balance');
@@ -60,6 +53,6 @@ final class ProductSearch extends Model implements SearchModelInterface
                 ->andWhere(filter_var($this->low_stock, FILTER_VALIDATE_BOOL) ? $low : ['not', $low]);
         }
 
-        return new ActiveDataProvider(['query' => $query]);
+        return $query;
     }
 }
