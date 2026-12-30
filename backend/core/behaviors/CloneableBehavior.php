@@ -18,7 +18,7 @@ use yii\db\ActiveRecord;
  * Copies a record, and the records it owns, in one transaction:
  * `$copy = $project->cloneActiveRecord(['name' => 'Project (copy)'])`.
  *
- * - Copied: $fields (every column when empty), except the primary key. It looks at no other
+ * - Copied: $fields (every column when null), except the primary key. It looks at no other
  *   behavior: Yii's timestamp and blame behaviors set their columns on the copy's insert anyway,
  *   and a column that must start afresh (a position, so the copy goes last) is passed as null.
  * - $relations: hasOne or hasMany relations whose records belong to this one: their foreign key
@@ -40,8 +40,8 @@ final class CloneableBehavior extends Behavior
     public const string EVENT_BEFORE_CLONE = 'beforeClone';
     public const string EVENT_AFTER_CLONE = 'afterClone';
 
-    /** @var list<string> Columns to copy; empty copies every column but the primary key. */
-    public array $fields = [];
+    /** @var list<string>|null Columns to copy; null copies every column but the primary key. */
+    public ?array $fields = null;
 
     /** @var list<string> Relations whose records are copied with this one. */
     public array $relations = [];
@@ -101,7 +101,7 @@ final class CloneableBehavior extends Behavior
     {
         $class = $record::class;
         $copy = new $class();
-        $copy->setAttributes($record->getAttributes($this->fields === [] ? null : $this->fields, $record::primaryKey()), false);
+        $copy->setAttributes($record->getAttributes($this->fields, $record::primaryKey()), false);
 
         return $copy;
     }
