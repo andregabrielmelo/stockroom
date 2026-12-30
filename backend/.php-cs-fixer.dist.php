@@ -33,7 +33,7 @@ return new Config()
         'native_function_invocation' => ['include' => [], 'strict' => true],
         'native_constant_invocation' => ['fix_built_in' => false, 'include' => [], 'strict' => true],
         'no_extra_blank_lines' => true,
-        // Imports the fully qualified names Rector writes (\app\domain\users\User in code).
+        // Imports the fully qualified names Rector writes (\app\domain\users\models\User in code).
         'fully_qualified_strict_types' => ['import_symbols' => true],
         'single_quote' => true,
         // "role $name", not "role {$name}" (docs/php-conventions.md, A2).

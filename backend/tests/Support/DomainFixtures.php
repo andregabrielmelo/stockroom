@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace tests\Support;
 
-use app\domain\catalog\Category;
-use app\domain\catalog\Product;
-use app\domain\inventory\StockBalance;
-use app\domain\orders\Customer;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Category;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockBalance;
+use app\domain\orders\models\Customer;
+use app\domain\workspaces\models\Workspace;
 
 /**
  * Catalog rows and workspaces for the domain tests, saved in the current workspace.
@@ -17,10 +17,11 @@ use app\domain\workspaces\Workspace;
  */
 trait DomainFixtures
 {
-    private function category(string $name, bool $archived = false): Category
+    private function category(string $name, bool $deleted = false): Category
     {
-        $category = new Category(['name' => $name, 'archived' => $archived]);
+        $category = new Category(['name' => $name]);
         $this->assertTrue($category->save(), json_encode($category->errors, JSON_THROW_ON_ERROR));
+        $this->assertTrue(!$deleted || $category->softDelete());
 
         return $category;
     }
@@ -50,10 +51,11 @@ trait DomainFixtures
         return $balance;
     }
 
-    private function customer(string $name = 'Acme Ltd.', bool $archived = false): Customer
+    private function customer(string $name = 'Acme Ltd.', bool $deleted = false): Customer
     {
-        $customer = new Customer(['name' => $name, 'archived' => $archived]);
+        $customer = new Customer(['name' => $name]);
         $this->assertTrue($customer->save(), json_encode($customer->errors, JSON_THROW_ON_ERROR));
+        $this->assertTrue(!$deleted || $customer->softDelete());
 
         return $customer;
     }

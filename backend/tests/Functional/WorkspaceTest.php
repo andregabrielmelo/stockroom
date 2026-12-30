@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\users\Role;
-use app\domain\workspaces\Workspace;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use LogicException;
 use tests\Support\ApiTestCase;
 use Yii;

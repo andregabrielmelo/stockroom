@@ -4,8 +4,8 @@
 declare(strict_types=1);
 
 use app\core\exceptions\ValidationException;
-use app\domain\orders\Order;
-use app\domain\orders\OrderServiceInterface;
+use app\domain\orders\models\Order;
+use app\domain\orders\services\OrderServiceInterface;
 use yii\web\Application;
 
 /*

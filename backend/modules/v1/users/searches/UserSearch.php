@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace app\modules\v1\users\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\domain\users\Role;
-use app\domain\users\User;
-use app\domain\users\UserStatus;
+use app\domain\users\enums\Role;
+use app\domain\users\enums\UserStatus;
+use app\domain\users\models\User;
 use Override;
 use Yii;
+use yii\db\ActiveQuery;
 use yii\db\Query;
 
 /**

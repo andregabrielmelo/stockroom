@@ -13,7 +13,8 @@ use app\core\db\Migration;
  * - test_item has every column the core ActiveRecord knows; test_tag has none of them.
  * - CloneableBehavior and PositionBehavior: a test_item owns one test_detail and ordered
  *   test_steps, and each step owns test_notes.
- * - ActiveQuery's notDeleted() and deleted(): a test_flag whose `is_deleted` flag marks it.
+ * - SoftDeleteBehavior and SoftDeleteQueryBehavior with another column: a test_flag whose
+ *   `is_deleted` flag marks it.
  *
  * M261229000000DropTestSoftDeleteColumns removes what SoftDeleteBehavior's tests needed.
  */

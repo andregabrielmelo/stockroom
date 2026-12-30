@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace app\modules\v1\inventory\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\domain\inventory\StockMovement;
-use app\domain\inventory\StockMovementType;
+use app\domain\inventory\enums\StockMovementType;
+use app\domain\inventory\models\StockMovement;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The stock ledger: `q` searches the notes, ignoring case; filters `product_id` (one product's

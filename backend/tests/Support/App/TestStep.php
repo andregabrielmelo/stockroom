@@ -7,8 +7,8 @@ namespace tests\Support\App;
 use app\core\behaviors\AuditLogBehavior;
 use app\core\behaviors\CloneableBehavior;
 use app\core\behaviors\PositionBehavior;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
+use yii\db\ActiveQuery;
 
 /**
  * An ordered step of a test_item, with notes.

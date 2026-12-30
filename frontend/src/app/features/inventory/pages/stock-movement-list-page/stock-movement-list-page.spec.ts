@@ -16,7 +16,7 @@ import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
 const LIST_URL = 'api/v1/stock-movements?page=1&limit=10&expand=product';
 const PRODUCTS_URL =
-  'api/v1/products?archived=false&sort=sku&limit=100&fields=id,sku,name,on_hand,reserved,available';
+  'api/v1/products?deleted=false&sort=sku&limit=100&fields=id,sku,name,on_hand,reserved,available';
 
 describe('StockMovementListPage', () => {
   afterEach(() => clearToasts());

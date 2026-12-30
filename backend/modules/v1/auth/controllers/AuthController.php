@@ -6,10 +6,10 @@ namespace app\modules\v1\auth\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\Controller;
-use app\domain\users\EmailNotConfirmedException;
-use app\domain\users\User;
-use app\domain\users\UserServiceInterface;
-use app\domain\workspaces\GuestServiceInterface;
+use app\domain\users\exceptions\EmailNotConfirmedException;
+use app\domain\users\models\User;
+use app\domain\users\services\UserServiceInterface;
+use app\domain\workspaces\services\GuestServiceInterface;
 use app\modules\v1\auth\requests\ChangePasswordRequest;
 use app\modules\v1\auth\requests\EmailRequest;
 use app\modules\v1\auth\requests\LoginRequest;

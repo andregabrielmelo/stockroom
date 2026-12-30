@@ -7,8 +7,8 @@ Follow it with your own resource's name in place of *project*. The commands run 
 | Step | Where | What |
 | --- | --- | --- |
 | 1 | `backend/migrations/` | The table |
-| 2 | `backend/domain/projects/` | The model, from Gii |
-| 3 | `backend/domain/users/Permission.php` | The permissions |
+| 2 | `backend/domain/projects/models/` | The model, from Gii |
+| 3 | `backend/domain/users/enums/Permission.php` | The permissions |
 | 4 | `backend/modules/v1/projects/` | Search model, controller, route |
 | 5 | `backend/tests/Functional/` | The API's tests |
 | 6 | `frontend/src/app/core/`, `features/projects/types/` | Types and permissions |
@@ -71,7 +71,7 @@ docker compose exec api ./yii migrate
 Generate it with Gii:
 
 ```bash
-docker compose exec api ./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects'
+docker compose exec api ./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects\models'
 ```
 
 (or the Model Generator at <http://localhost:8080/gii>). The template in `tools/gii/model/` writes a final, typed class on `app\core\db\ActiveRecord` with the columns as `@property` tags, `optimisticLock()` and a default-0 `version` rule (the table has a `version` column), and `fields()` listing the columns, the timestamps through `DateHelper::datetimeToIso8601()` and without anything that looks secret (or `deleted_at`, on a table that has one). Then tidy it:
@@ -81,14 +81,14 @@ docker compose exec api ./yii gii/model --tableName=project --modelClass=Project
 
 Every model gets the base class's behaviors: timestamps, blame and the audit log (`audit_log`). `project` has all their columns, so `Project` keeps them all; a table without some of them gets a `behaviors()` from Gii that unsets them, and a model that shouldn't be audited unsets `AuditLogBehavior::NAME` the same way.
 
-`domain/projects/Project.php`:
+`domain/projects/models/Project.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace app\domain\projects;
+namespace app\domain\projects\models;
 
 use app\core\db\ActiveRecord;
 use app\core\helpers\DateHelper;
@@ -176,14 +176,14 @@ final class Project extends ActiveRecord
 'Description' => 'Descrição',
 ```
 
-Business rules that span more than one model, or that aren't about one record's fields, go in a service in the feature's `domain/` folder (`domain/projects/`), never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
+Business rules that span more than one model, or that aren't about one record's fields, go in a service in the feature's `domain/` folder (`domain/projects/services/`), never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
 
 ## 3. The permissions
 
-Permissions are `<resource>:<action>` cases of `app\domain\users\Permission`. An `ActiveController` with `$resource = 'projects'` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
+Permissions are `<resource>:<action>` cases of `app\domain\users\enums\Permission`. An `ActiveController` with `$resource = 'projects'` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
 
 ```php
-// domain/users/Permission.php
+// domain/users/enums/Permission.php
 case ProjectsRead = 'projects:read';
 case ProjectsWrite = 'projects:write';
 // ...and in description():
@@ -215,9 +215,9 @@ declare(strict_types=1);
 namespace app\modules\v1\projects\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\domain\projects\Project;
+use app\domain\projects\models\Project;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The projects list: `q` searches the name and description, ignoring case; `archived` filters.
@@ -255,9 +255,9 @@ final class ProjectSearch extends SearchModel
 }
 ```
 
-A search on users starts from `User::find()->notDeleted()` ([ADR 025](adr/025-soft-delete-only-for-users.md)).
+A search on users starts from `User::find()->notDeleted()` ([ADR 027](adr/027-soft-delete-behaviors.md)).
 
-**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` removes the row: only `User` keeps its deleted rows ([ADR 025](adr/025-soft-delete-only-for-users.md)).
+**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` calls the model's `delete()`, which removes the row unless the model keeps deleted rows ([ADR 027](adr/027-soft-delete-behaviors.md)).
 
 `modules/v1/projects/controllers/ProjectsController.php`:
 
@@ -268,7 +268,7 @@ declare(strict_types=1);
 
 namespace app\modules\v1\projects\controllers;
 
-use app\domain\projects\Project;
+use app\domain\projects\models\Project;
 use app\core\rest\ActiveController;
 use app\modules\v1\projects\searches\ProjectSearch;
 use Override;
@@ -324,7 +324,7 @@ declare(strict_types=1);
 namespace tests\Functional;
 
 use app\core\exceptions\ErrorCode;
-use app\domain\projects\Project;
+use app\domain\projects\models\Project;
 use tests\Support\ApiTestCase;
 use yii\db\StaleObjectException;
 
@@ -412,7 +412,7 @@ The frontend's request and response types are written by hand ([ADR 009](adr/009
 `src/app/features/projects/types/projects-model.ts`:
 
 ```ts
-// Shapes of the API's /api/v1/projects endpoints: app\domain\projects\Project's fields() and rules().
+// Shapes of the API's /api/v1/projects endpoints: app\domain\projects\models\Project's fields() and rules().
 
 export interface Project {
   id: number;
@@ -1300,6 +1300,6 @@ These are what CI runs (`.github/workflows/README.md`). Commit on a `feature/<na
 
 - **An ordered list** (a project's tasks): a `position` column (`$this->positionColumn()` and `$this->addPositionConstraint(...)` in the migration), `PositionBehavior` with the parent's id as its group, `position` in the model's rules, and `transactions()` returning `OP_ALL` (the behavior locks the group until the transaction ends). Clients reorder with `PATCH {"position": n}`.
 - **Copying** ("duplicate this project with its tasks"): `CloneableBehavior` on the model, listing the relations to copy, and `$project->cloneActiveRecord([...])` from a service or an action of your own, which throws `ValidationException($copy->errors)` when `$copy->hasErrors()`.
-- **Keeping deleted rows** (others point at them, as at users): a `deleted_at` column, and in the model a `delete()` that sets it and `notDeletedCondition()`/`deletedCondition()`, as `User` has; the API's actions then leave those rows out ([backend README](../backend/README.md#soft-delete), [ADR 025](adr/025-soft-delete-only-for-users.md)).
+- **Keeping deleted rows** (others point at them, as at products): a `deleted_at` column; `SoftDeleteBehavior` on the model, with a `delete()` that calls `softDelete()`; a query class with `SoftDeleteQueryBehavior`; `RestoreAction` and a `<resource>:restore` permission on the controller; and a `deleted` filter in the search, as `Category` has ([backend README](../backend/README.md#soft-delete), [ADR 027](adr/027-soft-delete-behaviors.md)).
 
 The [backend README](../backend/README.md#copying-and-ordering-records) has the details.

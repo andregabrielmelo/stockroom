@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace tests\Functional;
 
 use app\core\models\AuditLog;
-use app\domain\users\Role;
-use app\domain\users\User;
-use app\domain\users\UserStatus;
+use app\domain\users\enums\Role;
+use app\domain\users\enums\UserStatus;
+use app\domain\users\models\User;
 use tests\Support\ApiTestCase;
 
 /**

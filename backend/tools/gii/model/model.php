@@ -51,7 +51,7 @@ declare(strict_types=1);
 namespace <?= $generator->ns ?>;
 
 <?php if ($relations !== []): ?>
-use app\core\db\ActiveQuery;
+use yii\db\ActiveQuery;
 <?php endif ?>
 use <?= ltrim($generator->baseClass, '\\') ?>;
 <?php if ($hasDates): ?>

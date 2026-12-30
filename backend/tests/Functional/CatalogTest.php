@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\catalog\Category;
-use app\domain\catalog\Product;
-use app\domain\inventory\StockBalance;
-use app\domain\users\Role;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Category;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockBalance;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use tests\Support\ApiTestCase;
 use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;
@@ -67,7 +67,7 @@ final class CatalogTest extends ApiTestCase
             'reserved' => 0,
             'available' => 0,
             'low_stock' => true,
-            'archived' => false,
+            'deleted_at' => null,
             'version' => 0,
         ]);
         $this->assertTrue(StockBalance::find()->andWhere(['product_id' => $response->json()['id']])->exists());
@@ -126,37 +126,56 @@ final class CatalogTest extends ApiTestCase
         $this->patch("/api/v1/products/$hidden->id", ['name' => 'Mine now', 'version' => 0])->assertStatus(404);
     }
 
-    public function testAProductCantMoveIntoAnArchivedCategory(): void
+    public function testAProductCantMoveIntoADeletedCategory(): void
     {
         $this->signInAs(Role::Manager);
         $product = $this->product('KB-01', 'Keyboard');
-        $archived = $this->category('Old stuff', true);
+        $deleted = $this->category('Old stuff', true);
 
-        $response = $this->patch("/api/v1/products/$product->id", ['category_id' => $archived->id, 'version' => 0]);
+        $response = $this->patch("/api/v1/products/$product->id", ['category_id' => $deleted->id, 'version' => 0]);
         $response->assertStatus(422);
         $this->assertArrayHasKey('category_id', $response->json()['errors']);
 
-        // Archiving its own category later doesn't stop the product being edited.
+        // Deleting its own category later doesn't stop the product being edited.
         $category = $product->category;
         $this->assertNotNull($category);
-        $category->archived = true;
-        $this->assertTrue($category->save());
+        $this->delete("/api/v1/categories/$category->id")->assertStatus(204);
         $this->patch("/api/v1/products/$product->id", ['name' => 'Old keyboard', 'version' => 0])->assertStatus(200);
     }
 
-    public function testProductsAreArchivedNotDeleted(): void
+    public function testProductsAreSoftDeletedAndRestored(): void
     {
         $this->signInAs(Role::Manager);
         $product = $this->product('KB-01', 'Keyboard');
+        $skus = fn(array $query): array => array_column($this->get('/api/v1/products', $query)->assertStatus(200)->json()['items'], 'sku');
 
-        $this->delete("/api/v1/products/$product->id")->assertStatus(405);
-        $this->patch("/api/v1/products/$product->id", ['archived' => true, 'version' => 0])
+        $this->delete("/api/v1/products/$product->id")->assertStatus(204);
+        $this->assertIsString($this->get("/api/v1/products/$product->id")->assertStatus(200)->json()['deleted_at']);
+        $this->assertSame([], $skus([]));
+        $this->assertSame([], $skus(['deleted' => 'false']));
+        $this->assertSame(['KB-01'], $skus(['deleted' => 'true']));
+        $this->get('/api/v1/products', ['deleted' => 'yes'])->assertStatus(422);
+        $this->assertTrue(Product::find()->andWhere(['id' => $product->id])->exists());
+
+        $this->post("/api/v1/products/$product->id/restore")
             ->assertStatus(200)
-            ->assertJsonContains(['archived' => true, 'version' => 1]);
+            ->assertJsonContains(['sku' => 'KB-01', 'deleted_at' => null, 'version' => 2]);
+        $this->assertSame(['KB-01'], $skus([]));
+    }
 
-        $skus = fn(string $archived): array => array_column($this->get('/api/v1/products', ['archived' => $archived])->json()['items'], 'sku');
-        $this->assertSame([], $skus('false'));
-        $this->assertSame(['KB-01'], $skus('true'));
+    public function testCategoriesAreSoftDeletedAndRestoredWithTheirPermissions(): void
+    {
+        $category = $this->category('Cables');
+
+        $this->signInAs(Role::Clerk);
+        $this->delete("/api/v1/categories/$category->id")->assertStatus(403);
+        $this->signInWith('categories:read', 'categories:write');
+        $this->delete("/api/v1/categories/$category->id")->assertStatus(204);
+        $this->post("/api/v1/categories/$category->id/restore")->assertStatus(403);
+        $this->assertSame(['Cables'], array_column($this->get('/api/v1/categories', ['deleted' => 'true'])->json()['items'], 'name'));
+        $this->signInAs(Role::Manager);
+        $this->post("/api/v1/categories/$category->id/restore")->assertStatus(200)->assertJsonContains(['deleted_at' => null]);
+        $this->post('/api/v1/categories/999999/restore')->assertStatus(404);
     }
 
     public function testAStaleUpdateIsAConflict(): void

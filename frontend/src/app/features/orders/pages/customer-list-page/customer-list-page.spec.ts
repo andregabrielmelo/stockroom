@@ -12,7 +12,7 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/v1/customers?page=1&limit=10&archived=false';
+const LIST_URL = 'api/v1/customers?page=1&limit=10&deleted=false';
 
 describe('CustomerListPage', () => {
   afterEach(() => clearToasts());
@@ -74,7 +74,6 @@ describe('CustomerListPage', () => {
       name: 'Globex',
       email: null,
       document: null,
-      archived: false,
     });
     create.flush(aCustomer(2, 'Globex'));
     await settle();

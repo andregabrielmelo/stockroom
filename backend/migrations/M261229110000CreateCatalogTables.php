@@ -8,8 +8,9 @@ use app\core\db\Migration;
 
 /**
  * The catalog: categories, products, and each product's stock balance (on hand and reserved).
- * Rows belong to a workspace (ADR 021): deleting the workspace deletes them; within it, a
- * category or product that anything points at is archived, never deleted.
+ * Rows belong to a workspace (ADR 021): deleting the workspace deletes them; within it, categories
+ * and products are soft-deleted (`deleted_at`, ADR 027), since products, movements and orders
+ * point at them.
  */
 final class M261229110000CreateCatalogTables extends Migration
 {
@@ -19,7 +20,7 @@ final class M261229110000CreateCatalogTables extends Migration
             'id' => $this->bigPrimaryKey(),
             'workspace_id' => $this->bigInteger()->notNull(),
             'name' => $this->string(100)->notNull(),
-            'archived' => $this->boolean()->notNull()->defaultValue(false),
+            'deleted_at' => $this->timestamptz(),
             ...$this->versionColumns(),
             ...$this->timestampColumns(),
             ...$this->blameColumns(),
@@ -35,7 +36,7 @@ final class M261229110000CreateCatalogTables extends Migration
             'name' => $this->string(150)->notNull(),
             'unit_price' => $this->decimal(12, 2)->notNull(),
             'min_stock' => $this->integer()->notNull()->defaultValue(0),
-            'archived' => $this->boolean()->notNull()->defaultValue(false),
+            'deleted_at' => $this->timestamptz(),
             ...$this->versionColumns(),
             ...$this->timestampColumns(),
             ...$this->blameColumns(),

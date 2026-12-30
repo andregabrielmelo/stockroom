@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\catalog\Product;
-use app\domain\inventory\StockMovement;
-use app\domain\inventory\StockReservation;
-use app\domain\orders\Order;
-use app\domain\users\Role;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockMovement;
+use app\domain\inventory\models\StockReservation;
+use app\domain\orders\models\Order;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use tests\Support\ApiTestCase;
 use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;
@@ -102,7 +102,7 @@ final class OrdersTest extends ApiTestCase
         $this->assertFalse(StockReservation::find()->exists());
     }
 
-    public function testAnEmptyOrArchivedOrderCantBeConfirmed(): void
+    public function testAnOrderEmptyOrWithADeletedProductCantBeConfirmed(): void
     {
         $customer = $this->customer();
         $cable = $this->product('CB-1');
@@ -110,8 +110,7 @@ final class OrdersTest extends ApiTestCase
         $this->signInAs(Role::Clerk);
         $empty = $this->draft($customer->id, []);
         $order = $this->draft($customer->id, [$cable->id => 1]);
-        $cable->archived = true;
-        $this->assertTrue($cable->save());
+        $this->assertTrue($cable->softDelete());
 
         $this->assertArrayHasKey('lines', $this->confirm($empty['id'], 0)->assertStatus(422)->json()['errors']);
         $this->assertArrayHasKey('lines', $this->confirm($order['id'], 0)->assertStatus(422)->json()['errors']);
@@ -208,7 +207,7 @@ final class OrdersTest extends ApiTestCase
     public function testLinesAreChecked(): void
     {
         $customer = $this->customer();
-        $archivedCustomer = $this->customer('Gone', archived: true);
+        $deletedCustomer = $this->customer('Gone', deleted: true);
         $cable = $this->product('CB-1');
         $this->signInAs(Role::Clerk);
 
@@ -221,7 +220,7 @@ final class OrdersTest extends ApiTestCase
             $response = $this->post('/api/v1/orders', ['customer_id' => $customer->id, 'lines' => $lines])->assertStatus(422);
             $this->assertArrayHasKey('lines', $response->json()['errors'], json_encode($lines, JSON_THROW_ON_ERROR));
         }
-        $this->post('/api/v1/orders', ['customer_id' => $archivedCustomer->id, 'lines' => []])->assertStatus(422);
+        $this->post('/api/v1/orders', ['customer_id' => $deletedCustomer->id, 'lines' => []])->assertStatus(422);
         $this->assertFalse(Order::find()->exists());
     }
 

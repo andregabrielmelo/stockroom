@@ -11,7 +11,6 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { FormField, email, form, maxLength, required, submit } from '@angular/forms/signals';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -26,7 +25,6 @@ interface CustomerForm {
   name: string;
   email: string;
   document: string;
-  archived: boolean;
 }
 
 /** Empty text is no value: the API stores null. */
@@ -36,20 +34,12 @@ function orNull(value: string): string | null {
 }
 
 /**
- * A customer's form, in a dialog: creating one, or changing or archiving one. A change made
+ * A customer's form, in a dialog: creating one, or changing one. A change made
  * elsewhere meanwhile (409) closes nothing: the page reloads and the user decides again.
  */
 @Component({
   selector: 'app-customer-form-dialog',
-  imports: [
-    FormField,
-    FieldErrors,
-    HlmButton,
-    HlmCheckbox,
-    HlmDialogImports,
-    HlmFieldImports,
-    HlmInput,
-  ],
+  imports: [FormField, FieldErrors, HlmButton, HlmDialogImports, HlmFieldImports, HlmInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customer-form-dialog.html',
 })
@@ -86,7 +76,6 @@ export class CustomerFormDialog {
       name: customer.name,
       email: customer.email ?? '',
       document: customer.document ?? '',
-      archived: customer.archived,
     });
   }
 
@@ -98,7 +87,6 @@ export class CustomerFormDialog {
         name: value.name.trim(),
         email: orNull(value.email),
         document: orNull(value.document),
-        archived: value.archived,
       };
       const customer = this.editing();
       return customer === null
@@ -111,7 +99,7 @@ export class CustomerFormDialog {
   }
 
   private empty(): CustomerForm {
-    return { name: '', email: '', document: '', archived: false };
+    return { name: '', email: '', document: '' };
   }
 
   private open(value: CustomerForm): void {
@@ -143,7 +131,6 @@ export class CustomerFormDialog {
         name: this.form.name,
         email: this.form.email,
         document: this.form.document,
-        archived: this.form.archived,
       });
       if (fieldErrors.length === 0) {
         this.error.set(problemMessage(error, fallback));

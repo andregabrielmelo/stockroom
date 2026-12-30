@@ -12,7 +12,7 @@ docker compose exec api composer cs:fix         # fix code style (PHP-CS-Fixer, 
 docker compose exec api composer rector:fix     # apply Rector's changes
 docker compose exec api ./yii migrate           # apply migrations (also done when the container starts)
 docker compose exec api ./yii migrate/create 'app\migrations\CreatePostTable'   # a table with the core columns
-docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\domain\posts'
+docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\domain\posts\models'
 docker compose exec api ./yii rbac/sync         # write the Role and Permission enums to the RBAC tables
 ```
 
@@ -45,11 +45,11 @@ The framework layer every feature builds on. It names no class from `domain/` or
 | --- | --- |
 | `models/`, `enums/` | `AuditLog` (the `audit_log` rows `AuditLogBehavior` writes), and the `Values` trait (gives a backed enum a `values()` list) |
 | `auth/` | `Jwt` (the `jwt` component: signs and verifies access tokens), `JwtHttpBearerAuth` (the bearer-token filter every `Controller` uses), `OpaqueToken` (random tokens, stored hashed), `SystemClock` |
-| `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model (`SearchModel`) |
+| `rest/` | `Controller`: JSON (or XML on request), bearer-token auth except for `$noAuthActions`, Yii's `RateLimiter` for signed-in users, `validate($model, $data)`, Yii's `Serializer` (lists as `{items, _links, _meta}`), and a model returned with errors as a 422. `ActiveController`: Yii's index/view/create/update/delete/options actions for one model, with `<resource>:read`/`:write` permissions (Yii's `AccessControl`; `checkAccess()` for rules about one record), pagination (`page`, `limit` ≤ 100), `sort=-name,id`, and a search model (`SearchModel`); `findModel()` and the plain index start from `query()`. `RestoreAction`: `POST .../{id}/restore` for a model with `SoftDeleteBehavior`, opt-in (in `actions()` under `RestoreAction::NAME`) |
 | `base/` | `SearchModel`: `q` (a text search, at most 200 characters) and loading and validation (a 422) for a list's search; a subclass declares its filters and builds the query, with its eager loading, in `query()` |
-| `db/` | `ActiveRecord`: the same behaviors for every model (below). `ActiveQuery`: the scopes `notDeleted()` and `deleted()` for a model that keeps deleted rows, which `find()` doesn't apply by itself. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
-| `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
-| `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
+| `db/` | `ActiveRecord`: the same behaviors for every model (below); `find()` is Yii's, and a model's own query class extends `yii\db\ActiveQuery`. `Migration`: `timestampColumns()`, `blameColumns()`, `versionColumns()`, `positionColumn()`, `addPositionConstraint()` |
+| `behaviors/` | `AuditLogBehavior` (writes `AuditLog` rows), `BooleanTypecastBehavior`, `CloneableBehavior` (copy a record and what it owns), `PositionBehavior` (a 1..n order per group), `SoftDeleteBehavior` and `SoftDeleteQueryBehavior` (below), `RequestLoggerBehavior` (one log line per request, and the `X-Request-ID` header; attached to the `response` component in `config/web.php`) |
+| `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/exceptions/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
 | `web/` | `ErrorHandler`: Yii's error shape plus a 422's `errors`, and a `StaleObjectException` as a 409 |
 | `components/`, `log/` | `RequestId` (`X-Request-ID`), `FileTarget` (a file under `runtime/logs/`, optionally one a day) |
 | `helpers/` | `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone, and back) |
@@ -57,7 +57,7 @@ The framework layer every feature builds on. It names no class from `domain/` or
 
 ### Models
 
-Generate a model with Gii, `./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects'` (or the Model Generator at <http://localhost:8080/gii>). Its template, `tools/gii/model/model.php`, writes a final class on `app\core\db\ActiveRecord` with `fields()` (timestamps through `DateHelper`, secret-looking columns and `deleted_at` left out) and `optimisticLock()` with a default-0 `version` rule when the table has a `version` column. The template also writes a `behaviors()` that unsets what the table has no columns for. Keep only the rules for what a client may set, and the fields clients need ([the feature guide](../docs/adding-a-feature.md), step 2).
+Generate a model with Gii, `./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects\models'` (or the Model Generator at <http://localhost:8080/gii>). Its template, `tools/gii/model/model.php`, writes a final class on `app\core\db\ActiveRecord` with `fields()` (timestamps through `DateHelper`, secret-looking columns and `deleted_at` left out) and `optimisticLock()` with a default-0 `version` rule when the table has a `version` column. The template also writes a `behaviors()` that unsets what the table has no columns for. Keep only the rules for what a client may set, and the fields clients need ([the feature guide](../docs/adding-a-feature.md), step 2).
 
 `ActiveRecord::behaviors()` returns the same list for every model, for the columns the migration template gives every table (`Migration`'s column sets):
 
@@ -84,20 +84,37 @@ A `version` column starts at 0 (the model's `[['version'], 'default', 'value' =>
 
 ### Soft delete
 
-`delete()` removes the row, as in Yii. A model that must keep its deleted rows overrides `delete()` and the two conditions below; only `User` does ([ADR 025](../docs/adr/025-soft-delete-only-for-users.md)): its `delete()` sets `deleted_at` through `save()` (so `updated_at`, `updated_by` and the audit log follow), because the blame columns and the audit log point at users, and `user_email_unique` frees a deleted user's email. There is no restore.
-
-`ActiveQuery` selects the rows. `find()` returns every row, as in Yii; `ActiveController` (index, view, update, delete: a deleted user is a 404) and `UserSearch` leave deleted rows out, and other code asks:
+`find()` returns every row and `delete()` removes it, as in Yii; the base classes know nothing of soft delete. A model that keeps its deleted rows attaches two behaviors ([ADR 027](../docs/adr/027-soft-delete-behaviors.md)): `User` (the blame columns and the audit log point at users, and `user_email_unique` frees a deleted user's email), `Category`, `Product` and `Customer` (products, movements and orders point at them).
 
 ```php
-User::find()->all();                // every row
-User::find()->notDeleted()->all();  // rows that aren't deleted
-User::find()->deleted()->all();     // only deleted rows
-$query->joinWith(['author' => fn(ActiveQuery $q) => $q->notDeleted()]);  // a join or relation to users, through its callback
+// The model: softDelete(), restore() and isDeleted, on `deleted_at` by default.
+public function behaviors(): array
+{
+    return [...parent::behaviors(), SoftDeleteBehavior::NAME => SoftDeleteBehavior::class];
+}
+
+// Yii's DeleteAction calls delete(), and answers 500 when it returns false.
+public function delete(): false|int
+{
+    return $this->softDelete() ? 1 : false;
+}
+
+// Its query class (`find()` returns it; a WorkspaceRecord builds it through inWorkspace()):
+public function behaviors(): array
+{
+    return [SoftDeleteQueryBehavior::NAME => SoftDeleteQueryBehavior::class];
+}
+
+Product::find()->all();               // every row
+Product::find()->notDeleted()->all(); // rows that aren't deleted
+Product::find()->deleted()->all();    // only deleted rows
+$query->joinWith(['product' => fn(ProductQuery $q) => $q->notDeleted()]);  // a join or relation, through its callback
 ```
 
-- **Conditions** come from the model: `ActiveRecord::notDeletedCondition($alias)` and `deletedCondition($alias)`, `null` in the base class, so `notDeleted()` changes nothing and `deleted()` matches nothing. `User` overrides both (`deleted_at` is or isn't null); `tests/Support/App/TestFlag.php` does it for an `is_deleted` flag.
-- **Aliases**: the columns are qualified with the query's alias, so call `alias()` before a scope.
-- Yii's `refresh()`, `findOne()`, validators and relations see every row: a unique validator on such a table says which rows count itself (`User`'s email rule does).
+- **`SoftDeleteBehavior`** sets `$softDeleteAttributeValues` (default `deleted_at` to the time; a closure is called with the record) or `$restoreAttributeValues` (default null), for the same attributes, through `save()` with `$touchAttributes` (`updated_at`, `updated_by`): the timestamp, blame and audit behaviors run (the audit log records an `updated`), the version goes up once, and a stale version throws `StaleObjectException`. `EVENT_BEFORE_SOFT_DELETE` and `EVENT_BEFORE_RESTORE` can cancel; the after events run in the same transaction. Both are idempotent: a record already in that state is left alone. `tests/Support/App/TestFlag.php` uses an `is_deleted` flag instead (a non-null kept value needs a default rule: a new record doesn't load the column's default).
+- **`SoftDeleteQueryBehavior`**: a kept row holds every restore value, a deleted one doesn't. The columns are qualified with the query's alias, so call `alias()` before a scope. The query class declares the scopes with `@method $this notDeleted()` for PHPStan.
+- **The API**: `ActiveController::findModel()` and its plain index start from `query()`, every row; `UsersController` overrides it so a deleted user is a 404. Categories, products and customers keep the `delete` action (a soft delete) and add `RestoreAction` (`POST .../{id}/restore`, behind `<resource>:restore`); their searches leave deleted rows out unless `deleted=true`.
+- Yii's `refresh()`, `findOne()`, validators and relations see every row: a validator on such a table says which rows count itself (`User`'s email rule, `Product`'s category rule).
 
 ### Copying and ordering records
 
@@ -145,7 +162,7 @@ Requests carry an access token, `Authorization: Bearer <jwt>`: HS256 with `JWT_S
 
 There is no logout endpoint: a client signs out by forgetting its token.
 
-Users have one or more roles (`app\domain\users\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
+Users have one or more roles (`app\domain\users\enums\Role`: `admin`, `user`), each a set of permissions (`Permission`: `users:read`, `users:write`); a user has the permissions of all their roles. `GET /api/v1/users/me` returns the profile with `roles` and `permissions`; `PATCH /api/v1/users/me` changes the name. `/api/v1/users` is the admin (users:read, users:write): list with `q`, `status`, `role` (users who have it), `?expand=roles,permissions`; create and update take `name`, `email`, `password`, `status`, `roles` (the whole list).
 
 ### API description
 
@@ -157,15 +174,15 @@ The API logs to files in `runtime/logs/`, one a day per kind: `error/`, `warning
 
 ## The domain (`domain`)
 
-What makes Stockroom Stockroom, one flat folder per feature, each in its own namespace (`app\domain\orders\Order`): its models, query classes, enums, services behind interfaces (bound in `config/common.php`, [ADR 003](../docs/adr/003-services-behind-interfaces.md)) and exceptions. It builds on `core/`, and never uses `modules/` ([ADR 026](../docs/adr/026-domain-folder.md)). Nothing in it reaches for `request`, `response` or the signed-in `user`.
+What makes Stockroom Stockroom, one folder per feature, split by kind, the namespace following the folder (`app\domain\orders\models\Order`): `models/`, `queries/`, `services/` (each behind an interface next to it, bound in `config/common.php`: [ADR 003](../docs/adr/003-services-behind-interfaces.md)), `enums/`, `exceptions/` and `components/`, only those a feature needs ([ADR 028](../docs/adr/028-domain-subfolders.md)). It builds on `core/`, and never uses `modules/` ([ADR 026](../docs/adr/026-domain-folder.md)). Nothing in it reaches for `request`, `response` or the signed-in `user`.
 
 | Folder | What it holds |
 | --- | --- |
-| `catalog/` | `Category`, `Product` |
-| `inventory/` | `StockMovement` (the ledger), `StockBalance`, `StockReservation`, `StockMovementType`, `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)), `RecordedMovement` |
-| `orders/` | `Customer`, `Order`, `OrderLine`, `OrderStatus`, `OrderService` (the transitions: [ADR 023](../docs/adr/023-order-transitions.md)) |
-| `users/` | `User` (mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments), `UserActiveQuery` (`byEmail()`, `active()`), `Role`, `Permission`, `UserStatus`, `UserService` (registration, sign-in, password reset, the access token, creating and updating users with their password and roles), `EmailNotConfirmedException` |
-| `workspaces/` | `Workspace`, `WorkspaceRecord` (the base class of every domain model: limits queries to the current workspace), `CurrentWorkspace` (the `workspace` component), `GuestService`, `DemoData` ([ADR 021](../docs/adr/021-workspaces-for-guests.md)) |
+| `catalog/` | `models/`: `Category`, `Product`; `queries/`: `CategoryQuery`, `ProductQuery` |
+| `inventory/` | `models/`: `StockMovement` (the ledger), `StockBalance`, `StockReservation`; `enums/`: `StockMovementType`; `services/`: `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)), `RecordedMovement` |
+| `orders/` | `models/`: `Customer`, `Order`, `OrderLine`; `queries/`: `CustomerQuery`; `enums/`: `OrderStatus`; `services/`: `OrderService` (the transitions: [ADR 023](../docs/adr/023-order-transitions.md)) |
+| `users/` | `models/`: `User` (mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments); `queries/`: `UserActiveQuery` (`byEmail()`, `active()`); `enums/`: `Role`, `Permission`, `UserStatus`; `services/`: `UserService` (registration, sign-in, password reset, the access token, creating and updating users with their password and roles); `exceptions/`: `EmailNotConfirmedException` |
+| `workspaces/` | `models/`: `Workspace`, `WorkspaceRecord` (the base class of every domain model: limits queries to the current workspace); `components/`: `CurrentWorkspace` (the `workspace` component); `services/`: `GuestService`, `DemoData` ([ADR 021](../docs/adr/021-workspaces-for-guests.md)) |
 
 ## Configuration
 

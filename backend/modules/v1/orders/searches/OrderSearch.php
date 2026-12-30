@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\domain\orders\Customer;
-use app\domain\orders\Order;
-use app\domain\orders\OrderStatus;
+use app\domain\orders\enums\OrderStatus;
+use app\domain\orders\models\Customer;
+use app\domain\orders\models\Order;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
  * The orders list: `q` is an order number or part of the customer's name; filters `status` and

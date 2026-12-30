@@ -52,7 +52,7 @@ export class StockService {
   products(): Observable<Page<StockProduct>> {
     return this.http.get<Page<StockProduct>>(`${API_BASE}/products`, {
       params: {
-        archived: 'false',
+        deleted: 'false',
         sort: 'sku',
         limit: 100,
         fields: 'id,sku,name,on_hand,reserved,available',

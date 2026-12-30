@@ -20,15 +20,6 @@
         <app-field-errors [field]="form.name" for="category-name" />
       </hlm-field>
 
-      @if (editing() !== null) {
-        <hlm-field orientation="horizontal">
-          <hlm-checkbox inputId="category-archived" [formField]="form.archived" />
-          <label hlmFieldLabel for="category-archived">
-            Archived (no new products can join it)
-          </label>
-        </hlm-field>
-      }
-
       <hlm-dialog-footer>
         <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
         <button hlmBtn type="submit" [disabled]="form().submitting()">

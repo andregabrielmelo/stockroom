@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\inventory\StockBalance;
-use app\domain\inventory\StockMovement;
-use app\domain\users\Role;
-use app\domain\workspaces\Workspace;
+use app\domain\inventory\models\StockBalance;
+use app\domain\inventory\models\StockMovement;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use LogicException;
 use tests\Support\ApiTestCase;
 use tests\Support\CountsQueries;
@@ -151,11 +151,10 @@ final class InventoryTest extends ApiTestCase
         $movement->save(false);
     }
 
-    public function testArchivedProductsTakeNoStock(): void
+    public function testDeletedProductsTakeNoStock(): void
     {
         $product = $this->product('KB-01');
-        $product->archived = true;
-        $this->assertTrue($product->save());
+        $this->assertTrue($product->softDelete());
         $this->signInAs(Role::Clerk);
 
         $response = $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 1])->assertStatus(422);

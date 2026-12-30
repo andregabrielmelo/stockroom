@@ -7,7 +7,7 @@ namespace tests\Unit;
 use app\core\exceptions\ErrorCode;
 use app\core\exceptions\ValidationException;
 use app\core\web\ErrorHandler;
-use app\domain\users\EmailNotConfirmedException;
+use app\domain\users\exceptions\EmailNotConfirmedException;
 use Exception;
 use ReflectionMethod;
 use RuntimeException;

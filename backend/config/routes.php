@@ -21,8 +21,10 @@ return [
     'PATCH api/v1/users/me' => 'v1/me/update',
     // GET/POST /api/v1/users, GET/PUT/PATCH/DELETE /api/v1/users/{id}, OPTIONS on both.
     ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'controller' => ['users' => 'v1/users']],
-    // GET/POST /api/v1/categories, /api/v1/products and /api/v1/customers, GET/PUT/PATCH /api/v1/{...}/{id}: no delete (archived instead).
-    ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'except' => ['delete'], 'controller' => [
+    // GET/POST /api/v1/categories, /api/v1/products and /api/v1/customers, GET/PUT/PATCH/DELETE
+    // /api/v1/{...}/{id} (DELETE soft-deletes), and POST /api/v1/{...}/{id}/restore (ADR 027).
+    'POST api/v1/<controller:(categories|products|customers)>/<id:\d+>/restore' => 'v1/<controller>/restore',
+    ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'controller' => [
         'categories' => 'v1/categories',
         'products' => 'v1/products',
         'customers' => 'v1/customers',

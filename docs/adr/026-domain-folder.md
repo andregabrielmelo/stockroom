@@ -1,6 +1,6 @@
 # 026. `domain/<feature>/` for Stockroom's own code, `core/` for the framework layer
 
-Status: Accepted (2026-12-30). Supersedes [002](002-one-yii-application.md).
+Status: Accepted (2026-12-30). Supersedes [002](002-one-yii-application.md). Its flat feature folders are superseded by [028](028-domain-subfolders.md) (2026-12-30).
 
 ## Context
 

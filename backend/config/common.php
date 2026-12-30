@@ -9,20 +9,20 @@ declare(strict_types=1);
  */
 
 use app\core\components\RequestId;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
-use app\domain\inventory\StockService;
-use app\domain\inventory\StockServiceInterface;
-use app\domain\orders\OrderService;
-use app\domain\orders\OrderServiceInterface;
-use app\domain\users\UserService;
-use app\domain\users\UserServiceInterface;
-use app\domain\workspaces\CurrentWorkspace;
-use app\domain\workspaces\DemoData;
-use app\domain\workspaces\DemoDataInterface;
-use app\domain\workspaces\GuestService;
-use app\domain\workspaces\GuestServiceInterface;
+use app\domain\inventory\services\StockService;
+use app\domain\inventory\services\StockServiceInterface;
+use app\domain\orders\services\OrderService;
+use app\domain\orders\services\OrderServiceInterface;
+use app\domain\users\services\UserService;
+use app\domain\users\services\UserServiceInterface;
+use app\domain\workspaces\components\CurrentWorkspace;
+use app\domain\workspaces\services\DemoData;
+use app\domain\workspaces\services\DemoDataInterface;
+use app\domain\workspaces\services\GuestService;
+use app\domain\workspaces\services\GuestServiceInterface;
+use yii\db\ActiveQuery;
 use yii\db\Connection;
 use yii\gii\generators\model\Generator as ModelGenerator;
 use yii\gii\Module as GiiModule;
@@ -189,7 +189,8 @@ if (YII_ENV_DEV) {
         'generators' => [
             'model' => [
                 'class' => ModelGenerator::class,
-                // Pass the feature's namespace: --ns='app\domain\<feature>' (ADR 026).
+                // Pass the feature's namespaces: --ns='app\domain\<feature>\models'
+                // --queryNs='app\domain\<feature>\queries' (ADR 028).
                 'ns' => 'app\\domain',
                 'baseClass' => ActiveRecord::class,
                 'queryNs' => 'app\\domain',

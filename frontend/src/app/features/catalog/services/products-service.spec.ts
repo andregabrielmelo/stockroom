@@ -21,7 +21,7 @@ describe('ProductsService', () => {
     service.list({ page: 1, perPage: 10 }).subscribe();
 
     httpMock
-      .expectOne('api/v1/products?page=1&limit=10&expand=category&archived=false')
+      .expectOne('api/v1/products?page=1&limit=10&expand=category&deleted=false')
       .flush(aPage([]));
     httpMock.verify();
   });
@@ -32,13 +32,13 @@ describe('ProductsService', () => {
     service
       .list(
         { page: 2, perPage: 20, sort: '-unit_price', q: 'cable' },
-        { categoryId: 3, lowStock: true, archived: true },
+        { categoryId: 3, lowStock: true, deleted: true },
       )
       .subscribe();
 
     httpMock
       .expectOne(
-        'api/v1/products?page=2&limit=20&sort=-unit_price&q=cable&expand=category&archived=true&category_id=3&low_stock=true',
+        'api/v1/products?page=2&limit=20&sort=-unit_price&q=cable&expand=category&deleted=true&category_id=3&low_stock=true',
       )
       .flush(aPage([]));
     httpMock.verify();

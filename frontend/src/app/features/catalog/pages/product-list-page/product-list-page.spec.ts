@@ -14,8 +14,8 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/v1/products?page=1&limit=10&expand=category&archived=false';
-const CATEGORIES_URL = 'api/v1/categories?archived=false&sort=name&limit=100';
+const LIST_URL = 'api/v1/products?page=1&limit=10&expand=category&deleted=false';
+const CATEGORIES_URL = 'api/v1/categories?deleted=false&sort=name&limit=100';
 
 describe('ProductListPage', () => {
   afterEach(() => clearToasts());
@@ -106,7 +106,6 @@ describe('ProductListPage', () => {
       category_id: 1,
       unit_price: '19.9',
       min_stock: 0,
-      archived: false,
     });
     create.flush(aProduct(9, 'CB-2', { name: 'USB-C cable' }));
     await settle();

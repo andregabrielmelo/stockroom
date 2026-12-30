@@ -5,25 +5,26 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\domain\orders\Customer;
+use app\domain\orders\models\Customer;
 use Override;
+use yii\db\ActiveQuery;
 
 /**
- * The customers list: `q` searches the name, email and document, ignoring case; `archived` (true
- * or false) filters.
+ * The customers list: `q` searches the name, email and document, ignoring case. Deleted
+ * customers are left out; `deleted=true` lists only them (`true` or `false`, anything else is a
+ * 422).
  *
  * @extends SearchModel<Customer>
  */
 final class CustomerSearch extends SearchModel
 {
-    public mixed $archived = null;
+    public mixed $deleted = null;
 
     public function rules(): array
     {
         return [
             ...parent::rules(),
-            [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
+            [['deleted'], 'boolean', 'trueValue' => 'true', 'falseValue' => 'false', 'strict' => true],
         ];
     }
 
@@ -39,8 +40,11 @@ final class CustomerSearch extends SearchModel
                 ['ilike', "$customerTableName.document", $this->q],
             ]);
         }
-        if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere(["$customerTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+        // Deleted rows only when asked for: `deleted=true`.
+        if ($this->deleted === 'true') {
+            $query->deleted();
+        } else {
+            $query->notDeleted();
         }
 
         return $query;

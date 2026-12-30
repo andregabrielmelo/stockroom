@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace app\core\base;
 
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 
 /**
  * A list's search: turns the request's query parameters into the list's query. It has `q` (a

@@ -12,7 +12,6 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormField, form, maxLength, min, pattern, required, submit } from '@angular/forms/signals';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -22,6 +21,7 @@ import { problemMessage } from '../../../../core/types/problem';
 import { FieldErrors } from '../../../../shared/components/field-errors/field-errors';
 import { fieldErrorsFrom } from '../../../../shared/validators/server-errors';
 import { CategoriesService } from '../../services/categories-service';
+import { isDeleted } from '../../../../shared/types/deletable';
 import { ProductsService } from '../../services/products-service';
 import type { Category, Product } from '../../types/catalog-model';
 
@@ -32,7 +32,6 @@ interface ProductForm {
   category_id: number;
   unit_price: string;
   min_stock: number;
-  archived: boolean;
 }
 
 /** The API's numeric(12, 2): up to 10 digits, and up to 2 decimal places. Trimmed on save. */
@@ -42,7 +41,7 @@ const SKU = /^\s*[A-Za-z0-9][A-Za-z0-9._-]*\s*$/;
 
 /**
  * A product's form, in a dialog: creating one, or changing one. The categories to choose from are
- * the active ones, plus the product's own when it has been archived since. Stock isn't edited
+ * the ones that aren't deleted, plus the product's own when it has been deleted since. Stock isn't edited
  * here: it changes only through stock movements and orders.
  */
 @Component({
@@ -51,7 +50,6 @@ const SKU = /^\s*[A-Za-z0-9][A-Za-z0-9._-]*\s*$/;
     FormField,
     FieldErrors,
     HlmButton,
-    HlmCheckbox,
     HlmDialogImports,
     HlmFieldImports,
     HlmInput,
@@ -77,6 +75,8 @@ export class ProductFormDialog {
   private readonly activeCategories = rxResource({
     stream: () => this.categoriesService.active(),
   });
+  protected readonly isDeleted = isDeleted;
+
   protected readonly categories = computed<Category[]>(() => {
     const active = this.activeCategories.hasValue() ? this.activeCategories.value().items : [];
     const own = this.editing()?.category;
@@ -122,7 +122,6 @@ export class ProductFormDialog {
       category_id: product.category_id,
       unit_price: product.unit_price,
       min_stock: product.min_stock,
-      archived: product.archived,
     });
   }
 
@@ -140,7 +139,6 @@ export class ProductFormDialog {
         category_id: value.category_id,
         unit_price: value.unit_price.trim(),
         min_stock: value.min_stock,
-        archived: value.archived,
       };
       const product = this.editing();
       return product === null
@@ -153,7 +151,7 @@ export class ProductFormDialog {
   }
 
   private empty(): ProductForm {
-    return { sku: '', name: '', category_id: 0, unit_price: '', min_stock: 0, archived: false };
+    return { sku: '', name: '', category_id: 0, unit_price: '', min_stock: 0 };
   }
 
   private open(value: ProductForm): void {
@@ -185,7 +183,6 @@ export class ProductFormDialog {
         category_id: this.form.category_id,
         unit_price: this.form.unit_price,
         min_stock: this.form.min_stock,
-        archived: this.form.archived,
       });
       if (fieldErrors.length === 0) {
         this.error.set(problemMessage(error, fallback));
