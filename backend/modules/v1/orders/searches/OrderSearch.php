@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\searches;
 
 use app\core\exceptions\ValidationException;
+use app\core\rest\SearchModelInterface;
 use app\domain\orders\Customer;
 use app\domain\orders\Order;
 use app\domain\orders\OrderStatus;
+use Override;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
@@ -15,7 +17,7 @@ use yii\data\ActiveDataProvider;
  * The orders list: `q` is an order number or part of the customer's name; filters `status` and
  * `customer_id`. The customers (`?expand=customer`) are loaded with the page.
  */
-final class OrderSearch extends Model
+final class OrderSearch extends Model implements SearchModelInterface
 {
     public mixed $q = null;
     public mixed $status = null;
@@ -31,26 +33,23 @@ final class OrderSearch extends Model
         ];
     }
 
-    /**
-     * @param array<array-key, mixed> $params the request's query parameters
-     *
-     * @throws ValidationException
-     */
-    public function search(array $params): ActiveDataProvider
+    #[Override]
+    public function search(array $queryParameters): ActiveDataProvider
     {
-        $this->load($params, '');
+        $this->load($queryParameters, '');
         if (!$this->validate()) {
             throw new ValidationException($this->errors);
         }
 
-        $orders = Order::tableName();
+        $orderTableName = Order::tableName();
+        $customerTableName = Customer::tableName();
         $query = Order::find()->with('customer');
-        $query->andFilterWhere(["$orders.status" => $this->status, "$orders.customer_id" => $this->customer_id]);
+        $query->andFilterWhere(["$orderTableName.status" => $this->status, "$orderTableName.customer_id" => $this->customer_id]);
         if (is_string($this->q) && $this->q !== '') {
             $number = ltrim($this->q, '#');
             $query->joinWith('customer', false)->andWhere(['or',
-                ['ilike', Customer::tableName() . '.name', $this->q],
-                ctype_digit($number) && strlen($number) < 18 ? ["$orders.id" => (int) $number] : '0=1',
+                ['ilike', "$customerTableName.name", $this->q],
+                ctype_digit($number) && strlen($number) < 18 ? ["$orderTableName.id" => (int) $number] : '0=1',
             ]);
         }
 

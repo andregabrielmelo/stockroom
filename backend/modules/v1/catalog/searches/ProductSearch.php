@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace app\modules\v1\catalog\searches;
 
 use app\core\exceptions\ValidationException;
+use app\core\rest\SearchModelInterface;
 use app\domain\catalog\Product;
 use app\domain\inventory\StockBalance;
+use Override;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\Expression;
@@ -17,7 +19,7 @@ use yii\db\Expression;
  * minimum). Each product's stock balance (its stock fields) and category (`?expand=category`)
  * are loaded with the page, one query each.
  */
-final class ProductSearch extends Model
+final class ProductSearch extends Model implements SearchModelInterface
 {
     public mixed $q = null;
     public mixed $category_id = null;
@@ -34,30 +36,26 @@ final class ProductSearch extends Model
         ];
     }
 
-    /**
-     * @param array<array-key, mixed> $params the request's query parameters
-     *
-     * @throws ValidationException
-     */
-    public function search(array $params): ActiveDataProvider
+    #[Override]
+    public function search(array $queryParameters): ActiveDataProvider
     {
-        $this->load($params, '');
+        $this->load($queryParameters, '');
         if (!$this->validate()) {
             throw new ValidationException($this->errors);
         }
 
-        $products = Product::tableName();
-        $balances = StockBalance::tableName();
+        $productTableName = Product::tableName();
+        $stockBalanceTableName = StockBalance::tableName();
         $query = Product::find()->with('category', 'balance');
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['or', ['ilike', "$products.sku", $this->q], ['ilike', "$products.name", $this->q]]);
+            $query->andWhere(['or', ['ilike', "$productTableName.sku", $this->q], ['ilike', "$productTableName.name", $this->q]]);
         }
-        $query->andFilterWhere(["$products.category_id" => $this->category_id]);
+        $query->andFilterWhere(["$productTableName.category_id" => $this->category_id]);
         if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere(["$products.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+            $query->andWhere(["$productTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
         }
         if (is_string($this->low_stock) && $this->low_stock !== '') {
-            $low = new Expression("$balances.on_hand - $balances.reserved < $products.min_stock");
+            $low = new Expression("$stockBalanceTableName.on_hand - $stockBalanceTableName.reserved < $productTableName.min_stock");
             $query->innerJoinWith('balance', false)
                 ->andWhere(filter_var($this->low_stock, FILTER_VALIDATE_BOOL) ? $low : ['not', $low]);
         }

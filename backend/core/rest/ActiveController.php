@@ -46,10 +46,7 @@ abstract class ActiveController extends Controller
     /** @var class-string<T> */
     public string $modelClass;
 
-    /**
-     * @var class-string<Model>|null Filters and search for index: a model whose
-     * `search(array $params): ActiveDataProvider` builds the list. Null lists every row.
-     */
+    /** @var class-string<SearchModelInterface>|null Filters and search for index; null lists every row. */
     public ?string $searchModelClass = null;
 
     /** The permission prefix: `users` gives users:read and users:write. */
@@ -137,11 +134,7 @@ abstract class ActiveController extends Controller
     public function prepareDataProvider(IndexAction $action): ActiveDataProvider
     {
         if ($this->searchModelClass !== null) {
-            $searchModel = Yii::createObject($this->searchModelClass);
-            $dataProvider = method_exists($searchModel, 'search') ? $searchModel->search(Yii::$app->request->queryParams) : null;
-            if (!$dataProvider instanceof ActiveDataProvider) {
-                throw new InvalidConfigException(static::class . '::$searchModelClass must have a search() that returns an ActiveDataProvider.');
-            }
+            $dataProvider = Yii::createObject($this->searchModelClass)->search(Yii::$app->request->queryParams);
         } else {
             $dataProvider = new ActiveDataProvider(['query' => $this->modelClass::find()->notDeleted()]);
         }
