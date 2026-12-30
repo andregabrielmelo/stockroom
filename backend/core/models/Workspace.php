@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\core\models;
 
 use app\core\behaviors\AuditLogBehavior;
-use app\core\behaviors\SoftDeleteBehavior;
 use app\core\db\ActiveRecord;
 use LogicException;
 use Override;
@@ -47,7 +46,7 @@ final class Workspace extends ActiveRecord
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        unset($behaviors['blameable'], $behaviors[SoftDeleteBehavior::NAME], $behaviors[AuditLogBehavior::NAME]);
+        unset($behaviors['blameable'], $behaviors[AuditLogBehavior::NAME]);
 
         return $behaviors;
     }

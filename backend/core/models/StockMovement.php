@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\core\models;
 
 use app\core\behaviors\AuditLogBehavior;
-use app\core\behaviors\SoftDeleteBehavior;
 use app\core\db\ActiveQuery;
 use app\core\db\WorkspaceRecord;
 use app\core\helpers\DateHelper;
@@ -50,7 +49,7 @@ final class StockMovement extends WorkspaceRecord
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        unset($behaviors[SoftDeleteBehavior::NAME], $behaviors[AuditLogBehavior::NAME]);
+        unset($behaviors[AuditLogBehavior::NAME]);
         // Written once: created_at and created_by only.
         $behaviors['timestamp'] = [...(array) $behaviors['timestamp'], 'class' => TimestampBehavior::class, 'updatedAtAttribute' => false];
         $behaviors['blameable'] = ['class' => BlameableBehavior::class, 'updatedByAttribute' => false];

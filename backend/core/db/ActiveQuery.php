@@ -9,19 +9,20 @@ use Override;
 use yii\db\ActiveQuery as YiiActiveQuery;
 
 /**
- * The query every core ActiveRecord returns from find(). find() returns every row, soft-deleted
- * or not, as Yii's does; the soft-delete scopes are opt-in:
+ * The query every core ActiveRecord returns from find(). find() returns every row, deleted or
+ * not, as Yii's does; the scopes for models that keep deleted rows (User) are opt-in:
  *
  * ```php
- * Project::find()->all();               // every row
- * Project::find()->notDeleted()->all(); // rows that aren't deleted
- * Project::find()->deleted()->all();    // only deleted rows
+ * User::find()->all();               // every row
+ * User::find()->notDeleted()->all(); // rows that aren't deleted
+ * User::find()->deleted()->all();    // only deleted rows
  * ```
  *
  * The conditions come from the model (ActiveRecord::notDeletedCondition() and
  * deletedCondition()), qualified with the query's alias when the scope is added: call alias()
- * before the scope. ActiveController and SearchModel add notDeleted(), so the REST endpoints never
- * show a soft-deleted row.
+ * before the scope. On a model without them, notDeleted() keeps every row and deleted() none.
+ * ActiveController and SearchModel add notDeleted(), so the REST endpoints never show a deleted
+ * row.
  *
  * @template T of ActiveRecord|array = ActiveRecord|array<array-key, mixed>
  * @extends YiiActiveQuery<T>
@@ -39,7 +40,7 @@ class ActiveQuery extends YiiActiveQuery
     }
 
     /**
-     * Only rows that are not soft-deleted; every row when the model has no soft delete.
+     * Only rows that are not deleted; every row when the model keeps no deleted rows.
      *
      * @return $this
      */
@@ -51,7 +52,7 @@ class ActiveQuery extends YiiActiveQuery
     }
 
     /**
-     * Only soft-deleted rows; none when the model has no soft delete.
+     * Only deleted rows; none when the model keeps no deleted rows.
      *
      * @return $this
      */

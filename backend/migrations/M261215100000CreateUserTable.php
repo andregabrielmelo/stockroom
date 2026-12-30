@@ -28,7 +28,7 @@ final class M261215100000CreateUserTable extends Migration
             ...$this->versionColumns(),
             ...$this->timestampColumns(),
             ...$this->blameColumns(),
-            ...$this->softDeleteColumns(),
+            'deleted_at' => $this->timestamptz(),
         ]);
         $this->execute("ALTER TABLE {{%user}} ADD CONSTRAINT user_status_check CHECK (status IN ('inactive', 'active', 'disabled'))");
         $this->execute('CREATE UNIQUE INDEX user_email_unique ON {{%user}} (email) WHERE deleted_at IS NULL');

@@ -23,8 +23,8 @@ use yii\db\ActiveRecord;
  *   and a column that must start afresh (a position, so the copy goes last) is passed as null.
  * - $relations: hasOne or hasMany relations whose records belong to this one: their foreign key
  *   points at this record's primary key, with no via(). Each record the relation returns is copied
- *   and pointed at the copy, so a relation that leaves records out (soft-deleted ones) leaves them
- *   behind. One with its own CloneableBehavior is copied with its own $fields and $relations, so
+ *   and pointed at the copy, so a relation that leaves records out (a condition, `notDeleted()`)
+ *   leaves them behind. One with its own CloneableBehavior is copied with its own $fields and $relations, so
  *   nested records follow; one without gets every column.
  * - Events: EVENT_BEFORE_CLONE (a ModelEvent) before the copy is saved (setting $isValid to false
  *   cancels the clone), EVENT_AFTER_CLONE once the copy and its related copies are saved. Both run
