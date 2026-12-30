@@ -28,6 +28,7 @@ use yii\db\ActiveQuery;
  * @property string $updated_at
  * @property int|null $created_by
  * @property int|null $updated_by
+ * @property-read OrderStatus $orderStatus
  * @property-read Customer|null $customer
  * @property-read list<OrderLine> $lines
  */
@@ -43,18 +44,7 @@ final class Order extends WorkspaceRecord
         return 'version';
     }
 
-    /**
-     * Orders with everything their page shows: the customer, and the lines with their products
-     * and the products' stock, in four queries whatever the number of lines.
-     *
-     * @return ActiveQuery<self>
-     */
-    public static function findWithLines(): ActiveQuery
-    {
-        return self::find()->with(['customer', 'lines.product.balance']);
-    }
-
-    public function orderStatus(): OrderStatus
+    public function getOrderStatus(): OrderStatus
     {
         return OrderStatus::from($this->status);
     }
