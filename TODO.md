@@ -44,3 +44,33 @@ The idea: a console command (`./yii openapi/export`, say) that builds the descri
 - **Lists** in the API's page shape (`items`, `_links`, `_meta`), with `page`, `limit`, `sort`, `fields`, `q` and the search model's filters as query parameters.
 
 To decide: whether it's worth it against hand-written types (how many endpoints the projects built on the template have), how much it reads by reflection at run time against static analysis (PHPStan's or nikic/php-parser's, which can see closures' return types), and whether to bring back the committed `openapi.json` with a drift check, the generated frontend types and `/api/docs`.
+
+## Efficient lists: narrowed selects and eager loading from `fields` and `expand`
+
+In Yii 2's REST API, `fields` and `expand` only decide what the serializer puts in the JSON; they are not database instructions. Left alone, a list runs `SELECT *` (`?fields=id,name` still reads every column and drops the rest in PHP, which matters for wide text or jsonb rows), and loads each expanded relation lazily, one query per row: `?expand=category` on a page of 100 products costs 1 + 100 queries, where `with()` makes it 2 (one per relation path, not per row).
+
+The template's `core/base/SearchModel` did both automatically for every list. It selected the requested `fields` that were columns, plus the primary key. It eager-loaded the root of each `expand` name that was a relation. It checked both lists against `fields()` and `extraFields()` (a 422 on an unknown name, since the names reached SQL). And it searched `q` with `ilike` over `searchColumns()`. It was removed because serializer fields aren't columns, and guessing one from the other got Stockroom's own lists wrong:
+
+- **Fields computed from other columns.** `Product.low_stock` is computed from `min_stock` and `balance`: `?fields=id,low_stock` selected only `id`, so `min_stock` was null and `low_stock` was wrong.
+- **Belongs-to relations.** `?fields=id&expand=category` didn't select `category_id`, so the eager load found no category: `category: null`. The same went for `Order.customer`, `OrderLine.product` and `StockMovement.product`. A narrowed select needs the link columns on both sides.
+- **Nested paths.** Only the root was eager-loaded: `expand=lines.product` loaded `lines`, then each product lazily. `StockMovementSearch` patched it by hand (`with('product.balance')`).
+- **Extras that aren't relations.** `User`'s `roles` and `permissions` are getters that ask the auth manager once per user. No `with()` helps.
+- **The serializer's syntax.** `fields=id,tags.label&expand=tags` is valid for Yii (each tag shows only `label`), and the validator rejected it.
+
+Now each search model in `modules/v1/<feature>/searches/` is a plain `yii\base\Model`: its own `q` and filters, and the `with()` its list needs, always (one extra query per page when a client doesn't expand). Lists read every column. Unknown `fields`/`expand` names are ignored, as Yii does.
+
+The design to bring back when a list needs it:
+
+- **Layers.** The search model parses and validates the query string (`q`, `fields`, `expand`, filters). `ActiveQuery` builds the SQL with scopes. `ActiveRecord` describes attributes, relations, `fields()`/`extraFields()` and computed values. The serializer builds the JSON. The query layer optimizes for what the serializer will need, without becoming the serializer.
+- **Scopes on the base `ActiveQuery`**, qualified with the query's real alias, as `notDeleted()` is. Keep it small; domain scopes go in per-model query classes (`ProductQuery`), Yii's own pattern.
+  - `selectFields($fields, $expand)`: always the primary key; the requested columns; the local link columns of each expanded relation; and the columns each computed field declares.
+  - `withExpand($expand)`: `with()` keeping nested paths (`lines.product`), checked segment by segment (an unknown path is a 422, not a 500). It could take a select per relation (`'category' => fn($q) => $q->select(['id', 'name'])`), which must keep the related side's link columns.
+  - `searchIn($term, $columns)`: no condition without a term or columns. `ilike` is PostgreSQL's; say so.
+- **Fields that aren't columns.** Plain attributes can be found automatically (`getTableSchema()`). A field computed from other columns or relations (`low_stock`, `on_hand`) needs a small declared map of what it reads. Build that only when a list needs narrowed selects. `fields=*` is explicit: no narrowing (Yii's `extractRootFields()` turns it into nothing, which would select only the key).
+- **Extras that aren't relations.** Getters and aggregates (`User::roles`, a stock total) need a per-list load: a correlated subquery in `addSelect()`, or one grouped query over the page's keys. A `limit()` inside an eager-loaded has-many limits the whole related query, not each parent's rows: a per-parent limit needs a window function.
+- **Pages.** `ActiveController` pages 20 rows by default, 100 at most. A sort on a column that isn't unique (`defaultOrder` by `name` for products, categories and customers) needs `id` as a tie-breaker, or rows can move between pages. Exports and jobs use `batch()`/`each()` with `with()`, never `all()`. Use keyset pagination if offset pages drift on large, busy lists.
+- **Tests first.** Before building it, add a functional test that lists a full page of products, each with a category and stock movements, and asserts both the response and the query count. Then a change to `fields()` or `extraFields()` can't bring back N+1 unnoticed. Test the link columns for belongs-to and has-many relations, composite keys, `via()` and `viaTable()`.
+- **Model metadata.** The names in `fields()`/`extraFields()` (a static `fieldNames()`/`extraFieldNames()` on `ActiveRecord`, from a fresh instance) only make sense as long as those methods are the API's contract. That couples the table to the API, and assumes a new instance's `fields()` don't depend on its state.
+- **References.** In the Yii 2 guide, [Active Record: lazy and eager loading](https://www.yiiframework.com/doc/guide/2.0/en/db-active-record#lazy-eager-loading) (with `select()`, `with()` needs the link columns) and [REST resources](https://www.yiiframework.com/doc/guide/2.0/en/rest-resources) (`fields()`, `extraFields()`).
+
+To decide: when a list's rows are wide, or its pages slow, enough to narrow the select; whether endpoints need their own expand policies; and whether unknown `fields`/`expand` names should be a 422 again.
