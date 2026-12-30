@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace tests\Functional;
 
 use app\core\exceptions\ErrorCode;
-use app\domain\users\User;
-use app\domain\users\UserStatus;
+use app\domain\users\enums\UserStatus;
+use app\domain\users\models\User;
 use Override;
 use tests\Support\ApiTestCase;
 use Yii;

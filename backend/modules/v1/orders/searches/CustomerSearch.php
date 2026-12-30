@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
-use app\domain\orders\Customer;
+use app\domain\orders\models\Customer;
 use Override;
 use yii\db\ActiveQuery;
 

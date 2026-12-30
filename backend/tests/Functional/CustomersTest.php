@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\users\Role;
+use app\domain\users\enums\Role;
 use tests\Support\ApiTestCase;
 use tests\Support\DomainFixtures;
 use yii\db\StaleObjectException;

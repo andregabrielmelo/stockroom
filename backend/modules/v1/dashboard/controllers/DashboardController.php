@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace app\modules\v1\dashboard\controllers;
 
 use app\core\rest\Controller;
-use app\domain\catalog\Product;
-use app\domain\inventory\StockBalance;
-use app\domain\inventory\StockMovement;
-use app\domain\orders\Order;
-use app\domain\orders\OrderStatus;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockBalance;
+use app\domain\inventory\models\StockMovement;
+use app\domain\orders\enums\OrderStatus;
+use app\domain\orders\models\Order;
 use Override;
 use yii\db\Expression;
 use yii\filters\AccessControl;

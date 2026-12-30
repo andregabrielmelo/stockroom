@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace tests\Unit;
 
-use app\domain\users\User;
-use app\domain\users\UserServiceInterface;
-use app\domain\users\UserStatus;
+use app\domain\users\enums\UserStatus;
+use app\domain\users\models\User;
+use app\domain\users\services\UserServiceInterface;
 use Override;
 use SensitiveParameter;
 use tests\Support\TestCase;

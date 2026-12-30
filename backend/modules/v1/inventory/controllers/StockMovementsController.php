@@ -6,9 +6,9 @@ namespace app\modules\v1\inventory\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
-use app\domain\inventory\RecordedMovement;
-use app\domain\inventory\StockMovement;
-use app\domain\inventory\StockServiceInterface;
+use app\domain\inventory\models\StockMovement;
+use app\domain\inventory\services\RecordedMovement;
+use app\domain\inventory\services\StockServiceInterface;
 use app\modules\v1\inventory\requests\AdjustmentRequest;
 use app\modules\v1\inventory\requests\ReceiptRequest;
 use app\modules\v1\inventory\searches\StockMovementSearch;

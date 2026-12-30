@@ -6,7 +6,7 @@ namespace app\modules\v1\orders\controllers;
 
 use app\core\rest\ActiveController;
 use app\core\rest\RestoreAction;
-use app\domain\orders\Customer;
+use app\domain\orders\models\Customer;
 use app\modules\v1\orders\searches\CustomerSearch;
 use Override;
 

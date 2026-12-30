@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace app\modules\v1\inventory\requests;
 
-use app\domain\inventory\StockMovement;
+use app\domain\inventory\models\StockMovement;
 use yii\base\Model;
 
 /**

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\catalog\Category;
-use app\domain\catalog\Product;
-use app\domain\inventory\StockBalance;
-use app\domain\users\Role;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Category;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockBalance;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use tests\Support\ApiTestCase;
 use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;

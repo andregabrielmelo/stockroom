@@ -6,7 +6,7 @@ namespace tests\Unit;
 
 use app\core\behaviors\SoftDeleteQueryBehavior;
 use app\core\db\ActiveRecord;
-use app\domain\users\User;
+use app\domain\users\models\User;
 use tests\Support\App\TestFlag;
 use tests\Support\App\TestTag;
 use tests\Support\TestCase;

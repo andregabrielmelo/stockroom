@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace tests\Support;
 
-use app\domain\catalog\Category;
-use app\domain\catalog\Product;
-use app\domain\inventory\StockBalance;
-use app\domain\orders\Customer;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Category;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockBalance;
+use app\domain\orders\models\Customer;
+use app\domain\workspaces\models\Workspace;
 
 /**
  * Catalog rows and workspaces for the domain tests, saved in the current workspace.

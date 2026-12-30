@@ -6,7 +6,7 @@ namespace app\modules\v1\users\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\Controller;
-use app\domain\users\User;
+use app\domain\users\models\User;
 use Yii;
 use yii\db\Exception;
 use yii\web\UnauthorizedHttpException;

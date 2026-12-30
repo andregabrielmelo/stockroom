@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\catalog\Product;
-use app\domain\inventory\StockBalance;
-use app\domain\inventory\StockMovement;
-use app\domain\inventory\StockReservation;
-use app\domain\users\Role;
-use app\domain\users\User;
-use app\domain\workspaces\DemoDataInterface;
-use app\domain\workspaces\GuestServiceInterface;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockBalance;
+use app\domain\inventory\models\StockMovement;
+use app\domain\inventory\models\StockReservation;
+use app\domain\users\enums\Role;
+use app\domain\users\models\User;
+use app\domain\workspaces\models\Workspace;
+use app\domain\workspaces\services\DemoDataInterface;
+use app\domain\workspaces\services\GuestServiceInterface;
 use app\modules\v1\auth\controllers\AuthController;
 use tests\Support\ApiTestCase;
 use tests\Support\DomainFixtures;

@@ -6,7 +6,7 @@ namespace app\modules\v1\catalog\controllers;
 
 use app\core\rest\ActiveController;
 use app\core\rest\RestoreAction;
-use app\domain\catalog\Category;
+use app\domain\catalog\models\Category;
 use app\modules\v1\catalog\searches\CategorySearch;
 use Override;
 

@@ -6,8 +6,8 @@ namespace app\modules\v1\orders\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
-use app\domain\orders\Order;
-use app\domain\orders\OrderServiceInterface;
+use app\domain\orders\models\Order;
+use app\domain\orders\services\OrderServiceInterface;
 use app\modules\v1\orders\requests\OrderRequest;
 use app\modules\v1\orders\requests\VersionRequest;
 use app\modules\v1\orders\searches\OrderSearch;

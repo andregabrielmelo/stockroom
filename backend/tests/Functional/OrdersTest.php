@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\catalog\Product;
-use app\domain\inventory\StockMovement;
-use app\domain\inventory\StockReservation;
-use app\domain\orders\Order;
-use app\domain\users\Role;
-use app\domain\workspaces\Workspace;
+use app\domain\catalog\models\Product;
+use app\domain\inventory\models\StockMovement;
+use app\domain\inventory\models\StockReservation;
+use app\domain\orders\models\Order;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use tests\Support\ApiTestCase;
 use tests\Support\CountsQueries;
 use tests\Support\DomainFixtures;

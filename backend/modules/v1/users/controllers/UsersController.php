@@ -6,9 +6,9 @@ namespace app\modules\v1\users\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
-use app\domain\users\User;
-use app\domain\users\UserActiveQuery;
-use app\domain\users\UserServiceInterface;
+use app\domain\users\models\User;
+use app\domain\users\queries\UserActiveQuery;
+use app\domain\users\services\UserServiceInterface;
 use app\modules\v1\users\requests\UserRequest;
 use app\modules\v1\users\searches\UserSearch;
 use Override;

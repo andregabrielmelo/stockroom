@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace app\commands;
 
-use app\domain\workspaces\DemoDataInterface;
-use app\domain\workspaces\GuestServiceInterface;
-use app\domain\workspaces\Workspace;
+use app\domain\workspaces\models\Workspace;
+use app\domain\workspaces\services\DemoDataInterface;
+use app\domain\workspaces\services\GuestServiceInterface;
 use Yii;
 use yii\console\Controller;
 use yii\console\ExitCode;
