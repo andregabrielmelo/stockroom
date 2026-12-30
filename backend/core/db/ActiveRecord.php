@@ -37,10 +37,8 @@ use yii\db\ActiveRecord as YiiActiveRecord;
  * }
  * ```
  *
- * delete() removes the row, as Yii's does. A model that keeps deleted rows (User) overrides it and
- * notDeletedCondition() and deletedCondition(), which ActiveQuery's notDeleted() and deleted() add;
- * here they add nothing. find() returns every row; ActiveController and UserSearch add
- * notDeleted(), so the API never shows a deleted row (ADR 025).
+ * find() returns every row and delete() removes it, as Yii's do. A model that keeps its deleted
+ * rows attaches SoftDeleteBehavior, and SoftDeleteQueryBehavior to its query (ADR 027).
  *
  * A model with a `version` column returns it from optimisticLock() and defaults it to 0 in its
  * rules (a new record doesn't load the column's default); a stale update throws
@@ -57,28 +55,6 @@ abstract class ActiveRecord extends YiiActiveRecord
     {
         /** @var ActiveQuery<static> */
         return Yii::createObject(ActiveQuery::class, [static::class]);
-    }
-
-    /**
-     * The condition ActiveQuery::notDeleted() adds, its columns qualified with $alias; null when
-     * every row counts. A model that keeps deleted rows overrides it.
-     *
-     * @return array<mixed>|null
-     */
-    public static function notDeletedCondition(string $alias): ?array
-    {
-        return null;
-    }
-
-    /**
-     * The condition ActiveQuery::deleted() adds, its columns qualified with $alias; null when no
-     * row is deleted. A model that keeps deleted rows overrides it.
-     *
-     * @return array<mixed>|null
-     */
-    public static function deletedCondition(string $alias): ?array
-    {
-        return null;
     }
 
     /**

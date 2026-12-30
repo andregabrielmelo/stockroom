@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace tests\Unit;
 
+use app\core\behaviors\SoftDeleteQueryBehavior;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
+use app\domain\users\User;
 use tests\Support\App\TestFlag;
 use tests\Support\App\TestTag;
 use tests\Support\TestCase;
+use yii\base\InvalidConfigException;
 use yii\data\ActiveDataProvider;
 
 /**
- * ActiveQuery's scopes: find() returns every row, notDeleted() and deleted() narrow it with the
- * model's conditions, qualified with the query's alias.
+ * SoftDeleteQueryBehavior's scopes: find() returns every row, notDeleted() and deleted() narrow
+ * it with the conditions of the model's SoftDeleteBehavior, qualified with the query's alias.
  */
-final class ActiveQueryTest extends TestCase
+final class SoftDeleteQueryBehaviorTest extends TestCase
 {
     public function testFindReturnsEveryRowAndTheScopesNarrowIt(): void
     {
@@ -36,13 +39,12 @@ final class ActiveQueryTest extends TestCase
         $this->assertStringContainsString('"f"."is_deleted"', $query->createCommand()->getRawSql());
     }
 
-    public function testAModelWithoutConditionsHasNoDeletedRows(): void
+    public function testATimeIsDeletedWhenItIsSet(): void
     {
-        $tag = new TestTag(['label' => 'fruta']);
-        $tag->save();
+        $sql = User::find()->deleted()->createCommand()->getRawSql();
 
-        $this->assertSame([$tag->id], $this->ids(TestTag::find()->notDeleted()->andWhere(['id' => $tag->id])));
-        $this->assertSame([], $this->ids(TestTag::find()->deleted()->andWhere(['id' => $tag->id])));
+        $this->assertStringContainsString('NOT ("user"."deleted_at" IS NULL)', $sql);
+        $this->assertStringContainsString('"user"."deleted_at" IS NULL', User::find()->notDeleted()->createCommand()->getRawSql());
     }
 
     public function testADataProviderCountsWhatItLists(): void
@@ -54,6 +56,15 @@ final class ActiveQueryTest extends TestCase
         $this->assertCount(1, $provider->getModels());
     }
 
+    public function testTheModelNeedsASoftDeleteBehavior(): void
+    {
+        $behavior = new SoftDeleteQueryBehavior();
+        TestTag::find()->attachBehavior(SoftDeleteQueryBehavior::NAME, $behavior);
+
+        $this->expectException(InvalidConfigException::class);
+        $behavior->notDeleted();
+    }
+
     /**
      * A kept flag and a deleted one.
      *
@@ -61,11 +72,11 @@ final class ActiveQueryTest extends TestCase
      */
     private function flags(string $kept, string $deleted): array
     {
-        // Set the flag: a new record doesn't load the column's default, and null isn't false.
-        $first = new TestFlag(['name' => $kept, 'is_deleted' => false]);
+        $first = new TestFlag(['name' => $kept]);
         $this->assertTrue($first->save());
-        $second = new TestFlag(['name' => $deleted, 'is_deleted' => true]);
+        $second = new TestFlag(['name' => $deleted]);
         $this->assertTrue($second->save());
+        $this->assertTrue($second->softDelete());
 
         return [$first, $second];
     }

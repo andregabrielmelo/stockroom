@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\core\rest;
 
 use app\core\base\SearchModel;
+use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
 use Yii;
@@ -23,13 +24,13 @@ use yii\web\NotFoundHttpException;
 
 /**
  * CRUD endpoints for one model, with Yii's actions: index (paginated, sorted, searchable), view,
- * create, update and delete (the model's delete(): User keeps the row).
+ * create, update and delete (the model's delete()).
  *
  * - Lists: `page`, `limit` (default 20, at most 100) and `sort` (`-created_at,name`); `q`, the
  *   filters and the eager-loaded relations come from $searchModelClass, and `fields` and `expand`
- *   only shape the serialized items. Deleted rows a model keeps are never listed, and view, update
- *   and delete answer 404 for them (findModel(), the default index query and the search models add
- *   ActiveQuery::notDeleted()).
+ *   only shape the serialized items.
+ * - Records: findModel() and the plain index (no $searchModelClass) start from query(), every row
+ *   by default. A controller that hides some (deleted users) overrides it.
  * - Permissions: `<resource>:read` for index and view, `<resource>:write` for the rest
  *   (getPermissionActions() changes the mapping), checked by Yii's AccessControl filter before the
  *   action runs. Without a $resource every action is forbidden. checkAccess() is Yii's hook for
@@ -137,7 +138,7 @@ abstract class ActiveController extends Controller
         if ($this->searchModelClass !== null) {
             $dataProvider = Yii::createObject($this->searchModelClass)->search(Yii::$app->request->queryParams);
         } else {
-            $dataProvider = new ActiveDataProvider(['query' => $this->modelClass::find()->notDeleted()]);
+            $dataProvider = new ActiveDataProvider(['query' => $this->query()]);
         }
 
         $dataProvider->setPagination([
@@ -157,8 +158,8 @@ abstract class ActiveController extends Controller
     }
 
     /**
-     * The record an action works on, by its key (`1`, or `1,2` for a composite key); a
-     * deleted record the model keeps (a deleted user) is not found.
+     * The record an action works on, by its key (`1`, or `1,2` for a composite key), among the
+     * rows query() returns.
      *
      * @return T
      *
@@ -170,12 +171,24 @@ abstract class ActiveController extends Controller
         $keys = $this->modelClass::primaryKey();
         $values = count($keys) > 1 ? explode(',', $id) : [$id];
         $model = count($keys) === count($values)
-            ? $this->modelClass::find()->notDeleted()->andWhere(array_combine($keys, $values))->one()
+            ? $this->query()->andWhere(array_combine($keys, $values))->one()
             : null;
 
         return $model instanceof $this->modelClass
             ? $model
             : throw new NotFoundHttpException(Yii::t('app/error', 'This item doesn\'t exist.'));
+    }
+
+    /**
+     * The rows the actions may reach: every row of the model; override to leave some out.
+     *
+     * @return ActiveQuery<T>
+     *
+     * @throws InvalidConfigException
+     */
+    protected function query(): ActiveQuery
+    {
+        return $this->modelClass::find();
     }
 
     /**

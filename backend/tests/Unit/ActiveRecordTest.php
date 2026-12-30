@@ -86,7 +86,6 @@ final class ActiveRecordTest extends TestCase
         $this->assertSame(1, $tag->delete());
         $this->assertNull(TestTag::findOne($tag->id));
         $this->assertSame(0, (int) TestTag::find()->count());
-        $this->assertSame(0, (int) TestTag::find()->deleted()->count());
     }
 
     private function item(string $name): TestItem

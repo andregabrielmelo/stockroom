@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\domain\users;
 
+use app\core\behaviors\SoftDeleteBehavior;
 use app\core\db\ActiveRecord;
 use app\core\helpers\DateHelper;
 use app\domain\workspaces\Workspace;
@@ -54,6 +55,8 @@ use yii\web\IdentityInterface;
  * @property-read list<string> $permissions
  * @property-read bool $isActive
  * @property-read array{class-string, string, int} $rateLimitKey
+ *
+ * @mixin SoftDeleteBehavior
  */
 class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
 {
@@ -87,21 +90,15 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
     }
 
     /**
-     * @return array<mixed>
+     * Deleted users keep their row (`deleted_at` set), which the blame columns and the audit log
+     * point at (ADR 027).
+     *
+     * @return array<int|string, mixed>
      */
     #[Override]
-    public static function notDeletedCondition(string $alias): array
+    public function behaviors(): array
     {
-        return ["$alias.deleted_at" => null];
-    }
-
-    /**
-     * @return array<mixed>
-     */
-    #[Override]
-    public static function deletedCondition(string $alias): array
-    {
-        return ['not', ["$alias.deleted_at" => null]];
+        return [...parent::behaviors(), SoftDeleteBehavior::NAME => SoftDeleteBehavior::class];
     }
 
     /**
@@ -157,10 +154,9 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
     }
 
     /**
-     * Marks the user deleted instead of removing the row, which the blame columns and the audit
-     * log point at; the email address is free again (`user_email_unique` covers only rows without
-     * `deleted_at`). Saved as an update, so `updated_at` and `updated_by` change with it and the
-     * audit log records it.
+     * Soft-deletes the user instead of removing the row; the email address is free again
+     * (`user_email_unique` covers only rows without `deleted_at`). The audit log records it as an
+     * update.
      *
      * @return false|int 1|false
      *
@@ -169,9 +165,7 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
     #[Override]
     public function delete(): false|int
     {
-        $this->deleted_at = self::now();
-
-        return $this->save(false, ['deleted_at', 'updated_at', 'updated_by']) ? 1 : false;
+        return $this->softDelete() ? 1 : false;
     }
 
     /**
@@ -202,7 +196,7 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
             [['name'], 'string', 'max' => 100],
             [['email'], 'string', 'max' => 255],
             [['email'], 'email'],
-            [['email'], 'unique', 'filter' => ['deleted_at' => null], 'message' => Yii::t('app/error', 'This email address is already in use.')],
+            [['email'], 'unique', 'filter' => static fn(UserActiveQuery $query): UserActiveQuery => $query->notDeleted(), 'message' => Yii::t('app/error', 'This email address is already in use.')],
             // The column's default, so a new user answers with it (a new record doesn't load defaults).
             [['status'], 'default', 'value' => UserStatus::Inactive->value],
             [['status'], 'in', 'range' => UserStatus::values()],
@@ -286,7 +280,7 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
 
     public function getIsActive(): bool
     {
-        return $this->status === UserStatus::Active->value && $this->deleted_at === null;
+        return $this->status === UserStatus::Active->value && !$this->getIsDeleted();
     }
 
     public function validatePassword(#[SensitiveParameter] string $password): bool

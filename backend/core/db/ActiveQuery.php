@@ -4,80 +4,14 @@ declare(strict_types=1);
 
 namespace app\core\db;
 
-use InvalidArgumentException;
-use Override;
 use yii\db\ActiveQuery as YiiActiveQuery;
 
 /**
- * The query every core ActiveRecord returns from find(). find() returns every row, deleted or
- * not, as Yii's does; the scopes for models that keep deleted rows (User) are opt-in:
- *
- * ```php
- * User::find()->all();               // every row
- * User::find()->notDeleted()->all(); // rows that aren't deleted
- * User::find()->deleted()->all();    // only deleted rows
- * ```
- *
- * The conditions come from the model (ActiveRecord::notDeletedCondition() and
- * deletedCondition()), qualified with the query's alias when the scope is added: call alias()
- * before the scope. On a model without them, notDeleted() keeps every row and deleted() none.
- * ActiveController and UserSearch add notDeleted(), so the REST endpoints never show a deleted
- * row.
+ * The query every core ActiveRecord returns from find(): Yii's, every row. A model's own query
+ * class extends it to add scopes (`UserActiveQuery::active()`), or behaviors
+ * (SoftDeleteQueryBehavior's notDeleted() and deleted(), ADR 027).
  *
  * @template T of ActiveRecord|array = ActiveRecord|array<array-key, mixed>
  * @extends YiiActiveQuery<T>
  */
-class ActiveQuery extends YiiActiveQuery
-{
-    /**
-     * Fails fast when the model isn't a core ActiveRecord: the scopes need its conditions.
-     */
-    #[Override]
-    public function init(): void
-    {
-        parent::init();
-        $this->recordClass();
-    }
-
-    /**
-     * Only rows that are not deleted; every row when the model keeps no deleted rows.
-     *
-     * @return $this
-     */
-    public function notDeleted(): static
-    {
-        $condition = $this->recordClass()::notDeletedCondition($this->tableAlias());
-
-        return $condition === null ? $this : $this->andWhere($condition);
-    }
-
-    /**
-     * Only deleted rows; none when the model keeps no deleted rows.
-     *
-     * @return $this
-     */
-    public function deleted(): static
-    {
-        return $this->andWhere($this->recordClass()::deletedCondition($this->tableAlias()) ?? '1 = 0');
-    }
-
-    /**
-     * @return class-string<ActiveRecord>
-     */
-    private function recordClass(): string
-    {
-        $modelClass = $this->modelClass;
-        if (!is_a($modelClass, ActiveRecord::class, true)) {
-            throw new InvalidArgumentException('The $modelClass must be a subclass of ' . ActiveRecord::class . '.');
-        }
-
-        return $modelClass;
-    }
-
-    private function tableAlias(): string
-    {
-        [, $alias] = $this->getTableNameAndAlias();
-
-        return $alias;
-    }
-}
+class ActiveQuery extends YiiActiveQuery {}
