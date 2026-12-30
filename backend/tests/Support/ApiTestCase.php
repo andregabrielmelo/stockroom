@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace tests\Support;
 
-use app\core\enums\Role;
-use app\core\enums\UserStatus;
-use app\core\models\User;
-use app\core\services\UserServiceInterface;
+use app\domain\users\Role;
+use app\domain\users\User;
+use app\domain\users\UserServiceInterface;
+use app\domain\users\UserStatus;
 use Exception;
 use Override;
 use RuntimeException;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace app\modules\v1\catalog\controllers;
 
-use app\core\models\Category;
 use app\core\rest\ActiveController;
+use app\domain\catalog\Category;
 use app\modules\v1\catalog\searches\CategorySearch;
 use Override;
 

@@ -6,8 +6,8 @@ namespace app\modules\v1\catalog\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\models\Product;
-use app\core\models\StockBalance;
+use app\domain\catalog\Product;
+use app\domain\inventory\StockBalance;
 use Override;
 use yii\data\ActiveDataProvider;
 use yii\db\Expression;

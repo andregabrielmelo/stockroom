@@ -6,7 +6,7 @@ namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\models\Customer;
+use app\domain\orders\Customer;
 use Override;
 use yii\data\ActiveDataProvider;
 

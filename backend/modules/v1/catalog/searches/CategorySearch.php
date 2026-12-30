@@ -6,7 +6,7 @@ namespace app\modules\v1\catalog\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\models\Category;
+use app\domain\catalog\Category;
 use Override;
 use yii\data\ActiveDataProvider;
 

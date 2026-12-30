@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\controllers;
 
 use app\core\exceptions\ValidationException;
-use app\core\models\Order;
 use app\core\rest\ActiveController;
-use app\core\services\OrderServiceInterface;
+use app\domain\orders\Order;
+use app\domain\orders\OrderServiceInterface;
 use app\modules\v1\orders\requests\OrderRequest;
 use app\modules\v1\orders\requests\VersionRequest;
 use app\modules\v1\orders\searches\OrderSearch;

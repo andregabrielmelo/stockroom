@@ -6,9 +6,9 @@ namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
 use app\core\db\ActiveQuery;
-use app\core\enums\OrderStatus;
-use app\core\models\Customer;
-use app\core\models\Order;
+use app\domain\orders\Customer;
+use app\domain\orders\Order;
+use app\domain\orders\OrderStatus;
 use Override;
 use yii\data\ActiveDataProvider;
 

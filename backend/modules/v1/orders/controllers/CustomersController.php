@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace app\modules\v1\orders\controllers;
 
-use app\core\models\Customer;
 use app\core\rest\ActiveController;
+use app\domain\orders\Customer;
 use app\modules\v1\orders\searches\CustomerSearch;
 use Override;
 

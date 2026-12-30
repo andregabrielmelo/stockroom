@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace tests\Support;
 
-use app\core\models\Workspace;
+use app\domain\workspaces\Workspace;
 use Override;
 use PHPUnit\Framework\TestCase as PhpUnitTestCase;
 use Yii;

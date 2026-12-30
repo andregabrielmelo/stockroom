@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace app\modules\v1\inventory\controllers;
 
 use app\core\exceptions\ValidationException;
-use app\core\models\StockMovement;
 use app\core\rest\ActiveController;
-use app\core\services\RecordedMovement;
-use app\core\services\StockServiceInterface;
+use app\domain\inventory\RecordedMovement;
+use app\domain\inventory\StockMovement;
+use app\domain\inventory\StockServiceInterface;
 use app\modules\v1\inventory\requests\AdjustmentRequest;
 use app\modules\v1\inventory\requests\ReceiptRequest;
 use app\modules\v1\inventory\searches\StockMovementSearch;

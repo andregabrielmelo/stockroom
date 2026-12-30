@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\core\models\StockBalance;
-use app\core\models\StockReservation;
-use app\core\models\Workspace;
-use app\core\services\OrderServiceInterface;
+use app\domain\inventory\StockBalance;
+use app\domain\inventory\StockReservation;
+use app\domain\orders\OrderServiceInterface;
+use app\domain\workspaces\Workspace;
 use Override;
 use RuntimeException;
 use tests\Support\DomainFixtures;

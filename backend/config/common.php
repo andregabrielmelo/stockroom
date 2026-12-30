@@ -8,21 +8,21 @@ declare(strict_types=1);
  * fails when one isn't set; there are no *-local.php files to copy.
  */
 
-use app\core\components\CurrentWorkspace;
 use app\core\components\RequestId;
 use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
-use app\core\services\DemoData;
-use app\core\services\DemoDataInterface;
-use app\core\services\GuestService;
-use app\core\services\GuestServiceInterface;
-use app\core\services\OrderService;
-use app\core\services\OrderServiceInterface;
-use app\core\services\StockService;
-use app\core\services\StockServiceInterface;
-use app\core\services\UserService;
-use app\core\services\UserServiceInterface;
+use app\domain\inventory\StockService;
+use app\domain\inventory\StockServiceInterface;
+use app\domain\orders\OrderService;
+use app\domain\orders\OrderServiceInterface;
+use app\domain\users\UserService;
+use app\domain\users\UserServiceInterface;
+use app\domain\workspaces\CurrentWorkspace;
+use app\domain\workspaces\DemoData;
+use app\domain\workspaces\DemoDataInterface;
+use app\domain\workspaces\GuestService;
+use app\domain\workspaces\GuestServiceInterface;
 use yii\db\Connection;
 use yii\gii\generators\model\Generator as ModelGenerator;
 use yii\gii\Module as GiiModule;
@@ -189,9 +189,10 @@ if (YII_ENV_DEV) {
         'generators' => [
             'model' => [
                 'class' => ModelGenerator::class,
-                'ns' => 'app\\core\\models',
+                // Pass the feature's namespace: --ns='app\domain\<feature>' (ADR 026).
+                'ns' => 'app\\domain',
                 'baseClass' => ActiveRecord::class,
-                'queryNs' => 'app\\core\\models',
+                'queryNs' => 'app\\domain',
                 'queryBaseClass' => ActiveQuery::class,
                 'singularize' => true,
                 'useClassConstant' => true,

@@ -1,4 +1,4 @@
-// Shapes of the API's /api/v1/stock-movements endpoints (app\core\models\StockMovement's fields(),
+// Shapes of the API's /api/v1/stock-movements endpoints (app\domain\inventory\StockMovement's fields(),
 // ReceiptRequest and AdjustmentRequest), and the few product fields the stock pages show.
 
 import type { Page } from '../../../shared/types/page';

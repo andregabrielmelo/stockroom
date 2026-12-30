@@ -1,5 +1,5 @@
 /**
- * API permissions, granted by the user's roles. Mirrors the backend's app\core\enums\Permission.
+ * API permissions, granted by the user's roles. Mirrors the backend's app\domain\users\Permission.
  * The UI uses these only to show or hide actions; the API enforces every one of them itself.
  */
 export const Permission = {
