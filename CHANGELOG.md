@@ -4,6 +4,10 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.5.0 (2026-12-31)
+
+- **`PermissionResource` is now `Resource`** (`app\domain\users\enums\Resource`): the enum an `ActiveController`'s `$resource` takes, renamed to read as the property does. Its cases and values are unchanged, so the permissions, the roles and the API stay as they were; no `rbac/sync` needed.
+
 ## 0.4.0 (2026-12-31)
 
 - **Searches ignore accents:** `q` on every list matches through PostgreSQL's `unaccent` (`SearchModel::textMatches()`), so "sao joao" finds "São João".

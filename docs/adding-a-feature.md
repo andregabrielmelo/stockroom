@@ -180,10 +180,10 @@ Business rules that span more than one model, or that aren't about one record's 
 
 ## 3. The permissions
 
-Permissions are `<resource>:<action>` cases of `app\domain\users\enums\Permission`, and each `<resource>` is a case of `PermissionResource` next to it (`PermissionResourceTest` checks they match). An `ActiveController` with `$resource = PermissionResource::Projects` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
+Permissions are `<resource>:<action>` cases of `app\domain\users\enums\Permission`, and each `<resource>` is a case of `Resource` next to it (`ResourceTest` checks they match). An `ActiveController` with `$resource = Resource::Projects` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
 
 ```php
-// domain/users/enums/PermissionResource.php
+// domain/users/enums/Resource.php
 case Projects = 'projects';
 
 // domain/users/enums/Permission.php
@@ -274,7 +274,7 @@ namespace app\modules\v1\projects\controllers;
 
 use app\core\rest\ActiveController;
 use app\domain\projects\models\Project;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use app\modules\v1\projects\searches\ProjectSearch;
 use BackedEnum;
 use Override;
@@ -291,7 +291,7 @@ final class ProjectsController extends ActiveController
     #[Override]
     public ?string $searchModelClass = ProjectSearch::class;
     #[Override]
-    public ?BackedEnum $resource = PermissionResource::Projects;
+    public ?BackedEnum $resource = Resource::Projects;
 }
 ```
 

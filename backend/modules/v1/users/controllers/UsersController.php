@@ -6,7 +6,7 @@ namespace app\modules\v1\users\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use app\domain\users\models\User;
 use app\domain\users\queries\UserActiveQuery;
 use app\domain\users\services\UserServiceInterface;
@@ -36,7 +36,7 @@ final class UsersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = UserSearch::class;
     #[Override]
-    public ?BackedEnum $resource = PermissionResource::Users;
+    public ?BackedEnum $resource = Resource::Users;
 
     /**
      * @param array<string, mixed> $config

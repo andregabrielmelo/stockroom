@@ -7,7 +7,7 @@ namespace app\modules\v1\catalog\controllers;
 use app\core\rest\ActiveController;
 use app\core\rest\RestoreAction;
 use app\domain\catalog\models\Product;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use app\modules\v1\catalog\searches\ProductSearch;
 use BackedEnum;
 use Override;
@@ -28,7 +28,7 @@ final class ProductsController extends ActiveController
     #[Override]
     public ?string $searchModelClass = ProductSearch::class;
     #[Override]
-    public ?BackedEnum $resource = PermissionResource::Products;
+    public ?BackedEnum $resource = Resource::Products;
     #[Override]
     public array $defaultOrder = ['name' => SORT_ASC];
 
