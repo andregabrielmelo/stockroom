@@ -74,7 +74,7 @@ export interface Order {
 
 export type OrderPage = Page<Order>;
 
-/** POST /api/v1/orders (a new draft) and PATCH /api/v1/orders/{id} (drafts only; `version` required). */
+/** POST /api/v1/orders (a new draft) and PATCH /api/v1/orders/{id} (drafts only; send `version`). */
 export interface OrderRequest {
   customer_id: number;
   version?: number;
