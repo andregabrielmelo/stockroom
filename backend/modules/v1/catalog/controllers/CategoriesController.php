@@ -7,7 +7,9 @@ namespace app\modules\v1\catalog\controllers;
 use app\core\rest\ActiveController;
 use app\core\rest\RestoreAction;
 use app\domain\catalog\models\Category;
+use app\domain\users\enums\PermissionResource;
 use app\modules\v1\catalog\searches\CategorySearch;
+use BackedEnum;
 use Override;
 
 /**
@@ -25,7 +27,7 @@ final class CategoriesController extends ActiveController
     #[Override]
     public ?string $searchModelClass = CategorySearch::class;
     #[Override]
-    public ?string $resource = 'categories';
+    public ?BackedEnum $resource = PermissionResource::Categories;
     #[Override]
     public array $defaultOrder = ['name' => SORT_ASC];
 

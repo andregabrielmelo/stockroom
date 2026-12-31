@@ -108,6 +108,21 @@ Whichever it is, add a functional test that sends `42` as JSON to an endpoint th
 
 To decide: 400 (`BadRequestHttpException`, the body isn't the shape the API takes) or 422 (a validation error with no field), and which layer checks it.
 
+## A reusable pessimistic lock: `SELECT ... FOR UPDATE` from a query
+
+`StockService::lockBalances()` locks stock balances by building its query's SQL, appending `FOR UPDATE` and running it with `findBySql()`, since Yii 2's `Query` has no locking clause ([ADR 022](docs/adr/022-physical-and-reserved-stock.md)). It is the only row lock today: `OrderService` locks through it, and `ConcurrentConfirmTest` checks that two confirms wait for each other. A second table that needs row locks would copy those lines.
+
+The design, when it's worth doing:
+
+- **`core/behaviors/LockQueryBehavior`**, attached to a query class as `SoftDeleteQueryBehavior` is, with `lockAll()` and `lockOne()`: build the query, append `FOR UPDATE`, run it. They run the query instead of returning it, because once `ActiveQuery::$sql` is set, `createCommand()` uses it as is: a condition added after it would be ignored without an error. Both throw a `LogicException` outside a transaction, where the lock would end with the statement.
+- **Lock order.** PostgreSQL takes the locks in `ORDER BY` order. The caller orders by key, so two transactions that lock overlapping rows wait for each other instead of deadlocking. The behavior's doc comment says so.
+- **Stock uses it.** A `StockBalanceQuery` attaches the behavior, and `lockBalances()` becomes `StockBalance::find()->andWhere(...)->orderBy(...)->lockAll()`, keeping its check for a product without a balance.
+- **A query behavior, not a model one.** Yii's `OptimisticLockBehavior` works on one record. A model `lock()` that re-reads one row `FOR UPDATE` would cost stock one query per product, with the order left to the caller. Add it when a single-record lock has a caller.
+- **What it doesn't replace.** The `Idempotency-Key` on receipts and adjustments stays: a lock puts concurrent changes in order, but can't tell a retry from a new request.
+- **Docs and tests.** A unit test on a test model in `tests/Support/App`: `lockAll()` returns the rows in order, the SQL ends with `FOR UPDATE`, and it throws outside a transaction. `ConcurrentConfirmTest` must still pass. Update `backend/README.md`'s `behaviors/` row and ADR 022's `StockService` line.
+
+To decide: do it when a second table needs row locks (an order's transitions, say) or when `lockBalances()` changes. `NOWAIT` and `SKIP LOCKED` only when a caller needs them.
+
 ## Idempotent receipts and adjustments
 
 `POST /api/v1/stock-movements/receipts` and `.../adjustments` each record a movement and change the balance. When a client sends one, the server commits it and the response is lost (a timeout, a dropped connection), the client can't tell whether it worked, and a retry records the change twice. The `Idempotency-Key` that prevented this was removed to keep the ledger simple for now.

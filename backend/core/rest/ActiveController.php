@@ -7,6 +7,7 @@ namespace app\core\rest;
 use app\core\base\SearchModel;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
+use BackedEnum;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
@@ -32,9 +33,10 @@ use yii\web\NotFoundHttpException;
  * - Records: findModel() and the plain index (no $searchModelClass) start from query(), every row
  *   by default. A controller that hides some (deleted users) overrides it.
  * - Permissions: `<resource>:read` for index and view, `<resource>:write` for the rest
- *   (getPermissionActions() changes the mapping), checked by Yii's AccessControl filter before the
- *   action runs. Without a $resource every action is forbidden. checkAccess() is Yii's hook for
- *   rules about one record (it gets the model); it allows everything by default.
+ *   (getPermissionActions() changes the mapping), `<resource>` being the value of the $resource
+ *   enum case, checked by Yii's AccessControl filter before the action runs. Without a $resource
+ *   every action is forbidden. checkAccess() is Yii's hook for rules about one record (it gets
+ *   the model); it allows everything by default.
  *
  * @template T of ActiveRecord
  *
@@ -51,8 +53,11 @@ abstract class ActiveController extends Controller
     /** @var class-string<SearchModel<T>>|null Filters and search for index; null lists every row. */
     public ?string $searchModelClass = null;
 
-    /** The permission prefix: `users` gives users:read and users:write. */
-    public ?string $resource = null;
+    /**
+     * The permission prefix, as a backed enum case: one whose value is `users` gives users:read
+     * and users:write. An enum, not a string, so PHPStan catches a typo that would otherwise answer 403.
+     */
+    public ?BackedEnum $resource = null;
 
     public string $createScenario = Model::SCENARIO_DEFAULT;
     public string $updateScenario = Model::SCENARIO_DEFAULT;
@@ -72,9 +77,10 @@ abstract class ActiveController extends Controller
     public function behaviors(): array
     {
         $rules = [['allow' => true, 'actions' => ['options']]];
-        if ($this->resource !== null) {
+        $resource = $this->resource;
+        if ($resource instanceof BackedEnum) {
             foreach ($this->permissionActions as $permission => $actions) {
-                $rules[] = ['allow' => true, 'actions' => $actions, 'permissions' => ["$this->resource:$permission"]];
+                $rules[] = ['allow' => true, 'actions' => $actions, 'permissions' => ["$resource->value:$permission"]];
             }
         }
 
