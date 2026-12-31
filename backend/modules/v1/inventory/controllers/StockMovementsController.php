@@ -9,9 +9,11 @@ use app\core\rest\ActiveController;
 use app\domain\inventory\models\StockMovement;
 use app\domain\inventory\services\RecordedMovement;
 use app\domain\inventory\services\StockServiceInterface;
+use app\domain\users\enums\PermissionResource;
 use app\modules\v1\inventory\requests\AdjustmentRequest;
 use app\modules\v1\inventory\requests\ReceiptRequest;
 use app\modules\v1\inventory\searches\StockMovementSearch;
+use BackedEnum;
 use Override;
 use Yii;
 use yii\helpers\Url;
@@ -33,7 +35,7 @@ final class StockMovementsController extends ActiveController
     #[Override]
     public ?string $searchModelClass = StockMovementSearch::class;
     #[Override]
-    public ?string $resource = 'stock';
+    public ?BackedEnum $resource = PermissionResource::Stock;
 
     public function __construct(
         $id,

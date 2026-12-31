@@ -7,7 +7,9 @@ namespace app\modules\v1\orders\controllers;
 use app\core\rest\ActiveController;
 use app\core\rest\RestoreAction;
 use app\domain\orders\models\Customer;
+use app\domain\users\enums\PermissionResource;
 use app\modules\v1\orders\searches\CustomerSearch;
+use BackedEnum;
 use Override;
 
 /**
@@ -25,7 +27,7 @@ final class CustomersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = CustomerSearch::class;
     #[Override]
-    public ?string $resource = 'customers';
+    public ?BackedEnum $resource = PermissionResource::Customers;
     #[Override]
     public array $defaultOrder = ['name' => SORT_ASC];
 
