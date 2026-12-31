@@ -8,7 +8,7 @@ use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
 use app\domain\orders\models\Order;
 use app\domain\orders\services\OrderServiceInterface;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use app\modules\v1\orders\requests\CancelRequest;
 use app\modules\v1\orders\requests\ConfirmRequest;
 use app\modules\v1\orders\requests\ShipRequest;
@@ -36,7 +36,7 @@ final class OrdersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = OrderSearch::class;
     #[Override]
-    public ?BackedEnum $resource = PermissionResource::Orders;
+    public ?BackedEnum $resource = Resource::Orders;
 
     public function __construct(
         string $id,

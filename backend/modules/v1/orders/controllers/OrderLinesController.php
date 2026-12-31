@@ -7,7 +7,7 @@ namespace app\modules\v1\orders\controllers;
 use app\core\rest\ActiveController;
 use app\domain\orders\models\Order;
 use app\domain\orders\models\OrderLine;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use BackedEnum;
 use Override;
 use Yii;
@@ -28,7 +28,7 @@ final class OrderLinesController extends ActiveController
     #[Override]
     public string $modelClass = OrderLine::class;
     #[Override]
-    public ?BackedEnum $resource = PermissionResource::Orders;
+    public ?BackedEnum $resource = Resource::Orders;
     #[Override]
     public string $updateScenario = OrderLine::SCENARIO_UPDATE;
 

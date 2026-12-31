@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace tests\Unit;
 
 use app\domain\users\enums\Permission;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use tests\Support\TestCase;
 
 /**
- * PermissionResource lists exactly the `<resource>` parts of the Permission cases, so the two
+ * Resource lists exactly the `<resource>` parts of the Permission cases, so the two
  * enums can't drift apart.
  */
-final class PermissionResourceTest extends TestCase
+final class ResourceTest extends TestCase
 {
     public function testEveryPermissionsResourceIsACase(): void
     {
@@ -21,6 +21,6 @@ final class PermissionResourceTest extends TestCase
             Permission::cases(),
         )));
 
-        $this->assertEqualsCanonicalizing(PermissionResource::values(), $resources);
+        $this->assertEqualsCanonicalizing(Resource::values(), $resources);
     }
 }

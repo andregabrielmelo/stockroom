@@ -8,8 +8,8 @@ use app\core\enums\Values;
 
 /**
  * Every permission, named `<resource>:<action>`. `./yii rbac/sync` writes them to the RBAC
- * tables; an ActiveController with `$resource = PermissionResource::Products` checks products:read
- * and products:write. Each `<resource>` is a PermissionResource case. The frontend's Permission enum mirrors this one.
+ * tables; an ActiveController with `$resource = Resource::Products` checks products:read
+ * and products:write. Each `<resource>` is a Resource case. The frontend's Permission enum mirrors this one.
  */
 enum Permission: string
 {

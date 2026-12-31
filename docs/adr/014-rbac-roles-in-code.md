@@ -9,7 +9,7 @@ Roles and permissions are fixed facts about the application: they should be type
 ## Decision
 
 - **Defined in code**: `Role` and `Permission` enums in `app\domain\users\enums`.
-  - Permissions are `<resource>:<action>` (`users:read`), and `PermissionResource` names the resources.
+  - Permissions are `<resource>:<action>` (`users:read`), and `Resource` names the resources.
   - A role is a set of permissions, given by `Role::permissions()`.
 - **Stored by Yii's `DbManager`**, with tables created by a migration. `./yii rbac/sync` writes the enums to the item tables and removes what they no longer list. It runs when the development `api` container starts, in the production `migrate` job, and before the tests.
 - **A user has one or more roles**, as assignments in `auth_assignment`. `UserService` sets them, validated and saved together with the user. `User`'s read-only `roles` and `permissions` read them.
@@ -20,6 +20,6 @@ Roles and permissions are fixed facts about the application: they should be type
 
 ## Consequences
 
-- A new resource needs a `PermissionResource` case, its permission cases, the roles that get them, and `$resource` on its controller.
+- A new resource needs a `Resource` case, its permission cases, the roles that get them, and `$resource` on its controller.
 - The item tables are only as current as the last `rbac/sync`. A role removed from the enum takes its assignments with it, so move its users first.
 - The frontend's `Permission` mirrors the enum, but the API enforces every check itself.

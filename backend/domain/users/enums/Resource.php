@@ -8,9 +8,9 @@ use app\core\enums\Values;
 
 /**
  * The `<resource>` part of each Permission, and what an ActiveController's `$resource` takes:
- * `PermissionResource::Products` checks products:read and products:write.
+ * `Resource::Products` checks products:read and products:write.
  */
-enum PermissionResource: string
+enum Resource: string
 {
     use Values;
 

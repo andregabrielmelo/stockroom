@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace tests\Support\App;
 
 /**
- * The permission prefix of the test-only endpoints, which aren't in the domain's PermissionResource.
+ * The permission prefix of the test-only endpoints, which aren't in the domain's Resource.
  */
 enum TestResource: string
 {
