@@ -130,7 +130,7 @@ final class JwtTest extends TestCase
      */
     private static function base64Url(array $part): string
     {
-        return rtrim(strtr(base64_encode((string) json_encode($part)), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode(json_encode($part, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
     }
 
     private function jwt(string $secret = self::SECRET, string $issuer = 'app', string $audience = 'app', ?FrozenClock $clock = null): Jwt

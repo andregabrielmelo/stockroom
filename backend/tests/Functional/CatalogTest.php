@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\domain\catalog\models\Category;
 use app\domain\catalog\models\Product;
 use app\domain\inventory\models\StockBalance;
 use app\domain\users\enums\Role;
@@ -195,7 +194,7 @@ final class CatalogTest extends ApiTestCase
         $low = $this->product('LOW-1', 'Low', $cables, 10);
         $this->setStock($low, 12, 5);       // 7 available, under 10
         $fine = $this->product('OK-1', 'Fine', $cables, 2);
-        $this->setStock($fine, 3, 0);
+        $this->setStock($fine, 3);
         $this->product('OTHER-1', 'Elsewhere');
 
         $skus = fn(array $query): array => array_column($this->get('/api/v1/products', $query)->assertStatus(200)->json()['items'], 'sku');

@@ -52,7 +52,7 @@ The framework layer every feature builds on. It names no class from `domain/` or
 | `exceptions/` | `ErrorCode` (the int codes a client tells apart: `EmailNotConfirmed = 1`, `ValidationFailed = 2`), `ValidationException` (422); `domain/users/exceptions/` has `EmailNotConfirmedException` (403). Everything else throws Yii's HTTP exceptions ([ADR 017](../docs/adr/017-yii-error-format.md)) |
 | `web/` | `ErrorHandler`: Yii's error shape plus a 422's `errors`, and a `StaleObjectException` as a 409 |
 | `components/`, `log/` | `RequestId` (`X-Request-ID`), `FileTarget` (a file under `runtime/logs/`, optionally one a day) |
-| `helpers/` | `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone, and back) |
+| `helpers/` | `CorsHelper` (the origins in `CORS_ALLOWED_ORIGINS`, empty by default), `DateHelper` (a stored timestamp as ISO 8601 in the app's time zone) |
 | `messages/` | pt-BR translations of the `app` and `app/error` categories (English is the source) |
 
 ### Models

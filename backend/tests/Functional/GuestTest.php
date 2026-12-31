@@ -123,7 +123,7 @@ final class GuestTest extends ApiTestCase
         $this->product('KB-1');
         $this->signInAs(Role::Admin);
 
-        $this->expectExceptionMessage('already has products');
+        $this->expectExceptionMessageIsOrContains('already has products');
         Yii::$container->get(DemoDataInterface::class)->seed();
     }
 }

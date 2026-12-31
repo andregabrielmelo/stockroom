@@ -58,7 +58,7 @@ final class OrdersTest extends ApiTestCase
 
     public function testADraftsCustomerIsChangedWithTheVersionItWasReadAt(): void
     {
-        $acme = $this->customer('Acme Ltd.');
+        $acme = $this->customer();
         $globex = $this->customer('Globex');
         $deleted = $this->customer('Gone', deleted: true);
         $this->signInAs(Role::Clerk);
@@ -258,7 +258,7 @@ final class OrdersTest extends ApiTestCase
         $order = $this->draft($customer->id, []);
 
         $this->assertArrayHasKey('status', $this->post("/api/v1/orders/{$order['id']}/ship", ['version' => 0])->assertStatus(422)->json()['errors']);
-        $this->assertArrayHasKey('version', $this->post("/api/v1/orders/{$order['id']}/ship", [])->assertStatus(422)->json()['errors']);
+        $this->assertArrayHasKey('version', $this->post("/api/v1/orders/{$order['id']}/ship")->assertStatus(422)->json()['errors']);
         // A stale version with a status that allows the move.
         $this->assertStale(fn(): TestResponse => $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => 7]));
     }

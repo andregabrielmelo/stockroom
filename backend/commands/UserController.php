@@ -7,6 +7,7 @@ namespace app\commands;
 use app\domain\users\enums\Role;
 use app\domain\users\models\User;
 use Exception;
+use yii\base\Module;
 use yii\console\Controller;
 use yii\console\ExitCode;
 use yii\rbac\ManagerInterface;
@@ -17,10 +18,10 @@ use yii\rbac\ManagerInterface;
 final class UserController extends Controller
 {
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly ManagerInterface $authManager,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }

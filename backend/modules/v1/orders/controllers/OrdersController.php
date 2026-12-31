@@ -16,6 +16,7 @@ use app\modules\v1\orders\searches\OrderSearch;
 use BackedEnum;
 use Override;
 use Yii;
+use yii\base\Module;
 use yii\db\StaleObjectException;
 use yii\web\NotFoundHttpException;
 
@@ -38,10 +39,10 @@ final class OrdersController extends ActiveController
     public ?BackedEnum $resource = PermissionResource::Orders;
 
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly OrderServiceInterface $orders,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }

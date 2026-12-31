@@ -17,6 +17,7 @@ use BackedEnum;
 use Override;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\base\Module;
 use yii\helpers\Url;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -38,15 +39,13 @@ final class UsersController extends ActiveController
     public ?BackedEnum $resource = PermissionResource::Users;
 
     /**
-     * @param string $id
-     * @param mixed $module
      * @param array<string, mixed> $config
      */
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly UserServiceInterface $userService,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }
@@ -119,6 +118,7 @@ final class UsersController extends ActiveController
     #[Override]
     public function findModel(string $id): User
     {
+        /** @var User $user */
         $user = parent::findModel($id);
         if ($user->workspace_id !== Yii::$app->workspace->requireId()) {
             throw new NotFoundHttpException(Yii::t('app/error', 'This item doesn\'t exist.'));
