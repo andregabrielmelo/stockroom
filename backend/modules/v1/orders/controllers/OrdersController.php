@@ -8,11 +8,12 @@ use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
 use app\domain\orders\models\Order;
 use app\domain\orders\services\OrderServiceInterface;
-use app\modules\v1\orders\requests\VersionRequest;
+use app\modules\v1\orders\requests\CancelRequest;
+use app\modules\v1\orders\requests\ConfirmRequest;
+use app\modules\v1\orders\requests\ShipRequest;
 use app\modules\v1\orders\searches\OrderSearch;
 use Override;
 use Yii;
-use yii\base\Action;
 use yii\db\StaleObjectException;
 use yii\web\NotFoundHttpException;
 
@@ -56,27 +57,6 @@ final class OrdersController extends ActiveController
     }
 
     /**
-     * A draft is edited with the version it was read at: Yii's UpdateAction would take a PATCH
-     * without one at the stored version, so that is a 422 first.
-     *
-     * @param Action<static> $action
-     *
-     * @throws ValidationException
-     */
-    #[Override]
-    public function beforeAction($action): bool
-    {
-        if (!parent::beforeAction($action)) {
-            return false;
-        }
-        if ($action->id === 'update') {
-            $this->version();
-        }
-
-        return true;
-    }
-
-    /**
      * With its customer and lines loaded, for `?expand=customer,lines.product`.
      *
      * @throws NotFoundHttpException
@@ -95,7 +75,10 @@ final class OrdersController extends ActiveController
      */
     public function actionConfirm(string $id): Order
     {
-        return $this->orders->confirm($this->findModel($id), $this->version());
+        $order = $this->findModel($id);
+        $request = $this->validate(new ConfirmRequest(), Yii::$app->request->bodyParams);
+
+        return $this->orders->confirm($order, (int) $request->version);
     }
 
     /**
@@ -105,7 +88,10 @@ final class OrdersController extends ActiveController
      */
     public function actionShip(string $id): Order
     {
-        return $this->orders->ship($this->findModel($id), $this->version());
+        $order = $this->findModel($id);
+        $request = $this->validate(new ShipRequest(), Yii::$app->request->bodyParams);
+
+        return $this->orders->ship($order, (int) $request->version);
     }
 
     /**
@@ -115,7 +101,10 @@ final class OrdersController extends ActiveController
      */
     public function actionCancel(string $id): Order
     {
-        return $this->orders->cancel($this->findModel($id), $this->version());
+        $order = $this->findModel($id);
+        $request = $this->validate(new CancelRequest(), Yii::$app->request->bodyParams);
+
+        return $this->orders->cancel($order, (int) $request->version);
     }
 
     /**
@@ -142,13 +131,5 @@ final class OrdersController extends ActiveController
             'ship' => ['POST'],
             'cancel' => ['POST'],
         ];
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function version(): int
-    {
-        return (int) $this->validate(new VersionRequest(), Yii::$app->request->bodyParams)->version;
     }
 }
