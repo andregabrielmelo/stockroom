@@ -179,7 +179,7 @@ What makes Stockroom Stockroom, one folder per feature, split by kind, the names
 | Folder | What it holds |
 | --- | --- |
 | `catalog/` | `models/`: `Category`, `Product`; `queries/`: `CategoryQuery`, `ProductQuery` |
-| `inventory/` | `models/`: `StockMovement` (the ledger), `StockBalance`, `StockReservation`; `enums/`: `StockMovementType`; `services/`: `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)), `RecordedMovement` |
+| `inventory/` | `models/`: `StockMovement` (the ledger), `StockBalance`, `StockReservation`; `enums/`: `StockMovementType`; `services/`: `StockService` (receipts, adjustments, reservations: [ADR 022](../docs/adr/022-physical-and-reserved-stock.md)) |
 | `orders/` | `models/`: `Customer`, `Order`, `OrderLine`; `queries/`: `CustomerQuery`; `enums/`: `OrderStatus`; `services/`: `OrderService` (the transitions that move stock: [ADR 023](../docs/adr/023-order-transitions.md), [ADR 029](../docs/adr/029-order-checks-in-the-models.md)) |
 | `users/` | `models/`: `User` (mirrors its table: `password_hash` and no password, read-only `roles` and `permissions` from the RBAC assignments); `queries/`: `UserActiveQuery` (`byEmail()`, `active()`); `enums/`: `Role`, `Permission`, `UserStatus`; `services/`: `UserService` (registration, sign-in, password reset, the access token, creating and updating users with their password and roles); `exceptions/`: `EmailNotConfirmedException` |
 | `workspaces/` | `models/`: `Workspace`, `WorkspaceRecord` (the base class of every domain model: limits queries to the current workspace); `components/`: `CurrentWorkspace` (the `workspace` component); `services/`: `GuestService`, `DemoData` ([ADR 021](../docs/adr/021-workspaces-for-guests.md)) |

@@ -10,7 +10,7 @@ Sign-in is one 24-hour JWT for now, kept in the browser's `localStorage`, with n
 - a token can't be revoked: signing out, or changing or resetting the password, doesn't end other devices' tokens (disabling or deleting the user does, since every request looks the user up);
 - tokens are long-lived, where 15 minutes used to be enough.
 
-The design to bring back when a project needs it (it was built and tested once, on this branch's history):
+The design to bring back when a project needs it (it was built and tested once, in commit 30842f3):
 
 - **Two tokens.** A 15-minute JWT kept only in `AuthService`'s memory. A refresh token, a random `OpaqueToken`, in an HttpOnly, `Secure`, `SameSite=Strict` cookie on `/api/auth` (`AUTH_COOKIE_SECURE` off for plain-HTTP development). Clients that aren't browsers send `"client": "cli"` and get it in the body.
 - **A `user_session` row per sign-in**, with:
@@ -107,3 +107,19 @@ The options:
 Whichever it is, add a functional test that sends `42` as JSON to an endpoint that validates its body and expects the chosen status.
 
 To decide: 400 (`BadRequestHttpException`, the body isn't the shape the API takes) or 422 (a validation error with no field), and which layer checks it.
+
+## Idempotent receipts and adjustments
+
+`POST /api/v1/stock-movements/receipts` and `.../adjustments` each record a movement and change the balance. When a client sends one, the server commits it and the response is lost (a timeout, a dropped connection), the client can't tell whether it worked, and a retry records the change twice. The `Idempotency-Key` that prevented this was removed to keep the ledger simple for now.
+
+The design to bring back when a client needs it (it was built and tested once, in commit 30842f3):
+
+- **The header.** Optional `Idempotency-Key`, 1 to 64 visible ASCII characters (`[\x21-\x7e]`, so the byte length the check counts is the character length the column counts). The controller reads and checks it, a 422 on `idempotency_key` otherwise, and passes the string to `StockService`: domain code never touches `request`.
+- **The column.** `stock_movement.idempotency_key` (`string(64)`, null without a key) with a partial unique index on `(workspace_id, idempotency_key) WHERE idempotency_key IS NOT NULL`, and a migration to add both.
+- **A replay.** Before recording, the service looks the key up. A movement with the same type, product and delta is the first request's: answer 200 with it, no `Location` (nothing was created), and change nothing. The same key with a different request is a client bug: a 422 on `idempotency_key`.
+- **A race.** Two requests with one key both miss the lookup and both insert; the unique index fails the second. It catches `IntegrityException`, looks the key up again, and answers with the winner's movement.
+- **The status.** Only the service knows whether it saved or found the movement, and it can't set the status itself, so it returns a value object (`RecordedMovement`: `movement`, `replayed`) and the controller picks 201 with `Location` or 200.
+- **Frontend.** `StockMovementDialog` makes one key (`crypto.randomUUID()`) each time it opens and sends it on every submit until it closes, so resubmitting after a failed response is a replay. Spec: the request carries a UUID, and a retry after a 502 sends the same one.
+- **Tests.** A retry with the same key changes the stock once (201 then 200, one movement); a key reused for a different quantity is a 422; a 65-character key is a 422.
+
+To decide: when a client retries on its own (offline use, a barcode scanner, another system calling the API), and whether to keep it on these two endpoints or make it a `core/` behavior any POST can use.
