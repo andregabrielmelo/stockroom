@@ -197,9 +197,9 @@ final class OrdersTest extends ApiTestCase
         $order = $this->draft($customer->id, [$cable->id => 5]);
         $drafted = $this->balance($cable)->updated_at;
 
-        $this->confirm($order['id'], 0)->assertStatus(200);
+        $this->confirm($order['id'], $order['version'])->assertStatus(200);
         $confirmed = $this->balance($cable)->updated_at;
-        $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => 1])->assertStatus(200);
+        $this->post("/api/v1/orders/{$order['id']}/cancel", ['version' => $order['version'] + 1])->assertStatus(200);
 
         $this->assertNotSame($drafted, $confirmed);
         $this->assertNotSame($confirmed, $this->balance($cable)->updated_at);
