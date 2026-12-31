@@ -4,10 +4,16 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
-- **`domain/` folder** ([ADR 026](docs/adr/026-domain-folder.md), superseding 002): Stockroom's models, enums and services moved from `backend/core/` to `backend/domain/<feature>/` (`app\domain\orders\Order`); `core/` keeps only the framework layer. No change to the API or the database.
+## 0.3.0 (2026-12-31)
+
 - **Breaking: versioned URLs** ([ADR 024](docs/adr/024-versioned-urls.md), superseding 008): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.
+- **Breaking: soft delete for categories, products and customers** ([ADR 027](docs/adr/027-soft-delete-behaviors.md)): `archived` is gone from the API and the pages, replaced by `deleted_at`. `DELETE /api/v1/{categories,products,customers}/{id}` soft-deletes the record and `POST .../{id}/restore` brings it back, behind the new `categories:restore`, `products:restore` and `customers:restore` (Admin and Manager). Lists leave deleted records out, and `?deleted=true` lists only those; a deleted record can still be read by id. The list pages get a "Deleted only" filter, a Deleted badge, and Delete and Restore actions. A user's deletion is now in the audit log as `updated` (with `deleted_at` set) instead of `soft_deleted`.
+- **Breaking: order lines are their own resource** ([ADR 029](docs/adr/029-order-checks-in-the-models.md), superseding part of 023): POST and PATCH `/api/v1/orders` no longer take `lines`; `POST /api/v1/orders/{id}/lines` adds one, and `PATCH` or `DELETE .../lines/{lineId}` changes or removes it. The order page edits a draft one line at a time. A transition or edit the order's status doesn't allow (shipping a draft, confirming twice, editing a confirmed order) is now a 422 on `status`, not a 409; a stale `version` is still a 409.
+- **Lists:** unknown `fields` and `expand` names are ignored, as Yii does, instead of a 422. Lists read every column and load the relations they show up front.
+- **Fix:** confirming or cancelling an order now updates the stock balance's `updated_at`.
 - **`Location` on every 201:** creating an order, a receipt or an adjustment now names the new resource, as users, categories, products and customers already did.
-- **No `Idempotency-Key` on stock for now** ([ADR 022](docs/adr/022-physical-and-reserved-stock.md)): receipts and adjustments no longer take the header, and the `stock_movement.idempotency_key` column is gone; a retry records the movement again. The design to bring back is in `TODO.md`. They also no longer write business-log lines: the ledger row already says who changed what, and when.
+- **No `Idempotency-Key` on stock for now** ([ADR 022](docs/adr/022-physical-and-reserved-stock.md)): receipts and adjustments no longer take the header, and the `stock_movement.idempotency_key` column is gone; a retry records the movement again. The design to bring back is in `TODO.md`. Stock movements and orders also no longer write business-log lines: the ledger and `audit_log` already say who changed what, and when.
+- **`domain/` folder** ([ADR 026](docs/adr/026-domain-folder.md), superseding 002, and [ADR 028](docs/adr/028-domain-subfolders.md)): Stockroom's models, queries, services and enums moved from `backend/core/` to `backend/domain/<feature>/`, a subfolder per kind (`app\domain\orders\models\Order`); `core/` keeps only the framework layer, whose behaviors now depend on Yii alone.
 
 ## 0.2.1 (2026-12-29)
 
