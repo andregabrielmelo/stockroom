@@ -19,6 +19,7 @@ use app\modules\v1\auth\requests\TokenRequest;
 use Override;
 use Random\RandomException;
 use Yii;
+use yii\base\Module;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\TooManyRequestsHttpException;
@@ -44,11 +45,11 @@ final class AuthController extends Controller
     public const int GUEST_WINDOW = 3600;
 
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly UserServiceInterface $userService,
         private readonly GuestServiceInterface $guestService,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }
