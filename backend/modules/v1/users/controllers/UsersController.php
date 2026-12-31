@@ -9,7 +9,8 @@ use app\core\rest\ActiveController;
 use app\domain\users\models\User;
 use app\domain\users\queries\UserActiveQuery;
 use app\domain\users\services\UserServiceInterface;
-use app\modules\v1\users\requests\UserRequest;
+use app\modules\v1\users\requests\CreateUserRequest;
+use app\modules\v1\users\requests\UpdateUserRequest;
 use app\modules\v1\users\searches\UserSearch;
 use Override;
 use Yii;
@@ -70,7 +71,7 @@ final class UsersController extends ActiveController
     public function actionCreate(): User
     {
         $this->checkAccess('create');
-        $request = $this->request();
+        $request = $this->validate(new CreateUserRequest(), Yii::$app->request->bodyParams);
         $user = $this->userService->createUser($request->userAttributes(), $request->password(), $request->roles);
         Yii::$app->response->setStatusCode(201);
         Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $user->id], true));
@@ -88,7 +89,7 @@ final class UsersController extends ActiveController
     {
         $user = $this->findModel($id);
         $this->checkAccess('update', $user);
-        $request = $this->request();
+        $request = $this->validate(new UpdateUserRequest(), Yii::$app->request->bodyParams);
 
         return $this->userService->updateUser($user, $request->userAttributes(), $request->password(), $request->roles, (int) Yii::$app->user->id);
     }
@@ -137,14 +138,5 @@ final class UsersController extends ActiveController
         if ($action === 'delete' && $model instanceof User && $model->id === Yii::$app->user->id) {
             throw new ForbiddenHttpException(Yii::t('app/error', 'You can\'t do this to your own account.'));
         }
-    }
-
-    /**
-     * @throws ValidationException
-     * @throws InvalidConfigException
-     */
-    private function request(): UserRequest
-    {
-        return $this->validate(new UserRequest(), Yii::$app->request->bodyParams);
     }
 }
