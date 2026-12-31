@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 use app\core\auth\Jwt;
 use app\core\behaviors\RequestLoggerBehavior;
-use app\core\models\User;
 use app\core\web\ErrorHandler;
+use app\domain\users\models\User;
 use app\modules\v1\Module;
+use yii\caching\ApcCache;
 use yii\debug\Module as DebugModule;
 use yii\web\JsonParser;
 use yii\web\Response;
@@ -21,6 +22,10 @@ $config = [
         ],
     ],
     'components' => [
+        'cache' => [
+            'class' => ApcCache::class,
+            'useApcu' => true,
+        ],
         'errorHandler' => [
             'class' => ErrorHandler::class,
         ],

@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace tests\Support;
 
-use app\core\enums\Role;
-use app\core\enums\UserStatus;
-use app\core\models\User;
-use app\core\services\UserServiceInterface;
+use app\domain\users\enums\Role;
+use app\domain\users\enums\UserStatus;
+use app\domain\users\models\User;
+use app\domain\users\services\UserServiceInterface;
 use Exception;
 use Override;
 use RuntimeException;
 use Yii;
+use yii\base\Application as BaseApplication;
 use yii\base\ExitException;
 use yii\base\UserException;
 use yii\rbac\ManagerInterface;
@@ -251,9 +252,9 @@ abstract class ApiTestCase extends TestCase
         ob_start();
         try {
             try {
-                $app->trigger(Application::EVENT_BEFORE_REQUEST);
+                $app->trigger(BaseApplication::EVENT_BEFORE_REQUEST);
                 $response = $app->handleRequest($request);
-                $app->trigger(Application::EVENT_AFTER_REQUEST);
+                $app->trigger(BaseApplication::EVENT_AFTER_REQUEST);
                 $response->send();
             } catch (Exception $e) {
                 if ($e instanceof UserException) {

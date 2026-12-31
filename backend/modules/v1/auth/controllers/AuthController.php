@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace app\modules\v1\auth\controllers;
 
-use app\core\exceptions\EmailNotConfirmedException;
 use app\core\exceptions\ValidationException;
-use app\core\models\User;
 use app\core\rest\Controller;
-use app\core\services\GuestServiceInterface;
-use app\core\services\UserServiceInterface;
+use app\domain\users\exceptions\EmailNotConfirmedException;
+use app\domain\users\models\User;
+use app\domain\users\services\UserServiceInterface;
+use app\domain\workspaces\services\GuestServiceInterface;
 use app\modules\v1\auth\requests\ChangePasswordRequest;
 use app\modules\v1\auth\requests\EmailRequest;
 use app\modules\v1\auth\requests\LoginRequest;
@@ -19,6 +19,7 @@ use app\modules\v1\auth\requests\TokenRequest;
 use Override;
 use Random\RandomException;
 use Yii;
+use yii\base\Module;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\TooManyRequestsHttpException;
@@ -44,11 +45,11 @@ final class AuthController extends Controller
     public const int GUEST_WINDOW = 3600;
 
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly UserServiceInterface $userService,
         private readonly GuestServiceInterface $guestService,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }
@@ -58,7 +59,7 @@ final class AuthController extends Controller
      */
     public function actionRegister(): void
     {
-        $request = $this->validate(new RegisterRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new RegisterRequest(), Yii::$app->request->bodyParams);
         $this->userService->register((string) $request->name, (string) $request->email, (string) $request->password);
         // 202: the account exists but isn't usable until the emailed link is followed.
         Yii::$app->response->setStatusCode(202);
@@ -70,7 +71,7 @@ final class AuthController extends Controller
      */
     public function actionConfirmEmail(): void
     {
-        $request = $this->validate(new TokenRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new TokenRequest(), Yii::$app->request->bodyParams);
         $this->userService->confirmEmail((string) $request->token);
         Yii::$app->response->setStatusCode(204);
     }
@@ -80,7 +81,7 @@ final class AuthController extends Controller
      */
     public function actionResendConfirmation(): void
     {
-        $request = $this->validate(new EmailRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new EmailRequest(), Yii::$app->request->bodyParams);
         $this->userService->resendConfirmation((string) $request->email);
         Yii::$app->response->setStatusCode(202);
     }
@@ -95,7 +96,7 @@ final class AuthController extends Controller
      */
     public function actionLogin(): array
     {
-        $request = $this->validate(new LoginRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new LoginRequest(), Yii::$app->request->bodyParams);
 
         return $this->userService->generateAccessToken($this->userService->authenticate((string) $request->email, (string) $request->password));
     }
@@ -142,7 +143,7 @@ final class AuthController extends Controller
      */
     public function actionForgotPassword(): void
     {
-        $request = $this->validate(new EmailRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new EmailRequest(), Yii::$app->request->bodyParams);
         $this->userService->requestPasswordReset((string) $request->email);
         Yii::$app->response->setStatusCode(202);
     }
@@ -153,7 +154,7 @@ final class AuthController extends Controller
      */
     public function actionResetPassword(): void
     {
-        $request = $this->validate(new ResetPasswordRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new ResetPasswordRequest(), Yii::$app->request->bodyParams);
         $this->userService->resetPassword((string) $request->token, (string) $request->password);
         Yii::$app->response->setStatusCode(204);
     }
@@ -166,7 +167,7 @@ final class AuthController extends Controller
      */
     public function actionChangePassword(): void
     {
-        $request = $this->validate(new ChangePasswordRequest(), Yii::$app->request->getBodyParams());
+        $request = $this->validate(new ChangePasswordRequest(), Yii::$app->request->bodyParams);
         /** @var User $user the authenticator let only a signed-in user through */
         $user = Yii::$app->user->identity;
         $this->userService->changePassword($user, (string) $request->current_password, (string) $request->password);

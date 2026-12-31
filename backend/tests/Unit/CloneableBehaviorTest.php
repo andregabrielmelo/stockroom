@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace tests\Unit;
 
 use app\core\behaviors\CloneableBehavior;
-use app\core\exceptions\ValidationException;
 use tests\Support\App\TestDetail;
 use tests\Support\App\TestItem;
 use tests\Support\App\TestNote;
@@ -17,7 +16,7 @@ use yii\base\ModelEvent;
 
 final class CloneableBehaviorTest extends TestCase
 {
-    public function testItCopiesTheColumnsButNotTheOnesTheBaseRecordFills(): void
+    public function testItCopiesEveryColumnButThePrimaryKey(): void
     {
         $item = new TestItem(['name' => 'Checklist', 'active' => false, 'secret_token' => 'abc']);
         $item->save();
@@ -31,7 +30,6 @@ final class CloneableBehaviorTest extends TestCase
         $this->assertSame('Checklist (copy)', $copy->name);
         $this->assertFalse($copy->active);
         $this->assertSame('abc', $copy->secret_token);
-        $this->assertSame(0, TestItem::findOne($copy->id)?->version);
         $this->assertSame('Checklist v2', TestItem::findOne($item->id)?->name);
     }
 
@@ -50,14 +48,14 @@ final class CloneableBehaviorTest extends TestCase
         $this->assertSame([1, 2], array_map(static fn(TestStep $step): ?int => $step->position, $steps));
         $this->assertSame(['a', 'b'], array_column(TestNote::find()->where(['step_id' => $steps[1]->id])->orderBy('id')->asArray()->all(), 'body'));
 
-        // The original is untouched, the soft-deleted step stayed behind.
-        $this->assertSame(3, (int) TestStep::find()->where(['item_id' => $item->id])->count());
+        // The original is untouched.
+        $this->assertSame(2, (int) TestStep::find()->where(['item_id' => $item->id])->count());
         $this->assertSame(2, (int) TestStep::find()->where(['item_id' => $copy->id])->count());
     }
 
     /**
      * An item with two tags, a detail, and steps "Second", "First" (in that order; "First" has
-     * notes a and b) plus a soft-deleted "Gone".
+     * notes a and b).
      */
     private function itemWithEverything(): TestItem
     {
@@ -72,9 +70,6 @@ final class CloneableBehaviorTest extends TestCase
         $first = new TestStep(['item_id' => $item->id, 'name' => 'First']);
         $first->save();
         new TestStep(['item_id' => $item->id, 'name' => 'Second', 'position' => 1])->save();
-        $gone = new TestStep(['item_id' => $item->id, 'name' => 'Gone']);
-        $gone->save();
-        $gone->delete();
         foreach (['a', 'b'] as $body) {
             new TestNote(['step_id' => $first->id, 'body' => $body])->save();
         }
@@ -82,7 +77,7 @@ final class CloneableBehaviorTest extends TestCase
         return $item;
     }
 
-    public function testACopyThatGoesInTheSameGroupGoesLast(): void
+    public function testACopyInTheSameGroupTakesItsSourcesPlace(): void
     {
         $item = $this->itemWithEverything();
         $first = TestStep::findOne(['item_id' => $item->id, 'name' => 'First']);
@@ -91,8 +86,22 @@ final class CloneableBehaviorTest extends TestCase
         $copy = $first->cloneActiveRecord(['name' => 'First again']);
 
         $this->assertInstanceOf(TestStep::class, $copy);
-        $this->assertSame(3, TestStep::findOne($copy->id)?->position);
+        $this->assertSame(2, TestStep::findOne($copy->id)?->position);
+        $this->assertSame(3, TestStep::findOne($first->id)?->position);
         $this->assertSame(2, (int) TestNote::find()->where(['step_id' => $copy->id])->count());
+    }
+
+    public function testACopyAskedForNoPositionGoesLast(): void
+    {
+        $item = $this->itemWithEverything();
+        $first = TestStep::findOne(['item_id' => $item->id, 'name' => 'First']);
+        $this->assertInstanceOf(TestStep::class, $first);
+
+        $copy = $first->cloneActiveRecord(['name' => 'First again', 'position' => null]);
+
+        $this->assertInstanceOf(TestStep::class, $copy);
+        $this->assertSame(3, TestStep::findOne($copy->id)?->position);
+        $this->assertSame(2, TestStep::findOne($first->id)?->position);
     }
 
     public function testAnInvalidCopyRollsEverythingBack(): void
@@ -100,12 +109,10 @@ final class CloneableBehaviorTest extends TestCase
         $item = $this->itemWithEverything();
         $before = $this->counts();
 
-        try {
-            $item->cloneActiveRecord(['name' => '']);
-            $this->fail('An empty name should not be saved.');
-        } catch (ValidationException $e) {
-            $this->assertArrayHasKey('name', $e->errors);
-        }
+        $copy = $item->cloneActiveRecord(['name' => '']);
+
+        $this->assertInstanceOf(TestItem::class, $copy);
+        $this->assertSame(['name'], array_keys($copy->errors));
         $this->assertSame($before, $this->counts());
     }
 
@@ -130,12 +137,10 @@ final class CloneableBehaviorTest extends TestCase
         $note->save(false);
         $before = $this->counts();
 
-        try {
-            $item->cloneActiveRecord();
-            $this->fail('A note that is too long should not be copied.');
-        } catch (ValidationException $e) {
-            $this->assertSame(['steps.1.notes.2.body'], array_keys($e->errors));
-        }
+        $copy = $item->cloneActiveRecord();
+
+        $this->assertInstanceOf(TestItem::class, $copy);
+        $this->assertSame(['steps.1.notes.2.body'], array_keys($copy->errors));
         $this->assertSame($before, $this->counts());
     }
 

@@ -11,7 +11,6 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -24,25 +23,16 @@ import type { Category } from '../../types/catalog-model';
 
 interface CategoryForm {
   name: string;
-  archived: boolean;
 }
 
 /**
- * A category's form, in a dialog: creating one, or renaming or archiving one. It saves itself,
+ * A category's form, in a dialog: creating one, or renaming one. It saves itself,
  * keeps a refusal in place, and hands the saved category back through `saved`. A change made
  * elsewhere meanwhile (409) closes nothing: the page reloads and the user decides again.
  */
 @Component({
   selector: 'app-category-form-dialog',
-  imports: [
-    FormField,
-    FieldErrors,
-    HlmButton,
-    HlmCheckbox,
-    HlmDialogImports,
-    HlmFieldImports,
-    HlmInput,
-  ],
+  imports: [FormField, FieldErrors, HlmButton, HlmDialogImports, HlmFieldImports, HlmInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-form-dialog.html',
 })
@@ -62,7 +52,7 @@ export class CategoryFormDialog {
   );
   protected readonly error = signal<string | null>(null);
 
-  protected readonly model = signal<CategoryForm>({ name: '', archived: false });
+  protected readonly model = signal<CategoryForm>({ name: '' });
   protected readonly form = form(this.model, (path) => {
     required(path.name, { message: 'Give the category a name.' });
     maxLength(path.name, 100, { message: 'Use at most 100 characters.' });
@@ -70,19 +60,19 @@ export class CategoryFormDialog {
 
   openToCreate(): void {
     this.editing.set(null);
-    this.open({ name: '', archived: false });
+    this.open({ name: '' });
   }
 
   openToEdit(category: Category): void {
     this.editing.set(category);
-    this.open({ name: category.name, archived: category.archived });
+    this.open({ name: category.name });
   }
 
   protected onSubmit(event: Event): Promise<boolean> {
     event.preventDefault();
     return submit(this.form, async () => {
       const value = this.model();
-      const request = { name: value.name.trim(), archived: value.archived };
+      const request = { name: value.name.trim() };
       const category = this.editing();
       return category === null
         ? this.send(this.service.create(request), 'Could not create the category.')
@@ -119,10 +109,7 @@ export class CategoryFormDialog {
         this.conflict.emit();
         return undefined;
       }
-      const fieldErrors = fieldErrorsFrom(error, {
-        name: this.form.name,
-        archived: this.form.archived,
-      });
+      const fieldErrors = fieldErrorsFrom(error, { name: this.form.name });
       if (fieldErrors.length === 0) {
         this.error.set(problemMessage(error, fallback));
       }

@@ -5,20 +5,25 @@ declare(strict_types=1);
 namespace app\modules\v1\users\controllers;
 
 use app\core\exceptions\ValidationException;
-use app\core\models\User;
 use app\core\rest\ActiveController;
-use app\core\services\UserServiceInterface;
-use app\modules\v1\users\requests\UserRequest;
+use app\domain\users\enums\PermissionResource;
+use app\domain\users\models\User;
+use app\domain\users\queries\UserActiveQuery;
+use app\domain\users\services\UserServiceInterface;
+use app\modules\v1\users\requests\CreateUserRequest;
+use app\modules\v1\users\requests\UpdateUserRequest;
 use app\modules\v1\users\searches\UserSearch;
+use BackedEnum;
 use Override;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\base\Module;
 use yii\helpers\Url;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 
 /**
- * The users admin: /api/users and /api/users/{id}, behind users:read and users:write.
+ * The users admin: /api/v1/users and /api/v1/users/{id}, behind users:read and users:write.
  * `?expand=roles,permissions` adds each user's roles and permissions. Create and update go through
  * UserService, which hashes the password and assigns the roles.
  *
@@ -31,18 +36,16 @@ final class UsersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = UserSearch::class;
     #[Override]
-    public ?string $resource = 'users';
+    public ?BackedEnum $resource = PermissionResource::Users;
 
     /**
-     * @param string $id
-     * @param mixed $module
      * @param array<string, mixed> $config
      */
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly UserServiceInterface $userService,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }
@@ -69,7 +72,7 @@ final class UsersController extends ActiveController
     public function actionCreate(): User
     {
         $this->checkAccess('create');
-        $request = $this->request();
+        $request = $this->validate(new CreateUserRequest(), Yii::$app->request->bodyParams);
         $user = $this->userService->createUser($request->userAttributes(), $request->password(), $request->roles);
         Yii::$app->response->setStatusCode(201);
         Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $user->id], true));
@@ -87,9 +90,23 @@ final class UsersController extends ActiveController
     {
         $user = $this->findModel($id);
         $this->checkAccess('update', $user);
-        $request = $this->request();
+        $request = $this->validate(new UpdateUserRequest(), Yii::$app->request->bodyParams);
 
         return $this->userService->updateUser($user, $request->userAttributes(), $request->password(), $request->roles, (int) Yii::$app->user->id);
+    }
+
+    /**
+     * Users who aren't deleted: a deleted user is a 404 for view, update and delete, and the plain
+     * index never lists one.
+     *
+     * @return UserActiveQuery<User>
+     *
+     * @throws InvalidConfigException
+     */
+    #[Override]
+    protected function query(): UserActiveQuery
+    {
+        return User::find()->notDeleted();
     }
 
     /**
@@ -101,6 +118,7 @@ final class UsersController extends ActiveController
     #[Override]
     public function findModel(string $id): User
     {
+        /** @var User $user */
         $user = parent::findModel($id);
         if ($user->workspace_id !== Yii::$app->workspace->requireId()) {
             throw new NotFoundHttpException(Yii::t('app/error', 'This item doesn\'t exist.'));
@@ -122,16 +140,5 @@ final class UsersController extends ActiveController
         if ($action === 'delete' && $model instanceof User && $model->id === Yii::$app->user->id) {
             throw new ForbiddenHttpException(Yii::t('app/error', 'You can\'t do this to your own account.'));
         }
-    }
-
-    /**
-     * @throws ValidationException
-     * @throws InvalidConfigException
-     */
-    private function request(): UserRequest
-    {
-        $body = Yii::$app->request->getBodyParams();
-
-        return $this->validate(new UserRequest(), is_array($body) ? $body : []);
     }
 }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace app\modules\v1\inventory\requests;
 
-use app\core\models\StockMovement;
+use app\domain\inventory\models\StockMovement;
 use yii\base\Model;
 
 /**
- * Goods that arrived (POST /api/stock-movements/receipts): how many of which product.
+ * Goods that arrived (POST /api/v1/stock-movements/receipts): how many of which product.
  */
 final class ReceiptRequest extends Model
 {

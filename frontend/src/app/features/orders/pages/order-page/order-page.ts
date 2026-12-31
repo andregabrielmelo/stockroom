@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormField, applyEach, form, max, min, submit } from '@angular/forms/signals';
+import { FormField, type ReadonlyFieldTree, form, max, min, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
@@ -34,6 +34,7 @@ import { OrdersService } from '../../services/orders-service';
 import type {
   Customer,
   Order,
+  OrderLine,
   OrderLineRequest,
   OrderProduct,
   OrderTransition,
@@ -42,8 +43,6 @@ import type {
 interface DraftForm {
   /** 0 until a customer is chosen. */
   customer_id: number;
-  /** product_id is 0 until a product is chosen. */
-  lines: OrderLineRequest[];
 }
 
 const MAX_LINES = 50;
@@ -57,17 +56,13 @@ const DONE: Record<OrderTransition, string> = {
   cancel: 'cancelled',
 };
 
+/** A line as the add row starts: no product yet. */
+const NEW_LINE: OrderLineRequest = { product_id: 0, quantity: 1 };
+
 /** `/orders/:id` as an order id; undefined for `/orders/new`. */
 function toOrderId(value: unknown): number | undefined {
   const id = numberAttribute(value, 0);
   return Number.isInteger(id) && id > 0 ? id : undefined;
-}
-
-function toDraft(order: Order | null | undefined): DraftForm {
-  return {
-    customer_id: order?.customer_id ?? 0,
-    lines: (order?.lines ?? []).map(({ product_id, quantity }) => ({ product_id, quantity })),
-  };
 }
 
 /** A price times a quantity, in cents, so sums stay exact. */
@@ -76,10 +71,11 @@ function cents(price: string, quantity: number): number {
 }
 
 /**
- * One order: a new draft (`/orders/new`) or an existing order (`/orders/42`). A draft's customer
- * and lines are edited here, at the products' current prices, then confirmed, which reserves its
- * stock. A confirmed order can be shipped or cancelled; shipped and cancelled ones are read-only.
- * Every change sends the order's version: if it changed elsewhere, the page says so and reloads.
+ * One order: a new draft (`/orders/new`) or an existing order (`/orders/42`). A new draft is its
+ * customer; once saved, its lines are added, changed and removed one at a time, at the products'
+ * current prices, then it is confirmed, which reserves its stock. A confirmed order can be shipped
+ * or cancelled; shipped and cancelled ones are read-only. If the order changed elsewhere, the page
+ * says so and reloads.
  */
 @Component({
   selector: 'app-order-page',
@@ -119,6 +115,7 @@ export class OrderPage {
   protected readonly order = linkedSignal(() =>
     this.loaded.hasValue() ? this.loaded.value() : null,
   );
+  protected readonly lines = computed<OrderLine[]>(() => this.order()?.lines ?? []);
   protected readonly loadError = computed(() => {
     const error = this.loaded.error();
     return error === undefined ? null : problemMessage(error, 'Could not load the order.');
@@ -126,7 +123,7 @@ export class OrderPage {
 
   private readonly customerOptions = rxResource({ stream: () => this.customersService.active() });
   private readonly productOptions = rxResource({ stream: () => this.ordersService.products() });
-  /** The active customers, and the order's own if it was archived since. */
+  /** The active customers, and the order's own if it was deleted since. */
   protected readonly customers = computed<Customer[]>(() => {
     const active = this.customerOptions.hasValue() ? this.customerOptions.value().items : [];
     const own = this.order()?.customer;
@@ -134,15 +131,20 @@ export class OrderPage {
       ? active
       : [...active, own];
   });
-  /** The active products, and the order's own that were archived since. */
+  /** The active products, and the order's own that were deleted since. */
   protected readonly products = computed<OrderProduct[]>(() => {
     const active = this.productOptions.hasValue() ? this.productOptions.value().items : [];
-    const own = (this.order()?.lines ?? []).flatMap((line) =>
+    const own = this.lines().flatMap((line) =>
       line.product === undefined || active.some((product) => product.id === line.product_id)
         ? []
         : [line.product],
     );
     return [...active, ...own];
+  });
+  /** The active products not on the order yet: each product goes on one line. */
+  protected readonly addable = computed<OrderProduct[]>(() => {
+    const active = this.productOptions.hasValue() ? this.productOptions.value().items : [];
+    return active.filter((product) => !this.lines().some((line) => line.product_id === product.id));
   });
   protected readonly customerLabel = computed(() =>
     selectLabels(
@@ -167,19 +169,23 @@ export class OrderPage {
     () => this.canWrite() && (this.isNew() || this.order()?.status === 'draft'),
   );
 
-  protected readonly model = linkedSignal<DraftForm>(() => toDraft(this.order()));
+  protected readonly model = linkedSignal<DraftForm>(() => ({
+    customer_id: this.order()?.customer_id ?? 0,
+  }));
   protected readonly form = form(this.model, (path) => {
     min(path.customer_id, 1, { message: 'Choose a customer.' });
-    applyEach(path.lines, (line) => {
-      min(line.product_id, 1, { message: 'Choose a product.' });
-      min(line.quantity, 1, { message: 'Order at least 1.' });
-      max(line.quantity, MAX_QUANTITY, { message: `Order at most ${MAX_QUANTITY}.` });
-    });
   });
-  /** The draft has changes that aren't saved. */
+  /** The customer was changed and not saved. */
   protected readonly changed = computed(
-    () => JSON.stringify(this.model()) !== JSON.stringify(toDraft(this.order())),
+    () => this.model().customer_id !== (this.order()?.customer_id ?? 0),
   );
+
+  protected readonly newLine = signal<OrderLineRequest>({ ...NEW_LINE });
+  protected readonly lineForm = form(this.newLine, (path) => {
+    min(path.product_id, 1, { message: 'Choose a product.' });
+    min(path.quantity, 1, { message: 'Order at least 1.' });
+    max(path.quantity, MAX_QUANTITY, { message: `Order at most ${MAX_QUANTITY}.` });
+  });
 
   /** What a draft would cost now; a confirmed order's frozen total. */
   protected readonly total = computed(() => {
@@ -187,7 +193,7 @@ export class OrderPage {
     if (order !== null && order.status !== 'draft') {
       return formatMoney(order.total);
     }
-    const sum = this.model().lines.reduce(
+    const sum = this.lines().reduce(
       (total, line) => total + cents(this.priceOf(line.product_id) ?? '0', line.quantity),
       0,
     );
@@ -195,7 +201,7 @@ export class OrderPage {
   });
 
   protected readonly error = signal<string | null>(null);
-  /** Why the lines were refused: a product missing, or not enough stock. */
+  /** Why a line or the lines were refused: a product missing, a bad quantity, not enough stock. */
   protected readonly lineErrors = signal<string[]>([]);
   protected readonly busy = signal(false);
   protected readonly maxLines = MAX_LINES;
@@ -239,52 +245,66 @@ export class OrderPage {
     this.form.customer_id().value.set(typeof id === 'number' ? id : 0);
   }
 
-  protected chooseProduct(index: number, id: unknown): void {
-    this.form.lines[index].product_id().value.set(typeof id === 'number' ? id : 0);
+  protected chooseProduct(id: unknown): void {
+    this.lineForm.product_id().value.set(typeof id === 'number' ? id : 0);
   }
 
-  protected addLine(): void {
-    this.model.update((draft) => ({
-      ...draft,
-      lines: [...draft.lines, { product_id: 0, quantity: 1 }],
-    }));
-  }
-
-  protected removeLine(index: number): void {
-    this.model.update((draft) => ({
-      ...draft,
-      lines: draft.lines.filter((_, i) => i !== index),
-    }));
-  }
-
-  protected save(event: Event): Promise<boolean> {
-    event.preventDefault();
+  /** Creates the draft, or saves its new customer. */
+  protected save(): Promise<boolean> {
     return submit(this.form, async () => {
       const { customer_id } = this.model();
-      // Without the item ids Signal Forms keeps on array items.
-      const lines = this.model().lines.map(({ product_id, quantity }) => ({
-        product_id,
-        quantity,
-      }));
       const order = this.order();
       this.clearErrors();
       try {
         if (order === null) {
-          const created = await firstValueFrom(this.ordersService.create({ customer_id, lines }));
+          const created = await firstValueFrom(this.ordersService.create({ customer_id }));
           toast.success(`Draft #${created.id} saved`);
           await this.router.navigate(['/orders', created.id], { replaceUrl: true });
         } else {
           const updated = await firstValueFrom(
-            this.ordersService.update(order.id, { customer_id, lines, version: order.version }),
+            this.ordersService.update(order.id, { customer_id, version: order.version }),
           );
           this.order.set(updated);
           toast.success(`Draft #${updated.id} saved`);
         }
         return undefined;
       } catch (error) {
-        return this.refused(error, 'Could not save the draft.');
+        return this.refused(error, 'Could not save the draft.', {
+          customer_id: this.form.customer_id,
+        });
       }
     });
+  }
+
+  protected addLine(): Promise<boolean> {
+    return submit(this.lineForm, async () => {
+      const order = this.order();
+      if (order === null) {
+        return undefined;
+      }
+      this.clearErrors();
+      try {
+        await firstValueFrom(this.ordersService.addLine(order.id, this.newLine()));
+        this.newLine.set({ ...NEW_LINE });
+        this.loaded.reload();
+        return undefined;
+      } catch (error) {
+        return this.refused(error, 'Could not add the line.', {
+          product_id: this.lineForm.product_id,
+          quantity: this.lineForm.quantity,
+        });
+      }
+    });
+  }
+
+  protected changeQuantity(line: OrderLine, quantity: number): Promise<void> {
+    return this.changeLine((orderId) =>
+      this.ordersService.updateLine(orderId, line.id, { quantity }),
+    );
+  }
+
+  protected removeLine(line: OrderLine): Promise<void> {
+    return this.changeLine((orderId) => this.ordersService.removeLine(orderId, line.id));
   }
 
   protected async transition(transition: OrderTransition, close?: () => void): Promise<void> {
@@ -308,23 +328,57 @@ export class OrderPage {
     }
   }
 
+  /** Writes one line, then reloads the order: its total and version changed. */
+  private async changeLine(request: (orderId: number) => Observable<unknown>): Promise<void> {
+    const order = this.order();
+    if (order === null || this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.clearErrors();
+    try {
+      await firstValueFrom(request(order.id));
+      this.loaded.reload();
+    } catch (error) {
+      this.refused(error, 'Could not change the line.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private clearErrors(): void {
     this.error.set(null);
     this.lineErrors.set([]);
   }
 
-  /** Says why a change was refused; a conflict reloads the order, as it is now. */
-  private refused(error: unknown, fallback: string) {
+  /**
+   * Says why a change was refused. A conflict (409), or a status that no longer allows it (a 422
+   * on `status`), reloads the order as it is now. Errors on `fields` go under them; the other
+   * line errors are listed above the lines.
+   */
+  private refused(
+    error: unknown,
+    fallback: string,
+    fields: Partial<Record<string, ReadonlyFieldTree<unknown>>> = {},
+  ) {
     if (!(error instanceof HttpErrorResponse)) {
       throw error;
     }
-    if (error.status === HttpStatusCode.Conflict.valueOf()) {
-      this.error.set(problemMessage(error, 'This order changed elsewhere. It has been reloaded.'));
+    const problem = readProblem(error);
+    const statusError = (problem.errors['status'] ?? []).at(0);
+    if (error.status === HttpStatusCode.Conflict.valueOf() || statusError !== undefined) {
+      this.error.set(
+        statusError ?? problemMessage(error, 'This order changed elsewhere. It has been reloaded.'),
+      );
       this.loaded.reload();
       return undefined;
     }
-    this.lineErrors.set([...(readProblem(error).errors['lines'] ?? [])]);
-    const fieldErrors = fieldErrorsFrom(error, { customer_id: this.form.customer_id });
+    this.lineErrors.set(
+      ['lines', 'product_id', 'quantity']
+        .filter((name) => fields[name] === undefined)
+        .flatMap((name) => problem.errors[name] ?? []),
+    );
+    const fieldErrors = fieldErrorsFrom(error, fields);
     if (fieldErrors.length === 0 && this.lineErrors().length === 0) {
       this.error.set(problemMessage(error, fallback));
     }

@@ -7,8 +7,8 @@ Follow it with your own resource's name in place of *project*. The commands run 
 | Step | Where | What |
 | --- | --- | --- |
 | 1 | `backend/migrations/` | The table |
-| 2 | `backend/core/models/` | The model, from Gii |
-| 3 | `backend/core/enums/` | The permissions |
+| 2 | `backend/domain/projects/models/` | The model, from Gii |
+| 3 | `backend/domain/users/enums/Permission.php` | The permissions |
 | 4 | `backend/modules/v1/projects/` | Search model, controller, route |
 | 5 | `backend/tests/Functional/` | The API's tests |
 | 6 | `frontend/src/app/core/`, `features/projects/types/` | Types and permissions |
@@ -22,7 +22,7 @@ Follow it with your own resource's name in place of *project*. The commands run 
 docker compose exec api ./yii migrate/create 'app\migrations\CreateProjectTable'
 ```
 
-A name `Create<Name>Table` gets a table with the columns the core `ActiveRecord` knows: `version` (optimistic locking), `created_at`/`updated_at`, `created_by`/`updated_by` and `deleted_at` (soft delete). Remove the ones the table shouldn't have; each turns a behavior on (`backend/README.md`, Models). Add the table's own columns:
+A name `Create<Name>Table` gets a table with the columns the core `ActiveRecord` knows: `version` (optimistic locking), `created_at`/`updated_at`, `created_by`/`updated_by`. Remove the ones the table shouldn't have; each turns a behavior on (`backend/README.md`, Models). Add the table's own columns:
 
 `migrations/M<timestamp>CreateProjectTable.php`:
 
@@ -50,7 +50,6 @@ final class M261214183951CreateProjectTable extends Migration
             ...$this->versionColumns(),
             ...$this->timestampColumns(),
             ...$this->blameColumns(),
-            ...$this->softDeleteColumns(),
         ]);
     }
 
@@ -72,24 +71,24 @@ docker compose exec api ./yii migrate
 Generate it with Gii:
 
 ```bash
-docker compose exec api ./yii gii/model --tableName=project --modelClass=Project --ns='app\core\models'
+docker compose exec api ./yii gii/model --tableName=project --modelClass=Project --ns='app\domain\projects\models'
 ```
 
-(or the Model Generator at <http://localhost:8080/gii>). The template in `tools/gii/model/` writes a final, typed class on `app\core\db\ActiveRecord` with the columns as `@property` tags, `optimisticLock()` and a default-0 `version` rule (the table has a `version` column), and `fields()` listing the columns, the timestamps through `DateHelper::datetimeToIso8601()` and without `deleted_at` (a client only ever sees rows that aren't deleted) or anything that looks secret. Then tidy it:
-- **keep only the rules for what a client may set.** Gii adds `safe` and `integer` rules for `created_at`, `created_by`, `deleted_at` and the like, which would let a request set them. The base class fills them;
+(or the Model Generator at <http://localhost:8080/gii>). The template in `tools/gii/model/` writes a final, typed class on `app\core\db\ActiveRecord` with the columns as `@property` tags, `optimisticLock()` and a default-0 `version` rule (the table has a `version` column), and `fields()` listing the columns, the timestamps through `DateHelper::datetimeToIso8601()` and without anything that looks secret (or `deleted_at`, on a table that has one). Then tidy it:
+- **keep only the rules for what a client may set.** Gii adds `safe` and `integer` rules for `created_at`, `created_by` and the like, which would let a request set them. The base class fills them;
 - **keep only the fields clients need** in `fields()`;
 - labels go through `Yii::t('app', ...)`, with their pt-BR translation in `core/messages/pt-BR/app.php` (`MessagesTest` fails on a missing one).
 
-Every model gets the base class's behaviors: timestamps, blame, soft delete and the audit log (`audit_log`). `project` has all their columns, so `Project` keeps them all; a table without some of them gets a `behaviors()` from Gii that unsets them, and a model that shouldn't be audited unsets `AuditLogBehavior::NAME` the same way.
+Every model gets the base class's behaviors: timestamps, blame and the audit log (`audit_log`). `project` has all their columns, so `Project` keeps them all; a table without some of them gets a `behaviors()` from Gii that unsets them, and a model that shouldn't be audited unsets `AuditLogBehavior::NAME` the same way.
 
-`core/models/Project.php`:
+`domain/projects/models/Project.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace app\core\models;
+namespace app\domain\projects\models;
 
 use app\core\db\ActiveRecord;
 use app\core\helpers\DateHelper;
@@ -107,7 +106,6 @@ use Yii;
  * @property string $updated_at
  * @property int|null $created_by
  * @property int|null $updated_by
- * @property string|null $deleted_at
  */
 final class Project extends ActiveRecord
 {
@@ -125,7 +123,7 @@ final class Project extends ActiveRecord
     }
 
     /**
-     * Only what a client may set: the timestamps, blame and deleted_at are the base class's.
+     * Only what a client may set: the timestamps and blame are the base class's.
      */
     public function rules(): array
     {
@@ -178,14 +176,17 @@ final class Project extends ActiveRecord
 'Description' => 'Descrição',
 ```
 
-Business rules that span more than one model, or that aren't about one record's fields, go in a service in `core/services/`, never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
+Business rules that span more than one model, or that aren't about one record's fields, go in a service in the feature's `domain/` folder (`domain/projects/services/`), never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
 
 ## 3. The permissions
 
-Permissions are `<resource>:<action>` cases of `app\core\enums\Permission`. An `ActiveController` with `$resource = 'projects'` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
+Permissions are `<resource>:<action>` cases of `app\domain\users\enums\Permission`, and each `<resource>` is a case of `PermissionResource` next to it (`PermissionResourceTest` checks they match). An `ActiveController` with `$resource = PermissionResource::Projects` checks `projects:read` (list, view) and `projects:write` (create, update, delete).
 
 ```php
-// core/enums/Permission.php
+// domain/users/enums/PermissionResource.php
+case Projects = 'projects';
+
+// domain/users/enums/Permission.php
 case ProjectsRead = 'projects:read';
 case ProjectsWrite = 'projects:write';
 // ...and in description():
@@ -203,9 +204,9 @@ docker compose exec api ./yii rbac/sync
 
 ## 4. The API
 
-The feature's web code lives in a folder of the `v1` module, `modules/v1/projects/`, with `controllers/`, `searches/` and, for actions that aren't CRUD, `requests/` ([ADR 008](adr/008-unversioned-urls-and-the-v1-module.md): the URLs have no version, the module is where the code sits).
+The feature's web code lives in a folder of the `v1` module, `modules/v1/projects/`, with `controllers/`, `searches/` and, for actions that aren't CRUD, `requests/` ([ADR 024](adr/024-versioned-urls.md): the module serves the URLs under `/api/v1/`).
 
-**The search model** turns the list's query string into a query. `SearchModel` handles `q` (a text search, ignoring case, over the columns `searchColumns()` names) and the comma lists `fields` and `expand` (checked against the model's `fields()` and `extraFields()`); the controller handles `page`, `limit` and `sort`. Add the feature's own filters: their attributes and rules, and a `search()` that adds their conditions to `parent::search()`'s query, with the columns qualified by the table name. A boolean in a query string arrives as `true`/`false` (what the browser sends) or `1`/`0`:
+**The search model** turns the list's query string into a query. It extends `app\core\base\SearchModel` (the type of the controller's `$searchModelClass`), which has `q` (a text search, at most 200 characters) and loads and validates the parameters (a 422 when one is invalid). The feature adds its filters (attributes, and rules after `...parent::rules()`) and builds the query in `query()`, with the columns qualified by the table name. The controller handles `page`, `limit` and `sort`, and the serializer handles `fields` and `expand`, which only shape the JSON: the query reads every column. So `query()` eager-loads (`with()`) the relations the list's clients expand, or each row costs a query. A boolean in a query string arrives as `true`/`false` (what the browser sends) or `1`/`0`. The [to-do list](../TODO.md) has the design for narrowing the select from `fields`, which is left for later:
 
 `modules/v1/projects/searches/ProjectSearch.php`:
 
@@ -217,13 +218,13 @@ declare(strict_types=1);
 namespace app\modules\v1\projects\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\core\models\Project;
+use app\domain\projects\models\Project;
 use Override;
-use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 
 /**
- * The projects list: `q` searches the name and description; `archived` filters.
+ * The projects list: `q` searches the name and description, ignoring case; `archived` filters.
+ * The owners (`?expand=owner`) are loaded with the page.
  *
  * @extends SearchModel<Project>
  */
@@ -231,40 +232,35 @@ final class ProjectSearch extends SearchModel
 {
     public mixed $archived = null;
 
-    public function modelClass(): string
-    {
-        return Project::class;
-    }
-
     public function rules(): array
     {
-        // A query string says `true` or `false` (or 1 and 0).
-        return [...parent::rules(), [['archived'], 'in', 'range' => ['true', 'false', '1', '0']]];
+        return [
+            ...parent::rules(),
+            // A query string says `true` or `false` (or 1 and 0).
+            [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
+        ];
     }
 
     #[Override]
-    public function search(array $params): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<Project> $query parent::search() built it from Project::find()->notDeleted() */
-        $query = $dataProvider->query;
-        $tableName = Project::tableName();
-
+        $projectTableName = Project::tableName();
+        $query = Project::find()->with('owner');
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['or', ['ilike', "$projectTableName.name", $this->q], ['ilike', "$projectTableName.description", $this->q]]);
+        }
         if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere(["$tableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+            $query->andWhere(["$projectTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
         }
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['name', 'description'];
+        return $query;
     }
 }
 ```
 
-**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), soft delete (its actions leave deleted records out, a 404, and `delete()` soft-deletes), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. A query you write yourself (in a service or another action) returns soft-deleted rows too: add `->notDeleted()` ([ADR 020](adr/020-opt-in-soft-delete-scopes.md)).
+A search on users starts from `User::find()->notDeleted()` ([ADR 027](adr/027-soft-delete-behaviors.md)).
+
+**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` calls the model's `delete()`, which removes the row unless the model keeps deleted rows ([ADR 027](adr/027-soft-delete-behaviors.md)).
 
 `modules/v1/projects/controllers/ProjectsController.php`:
 
@@ -275,13 +271,15 @@ declare(strict_types=1);
 
 namespace app\modules\v1\projects\controllers;
 
-use app\core\models\Project;
 use app\core\rest\ActiveController;
+use app\domain\projects\models\Project;
+use app\domain\users\enums\PermissionResource;
 use app\modules\v1\projects\searches\ProjectSearch;
+use BackedEnum;
 use Override;
 
 /**
- * Projects: /api/projects and /api/projects/{id}, behind projects:read and projects:write.
+ * Projects: /api/v1/projects and /api/v1/projects/{id}, behind projects:read and projects:write.
  *
  * @extends ActiveController<Project>
  */
@@ -292,7 +290,7 @@ final class ProjectsController extends ActiveController
     #[Override]
     public ?string $searchModelClass = ProjectSearch::class;
     #[Override]
-    public ?string $resource = 'projects';
+    public ?BackedEnum $resource = PermissionResource::Projects;
 }
 ```
 
@@ -309,13 +307,13 @@ public $controllerMap = [
 ];
 ```
 
-**The route**, in `config/routes.php`. URL parsing is strict, so an unlisted URL is a 404. A `UrlRule` maps the REST verbs (`GET`/`POST /api/projects`, `GET`/`PATCH`/`PUT`/`DELETE /api/projects/{id}`):
+**The route**, in `config/routes.php`. URL parsing is strict, so an unlisted URL is a 404. A `UrlRule` maps the REST verbs (`GET`/`POST /api/v1/projects`, `GET`/`PATCH`/`PUT`/`DELETE /api/v1/projects/{id}`):
 
 ```php
-['class' => UrlRule::class, 'prefix' => 'api', 'pluralize' => false, 'controller' => ['projects' => 'v1/projects']],
+['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'controller' => ['projects' => 'v1/projects']],
 ```
 
-An action that isn't CRUD (`POST /api/projects/{id}/archive`, say) is a method on the controller plus a rule of its own, as `/api/users/me` has. Its input is a request model in `requests/`, checked with `$this->validate($model, $data)`, which throws the 422.
+An action that isn't CRUD (`POST /api/v1/projects/{id}/archive`, say) is a method on the controller plus a rule of its own, as `/api/v1/users/me` has. Its input is a request model in `requests/`, checked with `$this->validate($model, $data)`, which throws the 422.
 
 ## 5. The API's tests
 
@@ -331,12 +329,12 @@ declare(strict_types=1);
 namespace tests\Functional;
 
 use app\core\exceptions\ErrorCode;
-use app\core\models\Project;
+use app\domain\projects\models\Project;
 use tests\Support\ApiTestCase;
 use yii\db\StaleObjectException;
 
 /**
- * /api/projects: projects:read and projects:write.
+ * /api/v1/projects: projects:read and projects:write.
  */
 final class ProjectsTest extends ApiTestCase
 {
@@ -344,28 +342,28 @@ final class ProjectsTest extends ApiTestCase
     {
         $this->signInWith();
 
-        $this->get('/api/projects')->assertStatus(403);
+        $this->get('/api/v1/projects')->assertStatus(403);
     }
 
     public function testCreateListAndSearch(): void
     {
         $this->signInWith('projects:read', 'projects:write');
-        $this->post('/api/projects', ['name' => 'Ação social', 'description' => 'Food bank'])
+        $this->post('/api/v1/projects', ['name' => 'Ação social', 'description' => 'Food bank'])
             ->assertStatus(201)
             ->assertJsonContains(['name' => 'Ação social', 'archived' => false, 'version' => 0]);
-        $this->post('/api/projects', ['name' => 'Garden', 'archived' => true]);
+        $this->post('/api/v1/projects', ['name' => 'Garden', 'archived' => true]);
 
-        $response = $this->get('/api/projects', ['q' => 'acao'])->assertStatus(200);
+        $response = $this->get('/api/v1/projects', ['q' => 'acao'])->assertStatus(200);
         $this->assertSame(['Ação social'], array_column($response->json()['items'], 'name'));
 
-        $response = $this->get('/api/projects', ['archived' => 'true']);
+        $response = $this->get('/api/v1/projects', ['archived' => 'true']);
         $this->assertSame(['Garden'], array_column($response->json()['items'], 'name'));
     }
 
     public function testInvalidInputIsA422ByField(): void
     {
         $this->signInWith('projects:write');
-        $response = $this->post('/api/projects', ['name' => '', 'description' => str_repeat('x', 2001)]);
+        $response = $this->post('/api/v1/projects', ['name' => '', 'description' => str_repeat('x', 2001)]);
 
         $response->assertStatus(422)->assertJsonContains(['code' => ErrorCode::ValidationFailed->value]);
         $this->assertSame(['name', 'description'], array_keys($response->json()['errors']));
@@ -375,7 +373,7 @@ final class ProjectsTest extends ApiTestCase
     {
         $this->signInWith('projects:read');
 
-        $this->post('/api/projects', ['name' => 'Garden'])->assertStatus(403);
+        $this->post('/api/v1/projects', ['name' => 'Garden'])->assertStatus(403);
     }
 
     public function testAStaleUpdateIsAConflict(): void
@@ -384,13 +382,13 @@ final class ProjectsTest extends ApiTestCase
         $project = new Project(['name' => 'Garden']);
         $this->assertTrue($project->save());
 
-        $this->patch("/api/projects/$project->id", ['name' => 'Kitchen garden', 'version' => 0])
+        $this->patch("/api/v1/projects/$project->id", ['name' => 'Kitchen garden', 'version' => 0])
             ->assertStatus(200)
             ->assertJsonContains(['name' => 'Kitchen garden', 'version' => 1]);
 
         // The test client rethrows the StaleObjectException the ErrorHandler answers as a 409.
         $this->expectException(StaleObjectException::class);
-        $this->patch("/api/projects/$project->id", ['name' => 'Orchard', 'version' => 0]);
+        $this->patch("/api/v1/projects/$project->id", ['name' => 'Orchard', 'version' => 0]);
     }
 
     public function testDeletedProjectsAreGone(): void
@@ -399,8 +397,8 @@ final class ProjectsTest extends ApiTestCase
         $project = new Project(['name' => 'Garden']);
         $this->assertTrue($project->save());
 
-        $this->delete("/api/projects/$project->id")->assertStatus(204);
-        $this->get("/api/projects/$project->id")->assertStatus(404);
+        $this->delete("/api/v1/projects/$project->id")->assertStatus(204);
+        $this->get("/api/v1/projects/$project->id")->assertStatus(404);
     }
 }
 ```
@@ -419,7 +417,7 @@ The frontend's request and response types are written by hand ([ADR 009](adr/009
 `src/app/features/projects/types/projects-model.ts`:
 
 ```ts
-// Shapes of the API's /api/projects endpoints: app\core\models\Project's fields() and rules().
+// Shapes of the API's /api/v1/projects endpoints: app\domain\projects\models\Project's fields() and rules().
 
 export interface Project {
   id: number;
@@ -434,13 +432,13 @@ export interface Project {
   updated_by: number | null;
 }
 
-/** A page of projects: GET /api/projects. */
+/** A page of projects: GET /api/v1/projects. */
 export interface ProjectPage {
   items: Project[];
   _meta: { totalCount: number; pageCount: number; currentPage: number; perPage: number };
 }
 
-/** POST /api/projects and PATCH /api/projects/{id}; send `version` on PATCH. */
+/** POST /api/v1/projects and PATCH /api/v1/projects/{id}; send `version` on PATCH. */
 export interface ProjectRequest {
   name: string;
   description?: string | null;
@@ -478,7 +476,7 @@ import { type TableQuery, toQueryParams } from '../../../shared/components/data-
 
 const BASE = `${API_BASE}/projects`;
 
-/** The projects API, /api/projects (projects:read to list, projects:write to change). */
+/** The projects API, /api/v1/projects (projects:read to list, projects:write to change). */
 @Injectable({ providedIn: 'root' })
 export class ProjectsService {
   private readonly http = inject(HttpClient);
@@ -1051,7 +1049,7 @@ describe('ProjectsService', () => {
 
     service.list({ page: 2, perPage: 20, sort: '-name', q: 'garden' }).subscribe();
 
-    httpMock.expectOne('api/projects?page=2&limit=20&sort=-name&q=garden').flush({
+    httpMock.expectOne('api/v1/projects?page=2&limit=20&sort=-name&q=garden').flush({
       items: [],
       _meta: { totalCount: 0, pageCount: 0, currentPage: 2, perPage: 20 },
     });
@@ -1062,18 +1060,18 @@ describe('ProjectsService', () => {
     const { service, httpMock } = setup();
 
     service.create({ name: 'Garden', description: null, archived: false }).subscribe();
-    const create = httpMock.expectOne('api/projects');
+    const create = httpMock.expectOne('api/v1/projects');
     expect(create.request.method).toBe('POST');
     create.flush({});
 
     service.update(7, { name: 'Orchard', version: 3 }).subscribe();
-    const update = httpMock.expectOne('api/projects/7');
+    const update = httpMock.expectOne('api/v1/projects/7');
     expect(update.request.method).toBe('PATCH');
     expect(update.request.body).toEqual({ name: 'Orchard', version: 3 });
     update.flush({});
 
     service.delete(7).subscribe();
-    const remove = httpMock.expectOne('api/projects/7');
+    const remove = httpMock.expectOne('api/v1/projects/7');
     expect(remove.request.method).toBe('DELETE');
     remove.flush(null, { status: 204, statusText: 'No Content' });
     httpMock.verify();
@@ -1099,7 +1097,7 @@ import { Permission } from '../../../../core/enums/permissions';
 import { button, dialog } from '../../../../shared/testing/overlay';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/projects?page=1&limit=10';
+const LIST_URL = 'api/v1/projects?page=1&limit=10';
 
 function aProject(id: number, name: string, version = 0): Project {
   return {
@@ -1187,7 +1185,7 @@ describe('ProjectListPage', () => {
     await fixture.whenStable();
     fill('project-name', '  Orchard ');
     button(dialog('New project')!, 'Create project')!.click();
-    const create = httpMock.expectOne('api/projects');
+    const create = httpMock.expectOne('api/v1/projects');
     expect(create.request.body).toEqual({ name: 'Orchard', description: null, archived: false });
     create.flush(aProject(8, 'Orchard'));
     await settle();
@@ -1210,7 +1208,7 @@ describe('ProjectListPage', () => {
     await fixture.whenStable();
     fill('project-name', 'Kitchen garden');
     button(dialog('Edit project')!, 'Save')!.click();
-    const update = httpMock.expectOne('api/projects/7');
+    const update = httpMock.expectOne('api/v1/projects/7');
     expect(update.request.body).toEqual({
       name: 'Kitchen garden',
       description: null,
@@ -1240,7 +1238,7 @@ describe('ProjectListPage', () => {
     document.querySelector<HTMLButtonElement>('#project-archived')!.click();
     button(dialog('Edit project')!, 'Save')!.click();
 
-    expect(httpMock.expectOne('api/projects/7').request.body).toMatchObject({ archived: true });
+    expect(httpMock.expectOne('api/v1/projects/7').request.body).toMatchObject({ archived: true });
   });
 
   it('says when the project changed elsewhere, and reloads the list', async () => {
@@ -1253,7 +1251,7 @@ describe('ProjectListPage', () => {
     await fixture.whenStable();
     button(dialog('Edit project')!, 'Save')!.click();
     httpMock
-      .expectOne('api/projects/7')
+      .expectOne('api/v1/projects/7')
       .flush(
         { status: 409, detail: 'Someone else changed this record.' },
         { status: 409, statusText: 'Conflict' },
@@ -1274,7 +1272,7 @@ describe('ProjectListPage', () => {
     button(element, 'Delete Garden')!.click();
     await fixture.whenStable();
     button(dialog('Delete Garden?')!, 'Delete')!.click();
-    httpMock.expectOne('api/projects/7').flush(null, { status: 204, statusText: 'No Content' });
+    httpMock.expectOne('api/v1/projects/7').flush(null, { status: 204, statusText: 'No Content' });
     TestBed.tick();
     httpMock.expectOne(LIST_URL).flush(aPage([]));
     await fixture.whenStable();
@@ -1306,7 +1304,7 @@ These are what CI runs (`.github/workflows/README.md`). Commit on a `feature/<na
 ## Going further
 
 - **An ordered list** (a project's tasks): a `position` column (`$this->positionColumn()` and `$this->addPositionConstraint(...)` in the migration), `PositionBehavior` with the parent's id as its group, `position` in the model's rules, and `transactions()` returning `OP_ALL` (the behavior locks the group until the transaction ends). Clients reorder with `PATCH {"position": n}`.
-- **Copying** ("duplicate this project with its tasks"): `CloneableBehavior` on the model, listing the relations to copy, and `$project->cloneActiveRecord([...])` from a service or an action of your own.
-- **Soft delete through another column** (an `is_deleted` flag, a status): configure `SoftDeleteBehavior`, and react to its events; **removing rows nothing points at**: `safeDelete()` ([backend README](../backend/README.md#soft-delete)).
+- **Copying** ("duplicate this project with its tasks"): `CloneableBehavior` on the model, listing the relations to copy, and `$project->cloneActiveRecord([...])` from a service or an action of your own, which throws `ValidationException($copy->errors)` when `$copy->hasErrors()`.
+- **Keeping deleted rows** (others point at them, as at products): a `deleted_at` column; `SoftDeleteBehavior` on the model, with a `delete()` that calls `softDelete()`; a query class with `SoftDeleteQueryBehavior`; `RestoreAction` and a `<resource>:restore` permission on the controller; and a `deleted` filter in the search, as `Category` has ([backend README](../backend/README.md#soft-delete), [ADR 027](adr/027-soft-delete-behaviors.md)).
 
 The [backend README](../backend/README.md#copying-and-ordering-records) has the details.

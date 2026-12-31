@@ -7,7 +7,10 @@ import { type TableQuery, toQueryParams } from '../../../shared/components/data-
 
 const BASE = `${API_BASE}/products`;
 
-/** The products API, /api/products (products:read to list, products:write to change). */
+/**
+ * The products API, /api/v1/products (products:read to list, products:write to change and delete,
+ * products:restore to restore).
+ */
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
   private readonly http = inject(HttpClient);
@@ -18,7 +21,7 @@ export class ProductsService {
       params: {
         ...toQueryParams(query),
         expand: 'category',
-        archived: String(filters.archived ?? false),
+        deleted: String(filters.deleted ?? false),
         ...(filters.categoryId === undefined ? {} : { category_id: filters.categoryId }),
         ...(filters.lowStock === true ? { low_stock: 'true' } : {}),
       },
@@ -32,5 +35,14 @@ export class ProductsService {
   /** Send the version the change was based on: a product changed since is a 409. */
   update(id: number, request: Partial<ProductRequest>): Observable<Product> {
     return this.http.patch<Product>(`${BASE}/${id}`, request);
+  }
+
+  /** Soft-deletes it: its movements and orders keep pointing at it, and restore() brings it back. */
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/${id}`);
+  }
+
+  restore(id: number): Observable<Product> {
+    return this.http.post<Product>(`${BASE}/${id}/restore`, {});
   }
 }

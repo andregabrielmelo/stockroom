@@ -7,10 +7,12 @@ namespace app\core\rest;
 use app\core\base\SearchModel;
 use app\core\db\ActiveRecord;
 use app\core\exceptions\ValidationException;
+use BackedEnum;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 use yii\filters\AccessControl;
 use yii\rest\CreateAction;
 use yii\rest\DeleteAction;
@@ -23,15 +25,18 @@ use yii\web\NotFoundHttpException;
 
 /**
  * CRUD endpoints for one model, with Yii's actions: index (paginated, sorted, searchable), view,
- * create, update and delete (soft, when the table supports it).
+ * create, update and delete (the model's delete()).
  *
- * - Lists: `page`, `limit` (default 20, at most 100), `sort` (`-created_at,name`), `q` and the
- *   filters of $searchModelClass. Soft-deleted rows are never listed, and view, update and delete
- *   answer 404 for them (findModel() and the index query add ActiveQuery::notDeleted()).
+ * - Lists: `page`, `limit` (default 20, at most 100) and `sort` (`-created_at,name`); `q`, the
+ *   filters and the eager-loaded relations come from $searchModelClass, and `fields` and `expand`
+ *   only shape the serialized items.
+ * - Records: findModel() and the plain index (no $searchModelClass) start from query(), every row
+ *   by default. A controller that hides some (deleted users) overrides it.
  * - Permissions: `<resource>:read` for index and view, `<resource>:write` for the rest
- *   (getPermissionActions() changes the mapping), checked by Yii's AccessControl filter before the
- *   action runs. Without a $resource every action is forbidden. checkAccess() is Yii's hook for
- *   rules about one record (it gets the model); it allows everything by default.
+ *   (getPermissionActions() changes the mapping), `<resource>` being the value of the $resource
+ *   enum case, checked by Yii's AccessControl filter before the action runs. Without a $resource
+ *   every action is forbidden. checkAccess() is Yii's hook for rules about one record (it gets
+ *   the model); it allows everything by default.
  *
  * @template T of ActiveRecord
  *
@@ -48,8 +53,11 @@ abstract class ActiveController extends Controller
     /** @var class-string<SearchModel<T>>|null Filters and search for index; null lists every row. */
     public ?string $searchModelClass = null;
 
-    /** The permission prefix: `users` gives users:read and users:write. */
-    public ?string $resource = null;
+    /**
+     * The permission prefix, as a backed enum case: one whose value is `users` gives users:read
+     * and users:write. An enum, not a string, so PHPStan catches a typo that would otherwise answer 403.
+     */
+    public ?BackedEnum $resource = null;
 
     public string $createScenario = Model::SCENARIO_DEFAULT;
     public string $updateScenario = Model::SCENARIO_DEFAULT;
@@ -69,9 +77,10 @@ abstract class ActiveController extends Controller
     public function behaviors(): array
     {
         $rules = [['allow' => true, 'actions' => ['options']]];
-        if ($this->resource !== null) {
+        $resource = $this->resource;
+        if ($resource instanceof BackedEnum) {
             foreach ($this->permissionActions as $permission => $actions) {
-                $rules[] = ['allow' => true, 'actions' => $actions, 'permissions' => ["$this->resource:$permission"]];
+                $rules[] = ['allow' => true, 'actions' => $actions, 'permissions' => ["$resource->value:$permission"]];
             }
         }
 
@@ -135,7 +144,7 @@ abstract class ActiveController extends Controller
         if ($this->searchModelClass !== null) {
             $dataProvider = Yii::createObject($this->searchModelClass)->search(Yii::$app->request->queryParams);
         } else {
-            $dataProvider = new ActiveDataProvider(['query' => $this->modelClass::find()->notDeleted()]);
+            $dataProvider = new ActiveDataProvider(['query' => $this->query()]);
         }
 
         $dataProvider->setPagination([
@@ -155,8 +164,8 @@ abstract class ActiveController extends Controller
     }
 
     /**
-     * The record an action works on, by its key (`1`, or `1,2` for a composite key); a
-     * soft-deleted record is not found.
+     * The record an action works on, by its key (`1`, or `1,2` for a composite key), among the
+     * rows query() returns.
      *
      * @return T
      *
@@ -168,12 +177,24 @@ abstract class ActiveController extends Controller
         $keys = $this->modelClass::primaryKey();
         $values = count($keys) > 1 ? explode(',', $id) : [$id];
         $model = count($keys) === count($values)
-            ? $this->modelClass::find()->notDeleted()->andWhere(array_combine($keys, $values))->one()
+            ? $this->query()->andWhere(array_combine($keys, $values))->one()
             : null;
 
         return $model instanceof $this->modelClass
             ? $model
             : throw new NotFoundHttpException(Yii::t('app/error', 'This item doesn\'t exist.'));
+    }
+
+    /**
+     * The rows the actions may reach: every row of the model; override to leave some out.
+     *
+     * @return ActiveQuery<T>
+     *
+     * @throws InvalidConfigException
+     */
+    protected function query(): ActiveQuery
+    {
+        return $this->modelClass::find();
     }
 
     /**

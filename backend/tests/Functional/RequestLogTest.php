@@ -42,7 +42,7 @@ final class RequestLogTest extends ApiTestCase
     {
         // Refused after the token is checked: a plain user can't list users.
         $user = $this->signInAs();
-        $response = $this->get('/api/users');
+        $response = $this->get('/api/v1/users');
 
         $response->assertStatus(403);
         [$message, $level] = $this->requestLog();
@@ -55,7 +55,7 @@ final class RequestLogTest extends ApiTestCase
     public function testARefusalIsABusinessEventWithTheUserAndRoute(): void
     {
         $user = $this->signInAs();
-        $this->get('/api/orders')->assertStatus(403);
+        $this->get('/api/v1/orders')->assertStatus(403);
 
         $denials = array_values(array_filter(
             Yii::getLogger()->messages,

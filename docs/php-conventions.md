@@ -27,7 +27,7 @@ Write `"$name"` and `"$user->email"`, not `"{$name}"`. Use braces only when the 
 
 ```php
 "removed role $name"            // a variable
-"/api/users/$user->id"          // one property
+"/api/v1/users/$user->id"          // one property
 "{$row['id']}"                  // array access
 "{$order->customer->name}"      // a chain
 "{$item->label()}"              // a call
@@ -95,7 +95,7 @@ Never write `"${name}"` (deprecated since PHP 8.2). `App/no_unneeded_string_brac
   ```
 
 - **C2.** Write conditions in hash format (`['status' => $status]`) or operator format (`['>', 'created_at', $since]`), which bind their values. A string condition binds every value (`->where('lower(email) = :email', [':email' => $email])`). Never interpolate a value into SQL.
-- **C3.** Never take a column name from the request without an allowlist: Yii doesn't escape column names. Sorting, `fields` and filters go through `SearchModel`, which checks them.
+- **C3.** Never take a column name from the request without an allowlist: Yii doesn't escape column names. Sorting goes through the data provider's `Sort` (the model's attributes), filters through the search model's rules, and `fields`/`expand` only reach the serializer (which shows only what `fields()`/`extraFields()` list), never SQL.
 - **C4.** Load relations eagerly on lists: `with()` to load them, `joinWith()` to filter or sort by them. If you narrow `select()`, keep the foreign key in it, or the relation comes back empty.
 - **C5.** Check whether a row exists with `exists()`, not `count() > 0` or `one() !== null`.
 - **C6.** Go over large sets with `each()` or `batch()`, in console commands especially. Change counters with `updateCounters()`, which doesn't lose concurrent updates.

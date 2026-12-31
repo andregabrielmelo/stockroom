@@ -15,7 +15,7 @@ Stockroom is a portfolio app: visitors try it as guests, without signing up. Gue
 - Unique rules and indexes include `workspace_id` (`(workspace_id, sku)`), so two guests can use the same SKU.
 - Domain tables reference `workspace` with `ON DELETE CASCADE`, and each other with the default `NO ACTION`, checked at the end of the statement: deleting a guest workspace removes the guest user and everything in it in one statement.
 - The users admin lists and finds only its own workspace's users.
-- A guest (`POST /api/auth/guest`, `GuestService`) gets a new workspace that expires after 24 hours, filled with fictional demo data through the same services as real use, and a Manager account in it with a random password nobody knows: the only way in is the token returned then. One address gets 5 guests an hour (a counter in the cache), and at most 100 guest workspaces live at once.
+- A guest (`POST /api/v1/auth/guest`, `GuestService`) gets a new workspace that expires after 24 hours, filled with fictional demo data through the same services as real use, and a Manager account in it with a random password nobody knows: the only way in is the token returned then. One address gets 5 guests an hour (a counter in the cache), and at most 100 guest workspaces live at once.
 - Expired guests are pruned on every guest sign-in and by `./yii demo/prune`: their role assignments and audit entries, then the workspace, which takes everything else with it.
 
 ## Consequences

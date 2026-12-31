@@ -27,6 +27,7 @@
     <source>
         <include>
             <directory>core</directory>
+            <directory>domain</directory>
             <directory>modules</directory>
             <directory>controllers</directory>
             <directory>commands</directory>

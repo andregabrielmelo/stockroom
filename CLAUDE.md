@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Stockroom**: a small inventory and orders app. Products and categories, a stock ledger with physical and reserved quantities, customers, and orders that are confirmed (stock reserved), shipped (stock leaves) or cancelled (the reservation is released). An **Angular** frontend and a **Yii2 REST API** (PHP) on **PostgreSQL**, run locally and in production with **Docker Compose**.
 
-It started from [yii2-angular-docker-template](https://github.com/andregabrielmelo/yii2-angular-docker-template) v0.3.0, which gives it the `core` layer (errors in Yii's shape (ADR 017), request ids and log files, base `ActiveRecord`/`ActiveController`/`SearchModel`, one JWT access token (ADR 011)), auth (`/api/auth/*`), users with roles and permissions, the Angular shell, the production images, CI and the smoke test. The decisions live in [`docs/adr/`](docs/adr/README.md): a new or changed decision gets an ADR. Stockroom's own: workspaces for guests (ADR 021), physical and reserved stock (ADR 022), order transitions (ADR 023).
+It started from [yii2-angular-docker-template](https://github.com/andregabrielmelo/yii2-angular-docker-template) v0.3.0, which gives it the `core` layer (errors in Yii's shape (ADR 017), request ids and log files, base `ActiveRecord`/`ActiveController`/`SearchModel`, one JWT access token (ADR 011)), auth (`/api/v1/auth/*`), users with roles and permissions, the Angular shell, the production images, CI and the smoke test. The decisions live in [`docs/adr/`](docs/adr/README.md): a new or changed decision gets an ADR. Stockroom's own: workspaces for guests (ADR 021), physical and reserved stock (ADR 022), order transitions (ADR 023) and the order checks in the models, with lines as their own resource (ADR 029), versioned URLs (ADR 024), the `domain/` folder (ADR 026) and its subfolders by kind (ADR 028), soft delete through opt-in behaviors (ADR 027).
 
 ## Commands
 
@@ -21,7 +21,7 @@ docker compose exec api composer test         # migrate the test database (tests
 docker compose exec api vendor/bin/phpunit --filter ActiveControllerTest   # one class or test (--testsuite Unit for a suite)
 docker compose exec api ./yii migrate         # also runs when the api container starts
 docker compose exec api ./yii migrate/create 'app\migrations\CreatePostTable'   # a table with the core columns
-docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\core\models'
+docker compose exec api ./yii gii/model --tableName=post --modelClass=Post --ns='app\domain\posts\models'
 docker compose exec api ./yii rbac/sync       # write the Role/Permission enums to the RBAC tables (also on start)
 docker compose exec db psql -U app app        # a psql shell (app_test for the test database)
 docker compose exec frontend npm test         # Vitest; also npm run lint, npm run format:check, npm run build
@@ -36,7 +36,7 @@ scripts/smoke-test.sh             # build the production images, start deploy/co
 - `frontend/`: the Angular app, ported from Cartly's (`core/`, `shared/`, `features/<feature>/`). [`frontend/README.md`](frontend/README.md) describes the layout, the session and the error handling. Node commands run in the `frontend` container (or on the host with Node 24); `node_modules` is a Compose volume.
 - `docs/`: [Adding a feature, step by step](docs/adding-a-feature.md) (follow it for new resources), [PHP and Yii 2 conventions](docs/php-conventions.md), [Stack and references](docs/references.md) (each part's version and official docs: check them, not memory), the ADRs. `USAGE.md`: every command. `AGENTS.md`: the rules (`.claude/` has the path-scoped rules and the PHP-CS-Fixer hook; `.cursor/rules/` and `.github/copilot-instructions.md` point to the rules). `scripts/`: `smoke-test.sh`.
 - `deploy/`: production. `compose.prod.yaml` (`web`, `api`, the one-shot `migrate`, `db`), `env.template` (every setting; required ones have no value), and [`deploy/README.md`](deploy/README.md) (first deploy, TLS, updates, backups). The `web` image's nginx config is in `frontend/docker/nginx/`.
-- `backend/`: the Yii2 API, one application with a web and a console entry point (ADR 002): `config/` (`test.php` for the tests), `controllers/`, `modules/v1/<feature>/` (the endpoints: ADR 008), `core/` (the framework layer, and the models, enums and services), `commands/`, `migrations/`, `mail/`, `web/`, `tests/`, `tools/` (dev-only code-style rules), `docker/` (the PHP image, the dev nginx config). [`backend/README.md`](backend/README.md) describes each folder.
+- `backend/`: the Yii2 API, one application with a web and a console entry point (ADR 002): `config/` (`test.php` for the tests), `controllers/`, `modules/v1/<feature>/` (the endpoints, served under `/api/v1/`: ADR 024), `core/` (the framework layer), `domain/<feature>/` (Stockroom's models, queries, services, enums..., a subfolder per kind: ADR 026, ADR 028), `commands/`, `migrations/`, `mail/`, `web/`, `tests/`, `tools/` (dev-only code-style rules), `docker/` (the PHP image, the dev nginx config). [`backend/README.md`](backend/README.md) describes each folder.
 - PostgreSQL is pinned to major 18 (`postgres:18-alpine`); its data volume mounts `/var/lib/postgresql`, not `.../data`, as the 18+ images expect.
 
 ## Rules

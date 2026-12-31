@@ -8,7 +8,7 @@ These extend [`AGENTS.md`](../../AGENTS.md); read it first. [Adding a feature, s
 
 ## A CRUD resource
 
-`ActiveController` gives list, view, create, update and delete with permission checks, pagination, `sort`, `fields`, optimistic locking and soft delete:
+`ActiveController` gives list, view, create, update and delete with permission checks, pagination, `sort`, `fields`, optimistic locking, and deleted users left out:
 
 ```php
 /** @extends ActiveController<Project> */
@@ -19,25 +19,25 @@ final class ProjectsController extends ActiveController
     #[Override]
     public ?string $searchModelClass = ProjectSearch::class;
     #[Override]
-    public ?string $resource = 'projects';   // checks projects:read and projects:write
+    public ?BackedEnum $resource = PermissionResource::Projects;   // checks projects:read and projects:write
 }
 ```
 
 - Permissions are checked by Yii's `AccessControl` (`ActiveController` builds it from `$resource`; other controllers configure it with `'permissions' => [...]`). A rule about one record goes in `checkAccess()` (`UsersController` refuses deleting your own account), a filter on every query in `scope()`.
-- The controller lives in `modules/v1/<feature>/controllers/` and is listed in `v1\Module::$controllerMap` (`'projects' => ProjectsController::class`). The route is a `yii\rest\UrlRule` in `config/routes.php` (`'prefix' => 'api', 'pluralize' => false, 'controller' => ['projects' => 'v1/projects']`).
-- The search model extends `app\core\base\SearchModel`: `modelClass()`, `searchColumns()` (what `q` searches), the filters' `rules()`, and a `search()` that adds the filters to `parent::search()`'s query (columns qualified by the model's static `tableName()`). `fields` and `expand` are comma lists. Query-string booleans arrive as `true`/`false` or `1`/`0`.
+- The controller lives in `modules/v1/<feature>/controllers/` and is listed in `v1\Module::$controllerMap` (`'projects' => ProjectsController::class`). The route is a `yii\rest\UrlRule` in `config/routes.php` (`'prefix' => 'api/v1', 'pluralize' => false, 'controller' => ['projects' => 'v1/projects']`).
+- The search model, in `modules/v1/<feature>/searches/`, extends `app\core\base\SearchModel` (what `ActiveController::$searchModelClass` takes), whose final `search(array $queryParameters)` has `q`, loads and validates (`ValidationException`). The subclass adds its filters as attributes, their rules after `...parent::rules()`, and a `query(): ActiveQuery` that builds the query (`ilike` for `q`, columns qualified by the model's static `tableName()` in a `$<table>TableName` variable, `$productTableName`), eager-loading with `with()` the relations its clients expand. `fields` and `expand` are the serializer's: they shape the JSON, not the query. Query-string booleans arrive as `true`/`false` or `1`/`0`.
 
 ## Any other endpoint
 
-Extend `app\core\rest\Controller`. Load and check the input with a request model in `requests/` (`$this->validate($model, $data)` throws the 422), call a service in `core/services/`, and return the model. Actions without a token are listed in `$noAuthActions`. Yii's `RateLimiter` limits signed-in users (`User::getRateLimit()`); per-IP limits on public endpoints belong in nginx (the TODO in `frontend/docker/nginx/default.conf.template`).
+Extend `app\core\rest\Controller`. Load and check the input with a request model in `requests/` (`$this->validate($model, $data)` throws the 422), call a service in `domain/<feature>/services/`, and return the model. Actions without a token are listed in `$noAuthActions`. Yii's `RateLimiter` limits signed-in users (`User::getRateLimit()`); per-IP limits on public endpoints belong in nginx (the TODO in `frontend/docker/nginx/default.conf.template`).
 
 ## Models
 
-- Generate with `./yii gii/model --tableName=<table> --modelClass=<Name> --ns='app\core\models'`, then: strict types, `final`, return types, rules only for client-settable fields, and labels through `Yii::t('app', ...)`.
-- List what clients see in `fields()` (the template does; dates through `DateHelper::datetimeToIso8601()`), never secrets or `deleted_at`; put relations in `extraFields()` for `?expand=`. A `version` column needs `optimisticLock()` returning `'version'`.
+- Generate with `./yii gii/model --tableName=<table> --modelClass=<Name> --ns='app\domain\<feature>\models'`, then: strict types, `final`, return types, rules only for client-settable fields, and labels through `Yii::t('app', ...)`.
+- List what clients see in `fields()` (the template does; dates through `DateHelper::datetimeToIso8601()`), never secrets (the template leaves `deleted_at` out too; add it where clients see deleted records, as categories do); put relations in `extraFields()` for `?expand=`. A `version` column needs `optimisticLock()` returning `'version'`.
 - A model that shouldn't be audited does `unset($behaviors[AuditLogBehavior::NAME])` after `...parent::behaviors()`.
-- `find()` returns every row; `notDeleted()` and `deleted()` narrow it (call `alias()` first). `ActiveController` and `SearchModel` leave soft-deleted records out; a query written by hand calls `notDeleted()` itself (ADR 020). `delete()` soft-deletes when it can; `hardDelete()` deletes.
-- Every model gets timestamp, blameable, soft delete and audit: unset in `behaviors()` the ones the table has no columns for (Gii writes it).
+- `find()` returns every row and `delete()` removes it. A model that keeps deleted rows attaches `SoftDeleteBehavior`, overrides `delete()` to `softDelete()`, and its query class attaches `SoftDeleteQueryBehavior` (`notDeleted()`, `deleted()`; call `alias()` first). A query written by hand on such a model calls `notDeleted()` itself; a controller hides deleted records by overriding `query()` (ADR 027).
+- Every model gets timestamp, blameable and audit: unset in `behaviors()` the ones the table has no columns for (Gii writes it).
 
 ## Errors
 
@@ -58,7 +58,7 @@ final class ProjectsTest extends ApiTestCase
     {
         $this->signInWith('projects:read');
 
-        $this->post('/api/projects', ['name' => 'Garden'])->assertStatus(403);
+        $this->post('/api/v1/projects', ['name' => 'Garden'])->assertStatus(403);
     }
 }
 ```

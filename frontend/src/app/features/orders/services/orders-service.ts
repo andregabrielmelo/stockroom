@@ -4,6 +4,9 @@ import type { Observable } from 'rxjs';
 import type {
   Order,
   OrderFilters,
+  OrderLine,
+  OrderLineRequest,
+  OrderLineUpdate,
   OrderPage,
   OrderProduct,
   OrderRequest,
@@ -18,9 +21,10 @@ const BASE = `${API_BASE}/orders`;
 const FULL = { expand: 'customer,lines.product' };
 
 /**
- * The orders API, /api/orders (orders:read to see, orders:write to change). Every change sends
- * the order's `version`: an order changed since, or in a status that doesn't allow the change,
- * is a 409.
+ * The orders API, /api/v1/orders and a draft's lines, /api/v1/orders/{id}/lines (orders:read to
+ * see, orders:write to change). A change to the order sends its `version`: an order changed since
+ * is a 409. A change its status doesn't allow (editing an order that isn't a draft, confirming
+ * one twice) is a 422 on `status`. Each line written raises the order's version: reload it after.
  */
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
@@ -49,6 +53,18 @@ export class OrdersService {
     return this.http.patch<Order>(`${BASE}/${id}`, request, { params: FULL });
   }
 
+  addLine(orderId: number, request: OrderLineRequest): Observable<OrderLine> {
+    return this.http.post<OrderLine>(`${BASE}/${orderId}/lines`, request);
+  }
+
+  updateLine(orderId: number, lineId: number, request: OrderLineUpdate): Observable<OrderLine> {
+    return this.http.patch<OrderLine>(`${BASE}/${orderId}/lines/${lineId}`, request);
+  }
+
+  removeLine(orderId: number, lineId: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/${orderId}/lines/${lineId}`);
+  }
+
   /** Confirm (reserve the stock), ship (take it out) or cancel (release it). */
   transition(id: number, transition: OrderTransition, version: number): Observable<Order> {
     return this.http.post<Order>(`${BASE}/${id}/${transition}`, { version }, { params: FULL });
@@ -58,7 +74,7 @@ export class OrdersService {
   products(): Observable<Page<OrderProduct>> {
     return this.http.get<Page<OrderProduct>>(`${API_BASE}/products`, {
       params: {
-        archived: 'false',
+        deleted: 'false',
         sort: 'sku',
         limit: 100,
         fields: 'id,sku,name,unit_price,available',

@@ -21,7 +21,7 @@ describe('ProductsService', () => {
     service.list({ page: 1, perPage: 10 }).subscribe();
 
     httpMock
-      .expectOne('api/products?page=1&limit=10&expand=category&archived=false')
+      .expectOne('api/v1/products?page=1&limit=10&expand=category&deleted=false')
       .flush(aPage([]));
     httpMock.verify();
   });
@@ -32,13 +32,13 @@ describe('ProductsService', () => {
     service
       .list(
         { page: 2, perPage: 20, sort: '-unit_price', q: 'cable' },
-        { categoryId: 3, lowStock: true, archived: true },
+        { categoryId: 3, lowStock: true, deleted: true },
       )
       .subscribe();
 
     httpMock
       .expectOne(
-        'api/products?page=2&limit=20&sort=-unit_price&q=cable&expand=category&archived=true&category_id=3&low_stock=true',
+        'api/v1/products?page=2&limit=20&sort=-unit_price&q=cable&expand=category&deleted=true&category_id=3&low_stock=true',
       )
       .flush(aPage([]));
     httpMock.verify();
@@ -55,13 +55,13 @@ describe('ProductsService', () => {
     };
 
     service.create(request).subscribe();
-    const create = httpMock.expectOne('api/products');
+    const create = httpMock.expectOne('api/v1/products');
     expect(create.request.method).toBe('POST');
     expect(create.request.body).toEqual(request);
     create.flush({});
 
     service.update(7, { name: 'Keyboard 2', version: 3 }).subscribe();
-    const update = httpMock.expectOne('api/products/7');
+    const update = httpMock.expectOne('api/v1/products/7');
     expect(update.request.method).toBe('PATCH');
     expect(update.request.body).toEqual({ name: 'Keyboard 2', version: 3 });
     update.flush({});

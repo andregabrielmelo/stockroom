@@ -103,7 +103,8 @@ final class PositionBehaviorTest extends TestCase
         $other = $this->newItem();
         $this->step('X', null, $other);
         $this->step('Y', null, $other);
-        $d->delete();
+        $d->position = null;
+        $d->save();
         $a = $this->reload($a);
         $b = $this->reload($b);
         $c = $this->reload($c);
@@ -112,7 +113,8 @@ final class PositionBehaviorTest extends TestCase
         $this->assertSame(3, $c->currentPosition);
         $this->assertNull($this->reload($d)->currentPosition);
         $this->assertSame(3, $c->countGroupRecords);
-        $this->assertSame(3, $this->reload($d)->countGroupRecords);
+        // The record counts itself: moveLast() puts a row without a position last.
+        $this->assertSame(4, $this->reload($d)->countGroupRecords);
         $this->assertSame(3, new TestStep(['item_id' => $this->itemId])->countGroupRecords);
         $this->assertSame(2, new TestStep(['item_id' => $other])->countGroupRecords);
 
@@ -171,24 +173,40 @@ final class PositionBehaviorTest extends TestCase
     {
         [, $b, $c] = $this->steps('A', 'B', 'C', 'D');
 
-        $b->hardDelete();
+        $b->delete();
         $this->assertOrder(['A', 'C', 'D']);
 
         $this->reload($c)->delete();
         $this->assertOrder(['A', 'D']);
-        $this->assertNull($this->reload($c)->position);
     }
 
-    public function testARestoredRowRejoinsLast(): void
+    public function testANullPositionTakesTheRowOutUntilItGetsOneBack(): void
     {
-        [$a] = $this->steps('A', 'B', 'C');
-        $a->delete();
-        $this->assertOrder(['B', 'C']);
+        [, $b] = $this->steps('A', 'B', 'C', 'D');
+        $other = $this->newItem();
+        $this->step('X', null, $other);
 
-        $a = $this->reload($a);
-        $a->restore();
-        $this->assertOrder(['B', 'C', 'A']);
-        $this->assertSame(3, $a->position);
+        $b->position = null;
+        $b->save();
+        $this->assertOrder(['A', 'C', 'D']);
+        $this->assertNull($this->reload($b)->position);
+
+        $b = $this->reload($b);
+        $b->item_id = $other;
+        $b->save();
+        $this->assertOrder(['X'], $other);
+        $this->assertNull($this->reload($b)->position);
+
+        $b = $this->reload($b);
+        $b->position = 1;
+        $b->save();
+        $this->assertOrder(['B', 'X'], $other);
+
+        $b = $this->reload($b);
+        $b->position = null;
+        $b->save();
+        $this->assertTrue($this->reload($b)->moveLast());
+        $this->assertOrder(['X', 'B'], $other);
     }
 
     public function testItsChangesRunInATransaction(): void

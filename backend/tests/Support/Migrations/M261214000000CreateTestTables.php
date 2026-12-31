@@ -11,10 +11,12 @@ use app\core\db\Migration;
  * (tests/bin/yii):
  *
  * - test_item has every column the core ActiveRecord knows; test_tag has none of them.
- * - CloneableBehavior and PositionBehavior: a test_item owns one test_detail and ordered,
- *   soft-deletable test_steps, and each step owns test_notes.
- * - SoftDeleteBehavior: a test_flag soft-deleted through its `is_deleted` flag (no `deleted_at`),
- *   and test_flag_child rows whose foreign key keeps a test_flag in place.
+ * - CloneableBehavior and PositionBehavior: a test_item owns one test_detail and ordered
+ *   test_steps, and each step owns test_notes.
+ * - SoftDeleteBehavior and SoftDeleteQueryBehavior with another column: a test_flag whose
+ *   `is_deleted` flag marks it.
+ *
+ * M261229000000DropTestSoftDeleteColumns removes what SoftDeleteBehavior's tests needed.
  */
 final class M261214000000CreateTestTables extends Migration
 {
@@ -28,7 +30,7 @@ final class M261214000000CreateTestTables extends Migration
             ...$this->versionColumns(),
             ...$this->timestampColumns(),
             ...$this->blameColumns(),
-            ...$this->softDeleteColumns(),
+            'deleted_at' => $this->timestamptz(),
         ]);
         $this->createTable('{{%test_tag}}', [
             'id' => $this->bigPrimaryKey(),
@@ -46,7 +48,7 @@ final class M261214000000CreateTestTables extends Migration
             'item_id' => $this->bigInteger()->notNull(),
             'name' => $this->string(100)->notNull(),
             'position' => $this->positionColumn(),
-            ...$this->softDeleteColumns(),
+            'deleted_at' => $this->timestamptz(),
         ]);
         $this->addPositionConstraint('{{%test_step}}', ['item_id']);
         $this->createTable('{{%test_note}}', [

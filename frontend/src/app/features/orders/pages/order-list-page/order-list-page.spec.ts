@@ -32,7 +32,7 @@ describe('OrderListPage', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     TestBed.tick();
     httpMock
-      .expectOne('api/orders?page=1&limit=10&expand=customer')
+      .expectOne('api/v1/orders?page=1&limit=10&expand=customer')
       .flush(aPage([anOrder(12, { status: 'confirmed', total: '1249.90' }), anOrder(11)]));
     await fixture.whenStable();
     fixture.detectChanges();

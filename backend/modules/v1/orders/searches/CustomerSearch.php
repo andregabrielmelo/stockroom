@@ -5,49 +5,48 @@ declare(strict_types=1);
 namespace app\modules\v1\orders\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\core\models\Customer;
+use app\domain\orders\models\Customer;
 use Override;
-use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 
 /**
- * The customers list: `q` searches the name, email and document; `archived` (true or false)
- * filters.
+ * The customers list: `q` searches the name, email and document, ignoring case. Deleted
+ * customers are left out; `deleted=true` lists only them (`true` or `false`, anything else is a
+ * 422).
  *
  * @extends SearchModel<Customer>
  */
 final class CustomerSearch extends SearchModel
 {
-    public mixed $archived = null;
-
-    public function modelClass(): string
-    {
-        return Customer::class;
-    }
+    public mixed $deleted = null;
 
     public function rules(): array
     {
         return [
             ...parent::rules(),
-            [['archived'], 'in', 'range' => ['true', 'false', '1', '0']],
+            [['deleted'], 'boolean', 'trueValue' => 'true', 'falseValue' => 'false', 'strict' => true],
         ];
     }
 
     #[Override]
-    public function search(array $params): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<Customer> $query */
-        $query = $dataProvider->query;
-        if (is_string($this->archived) && $this->archived !== '') {
-            $query->andWhere([Customer::tableName() . '.archived' => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
+        $customerTableName = Customer::tableName();
+        $query = Customer::find();
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['or',
+                ['ilike', "$customerTableName.name", $this->q],
+                ['ilike', "$customerTableName.email", $this->q],
+                ['ilike', "$customerTableName.document", $this->q],
+            ]);
+        }
+        // Deleted rows only when asked for: `deleted=true`.
+        if ($this->deleted === 'true') {
+            $query->deleted();
+        } else {
+            $query->notDeleted();
         }
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['name', 'email', 'document'];
+        return $query;
     }
 }

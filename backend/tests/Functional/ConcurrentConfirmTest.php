@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\core\models\StockBalance;
-use app\core\models\StockReservation;
-use app\core\models\Workspace;
-use app\core\services\OrderServiceInterface;
+use app\domain\inventory\models\StockBalance;
+use app\domain\inventory\models\StockReservation;
+use app\domain\orders\models\Order;
+use app\domain\orders\models\OrderLine;
+use app\domain\workspaces\models\Workspace;
 use Override;
 use RuntimeException;
 use tests\Support\DomainFixtures;
@@ -49,9 +50,8 @@ final class ConcurrentConfirmTest extends TestCase
         $product = $this->product('LAST-5');
         $this->setStock($product, 5);
         $customer = $this->customer();
-        $orders = Yii::$container->get(OrderServiceInterface::class);
-        $first = $orders->createDraft($customer->id, [['product_id' => $product->id, 'quantity' => 5]]);
-        $second = $orders->createDraft($customer->id, [['product_id' => $product->id, 'quantity' => 5]]);
+        $first = $this->draft($customer->id, $product->id);
+        $second = $this->draft($customer->id, $product->id);
 
         // Hold the balance, start both confirms, and let go once both are waiting for it: they
         // then compete for the lock, not one after the other.
@@ -68,6 +68,18 @@ final class ConcurrentConfirmTest extends TestCase
         $balance = StockBalance::findOne(['product_id' => $product->id]);
         $this->assertSame([5, 5], [$balance?->on_hand, $balance?->reserved]);
         $this->assertSame(1, (int) StockReservation::find()->count());
+    }
+
+    /**
+     * A draft for 5 units of the product, committed.
+     */
+    private function draft(int $customerId, int $productId): Order
+    {
+        $order = new Order(['customer_id' => $customerId]);
+        $this->assertTrue($order->save());
+        $this->assertTrue(new OrderLine(['order_id' => $order->id, 'product_id' => $productId, 'quantity' => 5])->save());
+
+        return $order;
     }
 
     /**

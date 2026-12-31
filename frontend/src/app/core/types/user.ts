@@ -1,9 +1,9 @@
-// The API's user, as app\core\models\User::fields() returns it. Written by hand: keep it in step
+// The API's user, as app\domain\users\User::fields() returns it. Written by hand: keep it in step
 // with the backend (ADR 009).
 
 export type UserStatus = 'inactive' | 'active' | 'disabled';
 
-/** app\core\enums\Role. */
+/** app\domain\users\Role. */
 export type Role = 'admin' | 'manager' | 'clerk' | 'user';
 
 /** A user account. `roles` and `permissions` come with `?expand=roles,permissions`. */
@@ -22,5 +22,5 @@ export interface User {
   permissions?: string[];
 }
 
-/** GET /api/users/me: the user, with their roles and permissions always present. */
+/** GET /api/v1/users/me: the user, with their roles and permissions always present. */
 export type CurrentUser = User & Required<Pick<User, 'roles' | 'permissions'>>;

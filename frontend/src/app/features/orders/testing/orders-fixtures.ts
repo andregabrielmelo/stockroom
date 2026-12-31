@@ -6,7 +6,7 @@ export function aCustomer(id: number, name: string, overrides: Partial<Customer>
     name,
     email: null,
     document: null,
-    archived: false,
+    deleted_at: null,
     version: 0,
     created_at: '2026-12-29T10:00:00+00:00',
     updated_at: '2026-12-29T10:00:00+00:00',

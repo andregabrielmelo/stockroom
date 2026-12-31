@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace app\commands;
 
-use app\core\models\Workspace;
-use app\core\services\DemoDataInterface;
-use app\core\services\GuestServiceInterface;
+use app\domain\workspaces\models\Workspace;
+use app\domain\workspaces\services\DemoDataInterface;
+use app\domain\workspaces\services\GuestServiceInterface;
 use Yii;
+use yii\base\Module;
 use yii\console\Controller;
 use yii\console\ExitCode;
 
@@ -17,11 +18,11 @@ use yii\console\ExitCode;
 final class DemoController extends Controller
 {
     public function __construct(
-        $id,
-        $module,
+        string $id,
+        Module $module,
         private readonly DemoDataInterface $demoData,
         private readonly GuestServiceInterface $guests,
-        $config = [],
+        array $config = [],
     ) {
         parent::__construct($id, $module, $config);
     }

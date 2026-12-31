@@ -8,22 +8,21 @@ declare(strict_types=1);
  * fails when one isn't set; there are no *-local.php files to copy.
  */
 
-use app\core\components\CurrentWorkspace;
 use app\core\components\RequestId;
-use app\core\db\ActiveQuery;
 use app\core\db\ActiveRecord;
 use app\core\log\FileTarget;
-use app\core\services\DemoData;
-use app\core\services\DemoDataInterface;
-use app\core\services\GuestService;
-use app\core\services\GuestServiceInterface;
-use app\core\services\OrderService;
-use app\core\services\OrderServiceInterface;
-use app\core\services\StockService;
-use app\core\services\StockServiceInterface;
-use app\core\services\UserService;
-use app\core\services\UserServiceInterface;
-use yii\caching\ApcCache;
+use app\domain\inventory\services\StockService;
+use app\domain\inventory\services\StockServiceInterface;
+use app\domain\orders\services\OrderService;
+use app\domain\orders\services\OrderServiceInterface;
+use app\domain\users\services\UserService;
+use app\domain\users\services\UserServiceInterface;
+use app\domain\workspaces\components\CurrentWorkspace;
+use app\domain\workspaces\services\DemoData;
+use app\domain\workspaces\services\DemoDataInterface;
+use app\domain\workspaces\services\GuestService;
+use app\domain\workspaces\services\GuestServiceInterface;
+use yii\db\ActiveQuery;
 use yii\db\Connection;
 use yii\gii\generators\model\Generator as ModelGenerator;
 use yii\gii\Module as GiiModule;
@@ -85,12 +84,6 @@ $config = [
         ],
     ],
     'components' => [
-        // In memory, shared by the FPM workers of one api container (ADR 019). Rate-limit
-        // allowances are written here on every signed-in request; RBAC and the schema cache read it.
-        'cache' => [
-            'class' => ApcCache::class,
-            'useApcu' => true,
-        ],
         'requestId' => [
             'class' => RequestId::class,
         ],
@@ -158,8 +151,8 @@ $config = [
                     'logFile' => '@runtime/logs/request/app.log',
                     'enableDatePrefix' => true,
                 ],
-                // Business events (stock received and adjusted, orders confirmed, shipped and
-                // cancelled), one line each: Yii::info([...], 'business').
+                // Business events (guests created and pruned, access refused), one line each:
+                // Yii::info([...], 'business').
                 'businessFile' => [
                     'class' => FileTarget::class,
                     'levels' => ['info'],
@@ -196,9 +189,11 @@ if (YII_ENV_DEV) {
         'generators' => [
             'model' => [
                 'class' => ModelGenerator::class,
-                'ns' => 'app\\core\\models',
+                // Pass the feature's namespaces: --ns='app\domain\<feature>\models'
+                // --queryNs='app\domain\<feature>\queries' (ADR 028).
+                'ns' => 'app\\domain',
                 'baseClass' => ActiveRecord::class,
-                'queryNs' => 'app\\core\\models',
+                'queryNs' => 'app\\domain',
                 'queryBaseClass' => ActiveQuery::class,
                 'singularize' => true,
                 'useClassConstant' => true,

@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace app\modules\v1\orders\controllers;
 
-use app\core\models\Customer;
 use app\core\rest\ActiveController;
+use app\core\rest\RestoreAction;
+use app\domain\orders\models\Customer;
+use app\domain\users\enums\PermissionResource;
 use app\modules\v1\orders\searches\CustomerSearch;
+use BackedEnum;
 use Override;
 
 /**
- * Customers: /api/customers and /api/customers/{id}, behind customers:read and customers:write.
- * There is no delete: orders point at customers, so they're archived (`archived: true`) instead.
+ * Customers: /api/v1/customers and /api/v1/customers/{id}, behind customers:read and customers:write.
+ * DELETE soft-deletes one (orders point at it) and POST /api/v1/customers/{id}/restore, behind
+ * customers:restore, brings it back. A deleted customer is still found by id; lists take
+ * `deleted` (CustomerSearch).
  *
  * @extends ActiveController<Customer>
  */
@@ -22,7 +27,7 @@ final class CustomersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = CustomerSearch::class;
     #[Override]
-    public ?string $resource = 'customers';
+    public ?BackedEnum $resource = PermissionResource::Customers;
     #[Override]
     public array $defaultOrder = ['name' => SORT_ASC];
 
@@ -32,10 +37,15 @@ final class CustomersController extends ActiveController
     #[Override]
     public function actions(): array
     {
-        $actions = parent::actions();
-        unset($actions['delete']);
-
-        return $actions;
+        return [
+            ...parent::actions(),
+            RestoreAction::NAME => [
+                'class' => RestoreAction::class,
+                'modelClass' => $this->modelClass,
+                'findModel' => $this->findModel(...),
+                'checkAccess' => $this->checkAccess(...),
+            ],
+        ];
     }
 
     /**
@@ -44,6 +54,6 @@ final class CustomersController extends ActiveController
     #[Override]
     protected function getPermissionActions(): array
     {
-        return ['read' => ['index', 'view'], 'write' => ['create', 'update']];
+        return ['read' => ['index', 'view'], 'write' => ['create', 'update', 'delete'], 'restore' => [RestoreAction::NAME]];
     }
 }

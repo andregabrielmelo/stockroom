@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\Functional;
 
-use app\core\enums\Role;
-use app\core\models\Workspace;
+use app\domain\users\enums\Role;
+use app\domain\workspaces\models\Workspace;
 use LogicException;
 use tests\Support\ApiTestCase;
 use Yii;
@@ -30,7 +30,7 @@ final class WorkspaceTest extends ApiTestCase
         Yii::$app->workspace->id = Workspace::shared()->id;
 
         $this->signInAsUser($user);
-        $this->get('/api/users/me')->assertStatus(200);
+        $this->get('/api/v1/users/me')->assertStatus(200);
 
         $this->assertSame($guest->id, Yii::$app->workspace->id);
     }
@@ -43,10 +43,10 @@ final class WorkspaceTest extends ApiTestCase
         Yii::$app->workspace->id = Workspace::shared()->id;
 
         $this->signInAs(Role::Admin);
-        $names = array_column($this->get('/api/users', ['limit' => 100])->assertStatus(200)->json()['items'], 'name');
+        $names = array_column($this->get('/api/v1/users', ['limit' => 100])->assertStatus(200)->json()['items'], 'name');
 
         $this->assertNotContains('Guest user', $names);
-        $this->get("/api/users/$guestUser->id")->assertStatus(404);
+        $this->get("/api/v1/users/$guestUser->id")->assertStatus(404);
     }
 
     public function testWithoutAWorkspaceNothingIsQueried(): void

@@ -12,7 +12,7 @@ Stock answers two questions: how many units are on the shelves, and how many of 
 - **`stock_movement`**, an append-only ledger of physical changes: `type` (`receipt`, `shipment`, `adjustment`) and a signed `quantity_delta` (a receipt is positive, a shipment negative, an adjustment either; CHECKs enforce the signs, and an adjustment needs a `note`). A movement caused by something else names it (`reference_type`, `reference_id`: the order, for a shipment). The model refuses updates and deletes; a mistake is corrected by another movement.
 - Reservations change only `reserved`, never `on_hand`, and write no movement: nothing moved physically. Shipping an order is the movement.
 - **`StockService`** is the only writer. Each change runs in one transaction that locks the balance rows (`SELECT … FOR UPDATE`, always in ascending product id so two transactions can't deadlock), writes the movement and updates the balance. `on_hand` may never go under `reserved`: that is a 422 explaining how many can be removed, before anything is written.
-- **Retries.** Receipts and adjustments take an `Idempotency-Key` header, stored on the movement with a unique index per workspace. A repeated key returns the movement it recorded (200 instead of 201) and changes nothing; the same key with a different request is a 422. Two requests racing with one key both reach the unique index, and the loser answers with the winner's movement.
+- **Retries.** Receipts and adjustments aren't idempotent yet: a client that retries after a lost response records the change twice. The `Idempotency-Key` design to add when a client needs it is in [TODO.md](../../TODO.md).
 
 ## Consequences
 

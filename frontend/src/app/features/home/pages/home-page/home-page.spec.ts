@@ -26,7 +26,7 @@ describe('HomePage', () => {
     });
     const fixture = TestBed.createComponent(HomePage);
     TestBed.tick();
-    for (const request of TestBed.inject(HttpTestingController).match('api/dashboard')) {
+    for (const request of TestBed.inject(HttpTestingController).match('api/v1/dashboard')) {
       request.flush({
         products: { total: 0, low_stock: 0 },
         orders: { draft: 0, confirmed: 0, shipped: 0, cancelled: 0 },

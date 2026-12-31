@@ -1,6 +1,6 @@
 # 002. One Yii application: `core/` for what isn't web code, `modules/v1/` for the endpoints
 
-Status: Accepted (2026-12-26)
+Status: Superseded by [026](026-domain-folder.md). Accepted (2026-12-26).
 
 ## Context
 
@@ -10,7 +10,7 @@ The backend started with yii2-app-advanced's layout: `api/`, `console/` and `com
 
 - The backend is one application in the `app\` namespace, laid out like Yii's basic template: `config/`, `controllers/`, `modules/`, `core/`, `commands/`, `migrations/`, `mail/`, `web/`, `runtime/`, `tests/`. `config/common.php` holds what both entry points share; `web/index.php` merges it with `config/web.php`, `yii` with `config/console.php`, and the tests use `config/test.php`.
 - Code that isn't web code lives in `core/`, in a folder named for its kind: `core/models/`, `core/enums/`, `core/services/` ([003](003-services-behind-interfaces.md)). A more specific folder wins when one exists: `core/auth/`, `core/exceptions/`. Gii writes models to `app\core\models`.
-- The endpoints live in one module, `modules/v1/`, with a folder per feature (`auth/`, `users/`) holding `controllers/`, `requests/` and `searches/`. `v1\Module::$controllerMap` lists the controllers, and `config/routes.php` points at them (`v1/users/...`). Why `v1` while the URLs have no version: [008](008-unversioned-urls-and-the-v1-module.md).
+- The endpoints live in one module, `modules/v1/`, with a folder per feature (`auth/`, `users/`) holding `controllers/`, `requests/` and `searches/`. `v1\Module::$controllerMap` lists the controllers, and `config/routes.php` points at them (`v1/users/...`). The module serves the URLs under `/api/v1/`: [024](024-versioned-urls.md).
 
 ## Consequences
 

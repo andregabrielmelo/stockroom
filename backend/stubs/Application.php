@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace app\stubs;
 
 use app\core\auth\Jwt;
-use app\core\components\CurrentWorkspace;
+use app\domain\workspaces\components\CurrentWorkspace;
 use app\core\components\RequestId;
-use app\core\models\User;
+use app\domain\users\models\User;
 use yii\caching\CacheInterface;
 use yii\rbac\DbManager;
 

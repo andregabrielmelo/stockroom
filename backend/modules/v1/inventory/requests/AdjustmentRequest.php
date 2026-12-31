@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace app\modules\v1\inventory\requests;
 
-use app\core\models\StockMovement;
+use app\domain\inventory\models\StockMovement;
 use Yii;
 use yii\base\Model;
 
 /**
- * A correction after a count (POST /api/stock-movements/adjustments): a signed change of one
+ * A correction after a count (POST /api/v1/stock-movements/adjustments): a signed change of one
  * product's stock, and why.
  */
 final class AdjustmentRequest extends Model

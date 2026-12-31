@@ -8,8 +8,8 @@ The `cache` component holds the rate-limit allowance (written on every signed-in
 
 ## Decision
 
-- The web app's cache is `yii\caching\ApcCache` with `useApcu`, in the shared memory of the `api` container's PHP-FPM workers. The image installs the `apcu` extension; `composer.json` requires `ext-apcu`.
-- The console's cache is an `ArrayCache` (APCu is off in the CLI, and a command's memory isn't the pool's); the tests' is an `ArrayCache` too.
+- The web app's cache (`config/web.php`) is `yii\caching\ApcCache` with `useApcu`, in the shared memory of the `api` container's PHP-FPM workers. The image installs the `apcu` extension; `composer.json` requires `ext-apcu`.
+- The console's cache (`config/console.php`) is an `ArrayCache` (APCu is off in the CLI, and a command's memory isn't the pool's); the tests' is an `ArrayCache` too.
 
 ## Consequences
 

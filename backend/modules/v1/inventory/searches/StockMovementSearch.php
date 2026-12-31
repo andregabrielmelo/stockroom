@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace app\modules\v1\inventory\searches;
 
 use app\core\base\SearchModel;
-use app\core\db\ActiveQuery;
-use app\core\enums\StockMovementType;
-use app\core\models\StockMovement;
+use app\domain\inventory\enums\StockMovementType;
+use app\domain\inventory\models\StockMovement;
 use Override;
-use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 
 /**
- * The stock ledger: `q` searches the notes; filters `product_id` (one product's history) and
- * `type` (receipt, shipment, adjustment). `?expand=product` loads the products with the page.
+ * The stock ledger: `q` searches the notes, ignoring case; filters `product_id` (one product's
+ * history) and `type` (receipt, shipment, adjustment). The products (`?expand=product`), with
+ * their stock, are loaded with the page.
  *
  * @extends SearchModel<StockMovement>
  */
@@ -21,11 +21,6 @@ final class StockMovementSearch extends SearchModel
 {
     public mixed $product_id = null;
     public mixed $type = null;
-
-    public function modelClass(): string
-    {
-        return StockMovement::class;
-    }
 
     public function rules(): array
     {
@@ -37,23 +32,16 @@ final class StockMovementSearch extends SearchModel
     }
 
     #[Override]
-    public function search(array $params): ActiveDataProvider
+    protected function query(): ActiveQuery
     {
-        $dataProvider = parent::search($params);
-        /** @var ActiveQuery<StockMovement> $query */
-        $query = $dataProvider->query;
-        $movements = StockMovement::tableName();
-        $query->andFilterWhere(["$movements.product_id" => $this->product_id, "$movements.type" => $this->type]);
-        if (in_array('product', (array) $this->expand, true)) {
-            // A product's fields include its stock.
-            $query->with('product.balance');
+        $stockMovementTableName = StockMovement::tableName();
+        // A product's fields include its stock.
+        $query = StockMovement::find()->with('product.balance');
+        if (is_string($this->q) && $this->q !== '') {
+            $query->andWhere(['ilike', "$stockMovementTableName.note", $this->q]);
         }
+        $query->andFilterWhere(["$stockMovementTableName.product_id" => $this->product_id, "$stockMovementTableName.type" => $this->type]);
 
-        return $dataProvider;
-    }
-
-    protected function searchColumns(): array
-    {
-        return ['note'];
+        return $query;
     }
 }

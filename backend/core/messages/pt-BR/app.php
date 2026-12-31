@@ -6,7 +6,6 @@ declare(strict_types=1);
 // tests/Unit/MessagesTest checks that every Yii::t('app', ...) in the code is here.
 
 return [
-    'Archived' => 'Arquivado',
     'cancelled' => 'cancelado',
     'Category' => 'Categoria',
     'Change' => 'Alteração',
@@ -23,7 +22,6 @@ return [
     'Hello {name},' => 'Olá, {name},',
     'If you didn\'t ask to reset your password, ignore this email: your password stays the same.' => 'Se você não pediu para redefinir sua senha, ignore este email: sua senha continua a mesma.',
     'If you didn\'t create an account, ignore this email.' => 'Se você não criou uma conta, ignore este email.',
-    'Lines' => 'Itens',
     'Minimum stock' => 'Estoque mínimo',
     'Name' => 'Nome',
     'Note' => 'Observação',

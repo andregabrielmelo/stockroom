@@ -14,8 +14,8 @@ import { button, dialog } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
-const LIST_URL = 'api/products?page=1&limit=10&expand=category&archived=false';
-const CATEGORIES_URL = 'api/categories?archived=false&sort=name&limit=100';
+const LIST_URL = 'api/v1/products?page=1&limit=10&expand=category&deleted=false';
+const CATEGORIES_URL = 'api/v1/categories?deleted=false&sort=name&limit=100';
 
 describe('ProductListPage', () => {
   afterEach(() => clearToasts());
@@ -99,14 +99,13 @@ describe('ProductListPage', () => {
     fill('product-name', ' USB-C cable');
     fill('product-price', '19.9');
     button(dialog('New product')!, 'Create product')!.click();
-    const create = httpMock.expectOne('api/products');
+    const create = httpMock.expectOne('api/v1/products');
     expect(create.request.body).toEqual({
       sku: 'cb-2',
       name: 'USB-C cable',
       category_id: 1,
       unit_price: '19.9',
       min_stock: 0,
-      archived: false,
     });
     create.flush(aProduct(9, 'CB-2', { name: 'USB-C cable' }));
     await settle();
@@ -142,7 +141,7 @@ describe('ProductListPage', () => {
     fill('product-name', 'Keyboard');
     fill('product-price', '10');
     button(dialog('New product')!, 'Create product')!.click();
-    httpMock.expectOne('api/products').flush(
+    httpMock.expectOne('api/v1/products').flush(
       {
         name: 'Unprocessable entity',
         message: 'Data validation failed.',
