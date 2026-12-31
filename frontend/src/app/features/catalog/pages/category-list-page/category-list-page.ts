@@ -14,12 +14,19 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 } from '@ng-icons/lucide';
+import {
+  lucideEllipsis,
+  lucidePencil,
+  lucidePlus,
+  lucideRotateCcw,
+  lucideTrash2,
+} from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
 import type { HlmAlertDialog } from '@spartan-ng/helm/alert-dialog';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { createColumnHelper, injectTable } from '@tanstack/angular-table';
@@ -59,12 +66,15 @@ const SortFieldsByColumn: SortFields = { name: 'name' };
     HlmAlertDialogImports,
     HlmBadge,
     HlmButton,
+    HlmDropdownMenuImports,
     HlmCheckbox,
     HlmFieldImports,
     DataTable,
     CategoryFormDialog,
   ],
-  providers: [provideIcons({ lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 })],
+  providers: [
+    provideIcons({ lucideEllipsis, lucidePencil, lucidePlus, lucideRotateCcw, lucideTrash2 }),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-list-page.html',
 })
