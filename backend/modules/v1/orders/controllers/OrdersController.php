@@ -8,10 +8,12 @@ use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
 use app\domain\orders\models\Order;
 use app\domain\orders\services\OrderServiceInterface;
+use app\domain\users\enums\PermissionResource;
 use app\modules\v1\orders\requests\CancelRequest;
 use app\modules\v1\orders\requests\ConfirmRequest;
 use app\modules\v1\orders\requests\ShipRequest;
 use app\modules\v1\orders\searches\OrderSearch;
+use BackedEnum;
 use Override;
 use Yii;
 use yii\db\StaleObjectException;
@@ -33,7 +35,7 @@ final class OrdersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = OrderSearch::class;
     #[Override]
-    public ?string $resource = 'orders';
+    public ?BackedEnum $resource = PermissionResource::Orders;
 
     public function __construct(
         $id,

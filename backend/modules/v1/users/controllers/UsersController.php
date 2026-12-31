@@ -6,12 +6,14 @@ namespace app\modules\v1\users\controllers;
 
 use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
+use app\domain\users\enums\PermissionResource;
 use app\domain\users\models\User;
 use app\domain\users\queries\UserActiveQuery;
 use app\domain\users\services\UserServiceInterface;
 use app\modules\v1\users\requests\CreateUserRequest;
 use app\modules\v1\users\requests\UpdateUserRequest;
 use app\modules\v1\users\searches\UserSearch;
+use BackedEnum;
 use Override;
 use Yii;
 use yii\base\InvalidConfigException;
@@ -33,7 +35,7 @@ final class UsersController extends ActiveController
     #[Override]
     public ?string $searchModelClass = UserSearch::class;
     #[Override]
-    public ?string $resource = 'users';
+    public ?BackedEnum $resource = PermissionResource::Users;
 
     /**
      * @param string $id
