@@ -4,6 +4,7 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+- The unused `logout` route is gone; `/api/v1/auth/logout` is still a 404.
 - **ADRs consolidated** ([`docs/adr/`](docs/adr/README.md)): superseded records were folded into the ones that replaced them, and the 29 records became 21, renumbered by topic. The ADR index maps the old numbers, which the releases below still use.
 - **`domain/` folder** ([ADR 005](docs/adr/005-backend-layout.md)): Stockroom's models, enums and services moved from `backend/core/` to `backend/domain/<feature>/` (`app\domain\orders\Order`); `core/` keeps only the framework layer. No change to the API or the database.
 - **Breaking: versioned URLs** ([ADR 009](docs/adr/009-versioned-urls.md)): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.

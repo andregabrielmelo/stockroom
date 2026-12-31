@@ -14,7 +14,7 @@ use yii\rest\UrlRule;
 return [
     'GET,HEAD api/health-check' => 'site/health-check',
 
-    'POST api/v1/auth/<action:(register|confirm-email|resend-confirmation|login|guest|refresh|logout|forgot-password|reset-password|change-password)>' => 'v1/auth/<action>',
+    'POST api/v1/auth/<action:(register|confirm-email|resend-confirmation|login|guest|refresh|forgot-password|reset-password|change-password)>' => 'v1/auth/<action>',
 
     'GET,HEAD api/v1/dashboard' => 'v1/dashboard/view',
     'GET,HEAD api/v1/users/me' => 'v1/me/view',
