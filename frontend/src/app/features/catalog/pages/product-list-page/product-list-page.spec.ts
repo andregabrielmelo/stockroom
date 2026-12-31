@@ -10,7 +10,7 @@ import { aCategory, aProduct } from '../../testing/catalog-fixtures';
 import { aPage } from '../../../../shared/testing/page';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
 import { Permission } from '../../../../core/enums/permissions';
-import { button, dialog } from '../../../../shared/testing/overlay';
+import { button, dialog, rowAction } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
@@ -73,7 +73,7 @@ describe('ProductListPage', () => {
     expect(rows[1]).toContain('Low');
     expect(table.querySelector('[title="12 on hand, 5 reserved"]')).not.toBeNull();
     expect(button(element, 'New product')).toBeUndefined();
-    expect(button(element, 'Edit Product KB-1')).toBeUndefined();
+    expect(button(element, 'Actions for Product KB-1')).toBeUndefined();
   });
 
   it('puts the low stock filter in the URL', async () => {
@@ -124,7 +124,7 @@ describe('ProductListPage', () => {
 
     const text = (id: string) => document.querySelector(`[id="${id}"]`)?.textContent.trim();
     expect(text('products-category')).toBe('All categories');
-    button(element, 'Edit Product KB-1')!.click();
+    (await rowAction(element, 'Product KB-1', 'Edit'))!.click();
     await fixture.whenStable();
     expect(text('product-category')).toBe('Cables');
   });

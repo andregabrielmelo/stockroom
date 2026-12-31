@@ -73,7 +73,7 @@
           <thead hlmTHead>
             <tr hlmTr>
               <th hlmTh>Product</th>
-              <th hlmTh class="w-28 text-right">Quantity</th>
+              <th hlmTh class="w-28">Quantity</th>
               <th hlmTh class="w-28 text-right">Unit price</th>
               <th hlmTh class="w-32 text-right">Subtotal</th>
               @if (editable()) {
@@ -90,7 +90,7 @@
                     <span class="text-muted-foreground"> · {{ product.name }}</span>
                   }
                 </td>
-                <td hlmTd class="text-right tabular-nums">
+                <td hlmTd class="tabular-nums">
                   @if (editable()) {
                     <input
                       #quantity
@@ -98,7 +98,6 @@
                       type="number"
                       min="1"
                       step="1"
-                      class="text-right"
                       [id]="'line-' + index + '-quantity'"
                       [attr.aria-label]="'Line ' + (index + 1) + ' quantity'"
                       [value]="line.quantity"
@@ -163,12 +162,11 @@
                   </hlm-select>
                   <app-field-errors [field]="lineForm.product_id" for="new-line-product" />
                 </td>
-                <td hlmTd class="text-right tabular-nums">
+                <td hlmTd class="tabular-nums">
                   <input
                     hlmInput
                     type="number"
                     step="1"
-                    class="text-right"
                     id="new-line-quantity"
                     aria-label="New line quantity"
                     [formField]="lineForm.quantity"
@@ -222,7 +220,7 @@
             @case ('draft') {
               <button
                 hlmBtn
-                variant="outline"
+                variant="destructive"
                 type="button"
                 [disabled]="busy()"
                 (click)="cancelDialog.open()"
@@ -251,7 +249,7 @@
             @case ('confirmed') {
               <button
                 hlmBtn
-                variant="outline"
+                variant="destructive"
                 type="button"
                 [disabled]="busy()"
                 (click)="cancelDialog.open()"

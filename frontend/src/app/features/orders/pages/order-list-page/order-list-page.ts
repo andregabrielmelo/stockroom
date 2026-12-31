@@ -40,6 +40,12 @@ const column = createColumnHelper<DataTableFeatures, Order>();
 // Ids grow with time: sorting by number is sorting by when.
 const SortFieldsByColumn: SortFields = { id: 'id', total: 'total', updated_at: 'updated_at' };
 
+/**
+ * The filter's "All statuses" value. Not `''`: the select shows an empty value as its placeholder,
+ * not as an option's label. `toStatus` reads it as no status.
+ */
+const ALL = 'all';
+
 const STATUSES: readonly { value: OrderStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'confirmed', label: 'Confirmed' },
@@ -79,9 +85,10 @@ export class OrderListPage {
   /** `?status=confirmed`: orders in one status. */
   readonly status = input(undefined, { transform: toStatus });
 
+  protected readonly all = ALL;
   protected readonly statuses = STATUSES;
   protected readonly statusLabel = selectLabels(
-    STATUSES,
+    [{ value: ALL, label: 'All statuses' }, ...STATUSES],
     (status) => status.value,
     (status) => status.label,
   );

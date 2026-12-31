@@ -9,7 +9,7 @@ import { aCategory } from '../../testing/catalog-fixtures';
 import { aPage } from '../../../../shared/testing/page';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
 import { Permission } from '../../../../core/enums/permissions';
-import { button, dialog } from '../../../../shared/testing/overlay';
+import { button, dialog, menuItemNames, rowAction } from '../../../../shared/testing/overlay';
 import { settle } from '../../../../shared/testing/settle';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
 
@@ -51,6 +51,7 @@ describe('CategoryListPage', () => {
       'Peripherals',
     );
     expect(button(element, 'New category')).toBeUndefined();
+    expect(button(element, 'Actions for Peripherals')).toBeUndefined();
   });
 
   it('renames a category from its dialog, with the version it started from', async () => {
@@ -59,7 +60,7 @@ describe('CategoryListPage', () => {
       Permission.CategoriesWrite,
     ]);
 
-    button(element, 'Edit Peripherals')!.click();
+    (await rowAction(element, 'Peripherals', 'Edit'))!.click();
     await fixture.whenStable();
     button(dialog('Edit category')!, 'Save')!.click();
     const update = httpMock.expectOne('api/v1/categories/1');
@@ -78,7 +79,9 @@ describe('CategoryListPage', () => {
       Permission.CategoriesWrite,
     ]);
 
-    button(element, 'Delete Peripherals')!.click();
+    const deleteItem = await rowAction(element, 'Peripherals', 'Delete');
+    expect(menuItemNames()).toEqual(['Edit', 'Delete']);
+    deleteItem!.click();
     await fixture.whenStable();
     httpMock.expectNone('api/v1/categories/1');
     button(dialog('Delete Peripherals?')!, 'Delete')!.click();
@@ -99,8 +102,9 @@ describe('CategoryListPage', () => {
     );
 
     expect(element.textContent).toContain('Deleted');
-    expect(button(element, 'Edit Peripherals')).toBeUndefined();
-    button(element, 'Restore Peripherals')!.click();
+    const restoreItem = await rowAction(element, 'Peripherals', 'Restore');
+    expect(menuItemNames()).toEqual(['Restore']);
+    restoreItem!.click();
     const restore = httpMock.expectOne('api/v1/categories/1/restore');
     expect(restore.request.method).toBe('POST');
     restore.flush(aCategory(1, 'Peripherals', { version: 2 }));
@@ -117,7 +121,6 @@ describe('CategoryListPage', () => {
       [aCategory(1, 'Peripherals', { deleted_at: '2026-12-30T15:00:00+00:00' })],
     );
 
-    expect(button(element, 'Restore Peripherals')).toBeUndefined();
-    expect(button(element, 'Delete Peripherals')).toBeUndefined();
+    expect(button(element, 'Actions for Peripherals')).toBeUndefined();
   });
 });

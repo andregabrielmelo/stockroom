@@ -47,44 +47,48 @@
   <div class="flex items-center justify-end gap-2">
     @if (isDeleted(context.row.original)) {
       <span hlmBadge variant="secondary">Deleted</span>
-      @if (canRestore()) {
-        <button
-          hlmBtn
-          variant="ghost"
-          size="sm"
-          type="button"
-          [attr.aria-label]="'Restore ' + context.row.original.name"
-          (click)="restore(context.row.original)"
-        >
-          <ng-icon name="lucideRotateCcw" aria-hidden="true" />
-          Restore
-        </button>
-      }
-    } @else if (canWrite()) {
+    }
+    @if (isDeleted(context.row.original) ? canRestore() : canWrite()) {
       <button
         hlmBtn
         variant="ghost"
-        size="sm"
+        size="icon-sm"
         type="button"
-        [attr.aria-label]="'Edit ' + context.row.original.name"
-        (click)="edit(context.row.original)"
+        align="end"
+        [attr.aria-label]="'Actions for ' + context.row.original.name"
+        [hlmDropdownMenuTrigger]="rowMenu"
+        [hlmDropdownMenuTriggerData]="{ $implicit: context.row.original }"
       >
+        <ng-icon name="lucideEllipsis" aria-hidden="true" />
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #rowMenu let-row>
+  <hlm-dropdown-menu class="w-40">
+    @if (isDeleted(row)) {
+      <button hlmDropdownMenuItem type="button" (triggered)="restore(row)">
+        <ng-icon name="lucideRotateCcw" aria-hidden="true" />
+        Restore
+      </button>
+    } @else {
+      <button hlmDropdownMenuItem type="button" (triggered)="edit(row)">
         <ng-icon name="lucidePencil" aria-hidden="true" />
         Edit
       </button>
+      <hlm-dropdown-menu-separator />
       <button
-        hlmBtn
-        variant="ghost"
-        size="sm"
+        hlmDropdownMenuItem
+        variant="destructive"
         type="button"
-        [attr.aria-label]="'Delete ' + context.row.original.name"
-        (click)="confirmDelete(context.row.original)"
+        (triggered)="confirmDelete(row)"
       >
         <ng-icon name="lucideTrash2" aria-hidden="true" />
         Delete
       </button>
     }
-  </div>
+  </hlm-dropdown-menu>
 </ng-template>
 
 <hlm-alert-dialog #deleteDialog="hlmAlertDialog">

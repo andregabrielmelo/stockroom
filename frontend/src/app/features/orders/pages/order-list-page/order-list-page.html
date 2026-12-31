@@ -26,7 +26,7 @@
   >
     <hlm-select
       dataTableToolbar
-      [value]="status() ?? ''"
+      [value]="status() ?? all"
       [itemToString]="statusLabel"
       (valueChange)="filterStatus($event)"
     >
@@ -34,7 +34,7 @@
         <hlm-select-value />
       </hlm-select-trigger>
       <hlm-select-content *hlmSelectPortal>
-        <hlm-select-item value="">All statuses</hlm-select-item>
+        <hlm-select-item [value]="all">All statuses</hlm-select-item>
         @for (option of statuses; track option.value) {
           <hlm-select-item [value]="option.value">{{ option.label }}</hlm-select-item>
         }
