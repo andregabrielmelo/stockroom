@@ -8,7 +8,7 @@ use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
 use app\domain\inventory\models\StockMovement;
 use app\domain\inventory\services\StockServiceInterface;
-use app\domain\users\enums\PermissionResource;
+use app\domain\users\enums\Resource;
 use app\modules\v1\inventory\requests\AdjustmentRequest;
 use app\modules\v1\inventory\requests\ReceiptRequest;
 use app\modules\v1\inventory\searches\StockMovementSearch;
@@ -32,7 +32,7 @@ final class StockMovementsController extends ActiveController
     #[Override]
     public ?string $searchModelClass = StockMovementSearch::class;
     #[Override]
-    public ?BackedEnum $resource = PermissionResource::Stock;
+    public ?BackedEnum $resource = Resource::Stock;
 
     public function __construct(
         string $id,
