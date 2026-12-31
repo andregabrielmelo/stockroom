@@ -61,11 +61,15 @@ final class StockMovementsController extends ActiveController
     {
         $request = $this->validate(new ReceiptRequest(), Yii::$app->request->bodyParams);
 
-        return $this->created($this->stockService->receive(
+        $movement = $this->stockService->receive(
             (int) $request->product_id,
             (int) $request->quantity,
             is_string($request->note) ? $request->note : null,
-        ));
+        );
+        Yii::$app->response->setStatusCode(201);
+        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $movement->id], true));
+
+        return $movement;
     }
 
     /**
@@ -75,11 +79,15 @@ final class StockMovementsController extends ActiveController
     {
         $request = $this->validate(new AdjustmentRequest(), Yii::$app->request->bodyParams);
 
-        return $this->created($this->stockService->adjust(
+        $movement = $this->stockService->adjust(
             (int) $request->product_id,
             (int) $request->quantity_delta,
             (string) $request->note,
-        ));
+        );
+        Yii::$app->response->setStatusCode(201);
+        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $movement->id], true));
+
+        return $movement;
     }
 
     /**
@@ -103,13 +111,5 @@ final class StockMovementsController extends ActiveController
             'receive' => ['POST'],
             'adjust' => ['POST'],
         ];
-    }
-
-    private function created(StockMovement $movement): StockMovement
-    {
-        Yii::$app->response->setStatusCode(201);
-        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $movement->id], true));
-
-        return $movement;
     }
 }
