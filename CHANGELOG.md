@@ -7,6 +7,7 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 - **Searches ignore accents:** `q` on every list matches through PostgreSQL's `unaccent` (`SearchModel::textMatches()`), so "sao joao" finds "São João".
 - **Quieter error log:** client errors (4xx, and a stale version's 409) no longer reach `runtime/logs/error/` or `warning/`. `request/` now has every request, failed ones included, at info level, with its status.
 - **CORS without credentials:** the API no longer sends `Access-Control-Allow-Credentials: true`. It reads no cookie, so it allows no credentials.
+- **`StockService` is the only writer of stock:** confirming, shipping and cancelling an order go through `reserve()`, `ship()` and `release()`, and `OrderService` no longer locks balances or writes reservations itself. No change to the API.
 - The unused `logout` route is gone; `/api/v1/auth/logout` is still a 404.
 - **ADRs consolidated** ([`docs/adr/`](docs/adr/README.md)): superseded records were folded into the ones that replaced them, and the 29 records became 21, renumbered by topic. The ADR index maps the old numbers, which the releases below still use.
 - **`domain/` folder** ([ADR 005](docs/adr/005-backend-layout.md)): Stockroom's models, enums and services moved from `backend/core/` to `backend/domain/<feature>/` (`app\domain\orders\Order`); `core/` keeps only the framework layer. No change to the API or the database.

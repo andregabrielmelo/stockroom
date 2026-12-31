@@ -16,12 +16,12 @@ Stock answers two questions: how many units are on the shelves, and how many of 
   - A shipment references its order.
   - The model refuses updates and deletes: a mistake is corrected by another movement.
 - **Reservations** change only `reserved` and write no movement, since nothing moved physically. Shipping is the movement.
-- **Every change runs in one transaction** that:
-  1. locks the balance rows through `StockService::lockBalances()` (`SELECT … FOR UPDATE`, always in ascending product id, so transactions can't deadlock);
-  2. writes the movement, through `StockService::move()`;
+- **`StockService`** is the only writer of balances, movements and reservations: `receive()`, `adjust()`, and for orders `reserve()`, `release()` and `ship()` ([020](020-orders.md)). Each change runs in one transaction (the order's own, for the last three) that:
+  1. locks the balance rows (`SELECT … FOR UPDATE`, always in ascending product id, so transactions can't deadlock);
+  2. writes the movement or the reservations;
   3. updates the balance.
 
-  `StockService` records receipts and adjustments. `OrderService` changes `reserved` on balances it locked the same way ([020](020-orders.md)). Taking `on_hand` below `reserved` is a 422 that says how many units can be removed.
+  Taking `on_hand` below `reserved` is a 422 that says how many units can be removed.
 - Receipts and adjustments aren't idempotent: a client that retries after a lost response records the change twice. [`TODO.md`](../../TODO.md) has the `Idempotency-Key` design.
 
 ## Consequences

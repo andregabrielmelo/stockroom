@@ -22,10 +22,10 @@ An earlier `OrderService` did by hand what ActiveRecord already does: it compare
   - Each request is one line's save or delete, in a transaction.
   - Its `afterSave()`/`afterDelete()` calls `Order::linesChanged()`, which re-sums the total and saves the order. That raises the version, and refuses an order that isn't a draft.
   - A draft's line takes its product's current price each time it is written.
-- **`OrderService` handles only the transitions that move stock**: `confirm()`, `ship()` and `cancel()`. Each runs in one transaction that saves the order first (checks, then the lock), so nothing touches stock on a stale or refused request.
-  - **Confirm** freezes each line's price, locks the balances (`StockService::lockBalances()`), checks availability (a 422 listing every short product), then writes a reservation per line and raises `reserved`.
-  - **Ship** releases the reservations and records a `shipment` movement per line.
-  - **Cancel** releases a confirmed order's reservations.
+- **`OrderService` handles only the transitions that move stock**: `confirm()`, `ship()` and `cancel()`. Each runs in one transaction that saves the order first (checks, then the lock), so nothing touches stock on a stale or refused request. Then `StockService` does the stock part ([019](019-physical-and-reserved-stock.md)):
+  - **Confirm** freezes each line's price, then `reserve()` locks the balances, checks availability (a 422 listing every short product), and writes a reservation per line and raises `reserved`, for every line or none.
+  - **Ship** calls `ship()`: the reservations are released, with a `shipment` movement per line.
+  - **Cancel** calls `release()` for a confirmed order.
 - Totals are summed by PostgreSQL (`numeric`), never in PHP floats.
 
 ## Consequences

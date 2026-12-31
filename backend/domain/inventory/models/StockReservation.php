@@ -11,7 +11,7 @@ use Override;
 /**
  * Units of a product a confirmed order holds (ADR 019): counted in the product's
  * StockBalance::$reserved, released when the order ships or is cancelled. Written only by
- * OrderService.
+ * StockService.
  *
  * @property int $id
  * @property int $workspace_id
