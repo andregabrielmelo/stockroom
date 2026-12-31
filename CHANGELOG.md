@@ -4,6 +4,7 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+- **CORS without credentials:** the API no longer sends `Access-Control-Allow-Credentials: true`. It reads no cookie, so it allows no credentials.
 - The unused `logout` route is gone; `/api/v1/auth/logout` is still a 404.
 - **ADRs consolidated** ([`docs/adr/`](docs/adr/README.md)): superseded records were folded into the ones that replaced them, and the 29 records became 21, renumbered by topic. The ADR index maps the old numbers, which the releases below still use.
 - **`domain/` folder** ([ADR 005](docs/adr/005-backend-layout.md)): Stockroom's models, enums and services moved from `backend/core/` to `backend/domain/<feature>/` (`app\domain\orders\Order`); `core/` keeps only the framework layer. No change to the API or the database.
