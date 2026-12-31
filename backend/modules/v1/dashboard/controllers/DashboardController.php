@@ -6,7 +6,6 @@ namespace app\modules\v1\dashboard\controllers;
 
 use app\core\rest\Controller;
 use app\domain\catalog\models\Product;
-use app\domain\inventory\models\StockBalance;
 use app\domain\inventory\models\StockMovement;
 use app\domain\orders\enums\OrderStatus;
 use app\domain\orders\models\Order;
@@ -15,13 +14,16 @@ use yii\db\Expression;
 use yii\filters\AccessControl;
 
 /**
- * GET /api/v1/dashboard, behind dashboard:read: four numbers about the current workspace, each from
- * one query whatever the amount of data.
+ * GET /api/v1/dashboard, behind dashboard:read: a summary of the current workspace, in one request
+ * whose number of queries doesn't grow with the data (DashboardTest checks it). Each block of the
+ * response is one method:
  *
- * - `products`: active products, and how many are under their minimum stock;
- * - `orders`: the number of orders in each status;
- * - `recent_movements`: the last stock movements, with their products and their stock (three
- *   queries).
+ * - `products`: active products, and how many of them are low on stock (two counts);
+ * - `orders`: the number of orders in each status, 0 for a status no order has (one GROUP BY);
+ * - `recent_movements`: the last stock movements, each with its product and the product's stock
+ *   (three queries: the movements, then their products and balances, loaded together).
+ *
+ * The queries are scoped to the workspace by WorkspaceRecord::find(), like every domain query.
  */
 final class DashboardController extends Controller
 {
@@ -54,10 +56,7 @@ final class DashboardController extends Controller
         return [
             'products' => $this->products(),
             'orders' => $this->ordersByStatus(),
-            'recent_movements' => array_values(array_map(
-                static fn(StockMovement $movement): array => $movement->toArray([], ['product']),
-                StockMovement::find()->with('product.balance')->orderBy([StockMovement::tableName() . '.id' => SORT_DESC])->limit(self::RECENT_MOVEMENTS)->all(),
-            )),
+            'recent_movements' => $this->recentMovements(),
         ];
     }
 
@@ -70,28 +69,22 @@ final class DashboardController extends Controller
     }
 
     /**
+     * Deleted products count in neither number. Low stock is ProductQuery::lowStock(), the rule the
+     * products list filters on.
+     *
      * @return array{total: int, low_stock: int}
      */
     private function products(): array
     {
-        $products = Product::tableName();
-        $balances = StockBalance::tableName();
-        /** @var array{total: int|string, low_stock: int|string} $row */
-        $row = Product::find()
-            ->notDeleted()
-            ->innerJoinWith('balance', false)
-            ->select([
-                'total' => new Expression('count(*)'),
-                'low_stock' => new Expression("count(*) FILTER (WHERE $balances.on_hand - $balances.reserved < $products.min_stock)"),
-            ])
-            ->asArray()
-            ->one();
-
-        return ['total' => (int) $row['total'], 'low_stock' => (int) $row['low_stock']];
+        return [
+            'total' => (int) Product::find()->notDeleted()->count(),
+            'low_stock' => (int) Product::find()->notDeleted()->lowStock()->count(),
+        ];
     }
 
     /**
-     * Every status, zero when no order has it.
+     * Every status, in OrderStatus's order: the GROUP BY returns only the statuses some order has,
+     * and the client shouldn't have to know the others are 0.
      *
      * @return array<string, int>
      */
@@ -105,9 +98,24 @@ final class DashboardController extends Controller
             ->indexBy('status')
             ->column();
 
-        return array_map(
-            static fn(string $value): int => (int) ($counts[$value] ?? 0),
-            array_combine(OrderStatus::values(), OrderStatus::values()),
-        );
+        return [...array_fill_keys(OrderStatus::values(), 0), ...array_map(intval(...), $counts)];
+    }
+
+    /**
+     * Newest first, each with its product's fields. Those include the stock (`on_hand`, `available`,
+     * `low_stock`...), read from the product's balance, so products and balances are loaded with
+     * the movements, one query each, instead of two queries per movement.
+     *
+     * @return list<array<mixed>>
+     */
+    private function recentMovements(): array
+    {
+        $movements = StockMovement::find()
+            ->with('product.balance')
+            ->orderBy([StockMovement::tableName() . '.id' => SORT_DESC])
+            ->limit(self::RECENT_MOVEMENTS)
+            ->all();
+
+        return array_values(array_map(static fn(StockMovement $movement): array => $movement->toArray([], ['product']), $movements));
     }
 }
