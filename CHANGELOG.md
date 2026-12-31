@@ -8,7 +8,11 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 - **Breaking: versioned URLs** ([ADR 024](docs/adr/024-versioned-urls.md), superseding 008): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.
 - **`Location` on every 201:** creating an order, a receipt or an adjustment now names the new resource, as users, categories, products and customers already did.
 - **No `Idempotency-Key` on stock for now** ([ADR 022](docs/adr/022-physical-and-reserved-stock.md)): receipts and adjustments no longer take the header, and the `stock_movement.idempotency_key` column is gone; a retry records the movement again. The design to bring back is in `TODO.md`. They also no longer write business-log lines: the ledger row already says who changed what, and when.
+
+## 0.2.1 (2026-12-29)
+
 - **Fail fast:** the mailer is built at startup, so a bad `MAILER_DSN` (a typo, or a scheme like `resend://` whose bridge isn't installed) stops `migrate`, and with it the deploy, instead of answering every sign-in with a 500.
+- **Forms:** selects show the chosen option's label instead of its value (an id) in the product, order and stock movement dialogs and in the list filters; number inputs leave a space between the value and the spin buttons.
 
 ## 0.2.0 (2026-12-29)
 
