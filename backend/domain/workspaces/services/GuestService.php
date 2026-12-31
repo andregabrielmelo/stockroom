@@ -23,7 +23,7 @@ use yii\web\TooManyRequestsHttpException;
 
 /**
  * Guests (GuestServiceInterface says what each method does). A plain class, built by
- * config/common.php (ADR 003).
+ * config/common.php (ADR 006).
  */
 final readonly class GuestService implements GuestServiceInterface
 {

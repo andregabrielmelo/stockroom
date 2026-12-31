@@ -17,7 +17,7 @@ use yii\web\ServerErrorHttpException;
 /**
  * Restores a soft-deleted record (SoftDeleteBehavior::restore()) and returns it, as
  * yii\rest\DeleteAction deletes one. Opt-in: a controller whose model keeps deleted rows adds it to
- * actions() under NAME with its findModel and checkAccess, and routes `POST .../{id}/restore` to it (ADR 027).
+ * actions() under NAME with its findModel and checkAccess, and routes `POST .../{id}/restore` to it (ADR 018).
  * Restoring a record that isn't deleted changes nothing.
  */
 final class RestoreAction extends Action

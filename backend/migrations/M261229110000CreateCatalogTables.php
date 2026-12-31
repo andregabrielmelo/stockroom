@@ -8,8 +8,8 @@ use app\core\db\Migration;
 
 /**
  * The catalog: categories, products, and each product's stock balance (on hand and reserved).
- * Rows belong to a workspace (ADR 021): deleting the workspace deletes them; within it, categories
- * and products are soft-deleted (`deleted_at`, ADR 027), since products, movements and orders
+ * Rows belong to a workspace (ADR 017): deleting the workspace deletes them; within it, categories
+ * and products are soft-deleted (`deleted_at`, ADR 018), since products, movements and orders
  * point at them.
  */
 final class M261229110000CreateCatalogTables extends Migration

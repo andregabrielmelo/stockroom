@@ -8,7 +8,7 @@ use app\core\db\Migration;
 
 /**
  * The stock ledger: one row per physical change of a product's stock, never updated or deleted
- * (ADR 022). A receipt adds, a shipment (an order leaving) removes, an adjustment corrects either
+ * (ADR 019). A receipt adds, a shipment (an order leaving) removes, an adjustment corrects either
  * way and says why. quantity_delta is signed; the sum of a product's deltas is its on_hand.
  */
 final class M261229120000CreateStockMovementTable extends Migration

@@ -27,7 +27,7 @@ export const TOKEN_STORAGE_KEY = 'stockroom.auth.token';
 export const REFRESH_AHEAD_MS = 3_600_000;
 
 /**
- * The session: one access token (a JWT, 24 hours), the only token there is (ADR 011). It is
+ * The session: one access token (a JWT, 24 hours), the only token there is (ADR 013). It is
  * kept in `localStorage`, so a reload or a new tab is still signed in, and authInterceptor
  * sends it as `Authorization: Bearer`. While the app is used, the token is traded for a new
  * one in its last hour. Signing out forgets it; the API can't revoke it.
@@ -81,7 +81,7 @@ export class AuthService {
   }
 
   /**
-   * Signs in as a new guest: a workspace of their own with sample data, for 24 hours (ADR 021
+   * Signs in as a new guest: a workspace of their own with sample data, for 24 hours (ADR 017
    * in the API). A 429 when the address or the server has too many guests.
    */
   signInAsGuest(): Observable<void> {

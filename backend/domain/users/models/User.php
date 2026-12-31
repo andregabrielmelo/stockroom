@@ -31,7 +31,7 @@ use yii\web\IdentityInterface;
  * and assigns the roles (RBAC assignments in the authManager, a DbManager). `roles` and
  * `permissions` read them.
  *
- * A user belongs to one workspace (ADR 021), and signing in makes it the current one. A new user
+ * A user belongs to one workspace (ADR 017), and signing in makes it the current one. A new user
  * joins the current workspace, or the shared one when there is none (signing up).
  *
  * Signed-in requests are rate limited per user (Yii's RateLimiter): RATE_LIMIT requests per
@@ -94,7 +94,7 @@ class User extends ActiveRecord implements IdentityInterface, RateLimitInterface
 
     /**
      * Deleted users keep their row (`deleted_at` set), which the blame columns and the audit log
-     * point at (ADR 027).
+     * point at (ADR 018).
      *
      * @return array<int|string, mixed>
      */

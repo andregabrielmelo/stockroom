@@ -4,7 +4,7 @@ Open items to analyze and decide on later. When one is done, remove it here and 
 
 ## Refresh tokens and revocable sessions
 
-Sign-in is one 24-hour JWT for now, kept in the browser's `localStorage`, with nothing stored on the server ([ADR 011](docs/adr/011-one-jwt-in-local-storage.md)). That removed the refresh cookie, the `user_session` table, `token_version`, the logout endpoint, the `"client": "cli"` mode and `./yii token/prune`. It costs three things:
+Sign-in is one 24-hour JWT for now, kept in the browser's `localStorage`, with nothing stored on the server ([ADR 013](docs/adr/013-one-jwt-in-local-storage.md)). That removed the refresh cookie, the `user_session` table, `token_version`, the logout endpoint, the `"client": "cli"` mode and `./yii token/prune`. It costs three things:
 
 - any script on the page (an XSS) can read the token and use it for up to a day;
 - a token can't be revoked: signing out, or changing or resetting the password, doesn't end other devices' tokens (disabling or deleting the user does, since every request looks the user up);
@@ -26,13 +26,13 @@ The design to bring back when a project needs it (it was built and tested once, 
   - At startup the app refreshes once to restore the session.
   - The interceptor refreshes in the token's last minute, and on a 401 refreshes once and retries.
   - A Web Lock serializes refreshes across tabs, and a `BroadcastChannel` signs them in and out together.
-- **The open question.** The cookie endpoints (`refresh`, `logout`) used to require a JSON body (a 415 otherwise). That forced a CORS preflight, which the API refuses (no CORS, [ADR 007](docs/adr/007-one-origin-no-cors.md)), so a forged form POST never reached them. `SameSite=Strict` already stops cross-site requests. The check only adds protection against same-site, cross-origin pages (a sibling subdomain) and clients that ignore `SameSite`. When bringing the cookie back, decide whether to rely on `SameSite=Strict` alone, bring the JSON check back, or check `Origin`/`Sec-Fetch-Site`.
+- **The open question.** The cookie endpoints (`refresh`, `logout`) used to require a JSON body (a 415 otherwise). That forced a CORS preflight, which the API refuses (no CORS, [ADR 004](docs/adr/004-one-origin-no-cors.md)), so a forged form POST never reached them. `SameSite=Strict` already stops cross-site requests. The check only adds protection against same-site, cross-origin pages (a sibling subdomain) and clients that ignore `SameSite`. When bringing the cookie back, decide whether to rely on `SameSite=Strict` alone, bring the JSON check back, or check `Origin`/`Sec-Fetch-Site`.
 
-To decide: when a project needs logout that ends a session, sign-out everywhere, or a token out of reach of page scripts. Bringing it back reverses ADR 011 (a new ADR), with a migration for `user_session` and `token_version`.
+To decide: when a project needs logout that ends a session, sign-out everywhere, or a token out of reach of page scripts. Bringing it back reverses ADR 013 (a new ADR), with a migration for `user_session` and `token_version`.
 
 ## An OpenAPI description generated from the code
 
-The swagger-php attributes, `./yii openapi/export`, `openapi/openapi.json`, the reference at `/api/docs` and the frontend's generated types (`api-types.ts`, `ApiSchema<'...'>`) were removed ([ADR 009](docs/adr/009-snake-case-json-and-hand-written-types.md)). The attributes repeated what the code already says, at greater length than the actions, and no Yii 2 tool infers a description from the code: Yii's OpenAPI packages are swagger-php underneath, and yii2-apidoc documents PHP classes, not HTTP endpoints. For now the frontend's types are written by hand.
+The swagger-php attributes, `./yii openapi/export`, `openapi/openapi.json`, the reference at `/api/docs` and the frontend's generated types (`api-types.ts`, `ApiSchema<'...'>`) were removed ([ADR 010](docs/adr/010-snake-case-json-and-hand-written-types.md)). The attributes repeated what the code already says, at greater length than the actions, and no Yii 2 tool infers a description from the code: Yii's OpenAPI packages are swagger-php underneath, and yii2-apidoc documents PHP classes, not HTTP endpoints. For now the frontend's types are written by hand.
 
 The idea: a console command (`./yii openapi/export`, say) that builds the description from what the code already holds, so an endpoint needs at most a docblock:
 
@@ -80,11 +80,11 @@ To decide: when a list's rows are wide, or its pages slow, enough to narrow the 
 
 Several models repeat the same few lines:
 
-- `delete()` as `return $this->softDelete() ? 1 : false;` in `User`, `Category`, `Product` and `Customer` ([ADR 027](docs/adr/027-soft-delete-behaviors.md)).
+- `delete()` as `return $this->softDelete() ? 1 : false;` in `User`, `Category`, `Product` and `Customer` ([ADR 018](docs/adr/018-soft-delete-behaviors.md)).
 - `optimisticLock()` returning `'version'` in `Category`, `Product`, `Customer` and `Order`, and in the test models `TestItem` and `TestFlag`. Gii's template writes it too.
 - `find()` building its query class with `Yii::createObject(XQuery::class, [self::class])`, which then needs a `/** @var XQuery<X> */` cast and `@throws InvalidConfigException`.
 
-A behavior can't remove the first two. A behavior's methods are reached through `Component::__call()`, which PHP calls only for a method the class doesn't have, and `BaseActiveRecord` defines both `delete()` and `optimisticLock()`. Events don't help either: Yii calls `optimisticLock()` directly, with no event, and cancelling `EVENT_BEFORE_DELETE` makes `delete()` return false, which Yii's `DeleteAction` answers with a 500 (rejected in ADR 027). ADR 027 also ruled out a base class: `User` isn't a `WorkspaceRecord`, and the combinations multiply.
+A behavior can't remove the first two. A behavior's methods are reached through `Component::__call()`, which PHP calls only for a method the class doesn't have, and `BaseActiveRecord` defines both `delete()` and `optimisticLock()`. Events don't help either: Yii calls `optimisticLock()` directly, with no event, and cancelling `EVENT_BEFORE_DELETE` makes `delete()` return false, which Yii's `DeleteAction` answers with a 500 (rejected in ADR 018). A shared base class doesn't work either: `User` isn't a `WorkspaceRecord`, and the combinations multiply.
 
 The design, when it's worth doing:
 
@@ -110,7 +110,7 @@ To decide: 400 (`BadRequestHttpException`, the body isn't the shape the API take
 
 ## A reusable pessimistic lock: `SELECT ... FOR UPDATE` from a query
 
-`StockService::lockBalances()` locks stock balances by building its query's SQL, appending `FOR UPDATE` and running it with `findBySql()`, since Yii 2's `Query` has no locking clause ([ADR 022](docs/adr/022-physical-and-reserved-stock.md)). It is the only row lock today: `OrderService` locks through it, and `ConcurrentConfirmTest` checks that two confirms wait for each other. A second table that needs row locks would copy those lines.
+`StockService::lockBalances()` locks stock balances by building its query's SQL, appending `FOR UPDATE` and running it with `findBySql()`, since Yii 2's `Query` has no locking clause ([ADR 019](docs/adr/019-physical-and-reserved-stock.md)). It is the only row lock today: `OrderService` locks through it, and `ConcurrentConfirmTest` checks that two confirms wait for each other. A second table that needs row locks would copy those lines.
 
 The design, when it's worth doing:
 
@@ -119,7 +119,7 @@ The design, when it's worth doing:
 - **Stock uses it.** A `StockBalanceQuery` attaches the behavior, and `lockBalances()` becomes `StockBalance::find()->andWhere(...)->orderBy(...)->lockAll()`, keeping its check for a product without a balance.
 - **A query behavior, not a model one.** Yii's `OptimisticLockBehavior` works on one record. A model `lock()` that re-reads one row `FOR UPDATE` would cost stock one query per product, with the order left to the caller. Add it when a single-record lock has a caller.
 - **What it doesn't replace.** An `Idempotency-Key` (see "Idempotent receipts and adjustments" below): a lock puts concurrent changes in order, but can't tell a retry from a new request.
-- **Docs and tests.** A unit test on a test model in `tests/Support/App`: `lockAll()` returns the rows in order, the SQL ends with `FOR UPDATE`, and it throws outside a transaction. `ConcurrentConfirmTest` must still pass. Update `backend/README.md`'s `behaviors/` row and ADR 022's `StockService` line.
+- **Docs and tests.** A unit test on a test model in `tests/Support/App`: `lockAll()` returns the rows in order, the SQL ends with `FOR UPDATE`, and it throws outside a transaction. `ConcurrentConfirmTest` must still pass. Update `backend/README.md`'s `behaviors/` row and ADR 019's `StockService` line.
 
 To decide: do it when a second table needs row locks (an order's transitions, say) or when `lockBalances()` changes. `NOWAIT` and `SKIP LOCKED` only when a caller needs them.
 

@@ -8,7 +8,6 @@ use app\core\exceptions\ValidationException;
 use app\core\helpers\DateHelper;
 use app\domain\catalog\models\Product;
 use app\domain\catalog\queries\ProductQuery;
-use app\domain\inventory\models\StockReservation;
 use app\domain\orders\enums\OrderStatus;
 use app\domain\orders\queries\CustomerQuery;
 use app\domain\workspaces\models\WorkspaceRecord;
@@ -18,7 +17,7 @@ use yii\db\ActiveQuery;
 use yii\db\StaleObjectException;
 
 /**
- * A customer's order (ADR 023, ADR 029). A draft is created and edited through the REST actions
+ * A customer's order (ADR 020). A draft is created and edited through the REST actions
  * (its customer here, its lines as OrderLine records); OrderService confirms, ships and cancels it.
  * Every save raises `version` (optimistic locking), and the rules refuse a status the order can't
  * move to, an edit of an order that isn't a draft, and a confirm without valid lines. Never
@@ -41,7 +40,6 @@ use yii\db\StaleObjectException;
  * @property-read Customer|null $customer
  * @property-read list<OrderLine> $lines
  * @property-read list<Product> $products
- * @property-read list<StockReservation> $reservations
  */
 final class Order extends WorkspaceRecord
 {
@@ -189,7 +187,7 @@ final class Order extends WorkspaceRecord
     }
 
     /**
-     * In product order: the order OrderService locks their balances in.
+     * In product order: the order StockService locks their balances in.
      *
      * @return ActiveQuery<OrderLine>
      */
@@ -206,17 +204,6 @@ final class Order extends WorkspaceRecord
     {
         /** @var ProductQuery */
         return $this->hasMany(Product::class, ['id' => 'product_id'])->via('lines');
-    }
-
-    /**
-     * What a confirmed order holds, in product order (the lock order).
-     *
-     * @return ActiveQuery<StockReservation>
-     */
-    public function getReservations(): ActiveQuery
-    {
-        /** @var ActiveQuery<StockReservation> */
-        return $this->hasMany(StockReservation::class, ['order_id' => 'id'])->orderBy([StockReservation::tableName() . '.product_id' => SORT_ASC]);
     }
 
     /**

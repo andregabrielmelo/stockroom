@@ -43,7 +43,7 @@ final class UserSearch extends SearchModel
         $query = User::find()->notDeleted();
         $query->andWhere(["$userTableName.workspace_id" => Yii::$app->workspace->requireId()]);
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['or', ['ilike', "$userTableName.name", $this->q], ['ilike', "$userTableName.email", $this->q]]);
+            $query->andWhere($this->textMatches("$userTableName.name", "$userTableName.email"));
         }
         $query->andFilterWhere(["$userTableName.status" => $this->status]);
         if (is_string($this->role) && $this->role !== '') {
