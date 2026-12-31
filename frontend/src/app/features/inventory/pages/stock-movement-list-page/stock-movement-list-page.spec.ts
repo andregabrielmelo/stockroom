@@ -120,6 +120,7 @@ describe('StockMovementListPage', () => {
 
     const text = (id: string) => document.querySelector(`[id="${id}"]`)?.textContent.trim();
     expect(text('movements-product')).toBe('KB-1 · Product KB-1');
+    expect(text('movements-type')).toBe('All types');
     button(element, 'Receive stock')!.click();
     await fixture.whenStable();
     expect(text('movement-product')).toBe('KB-1 · Product KB-1');
