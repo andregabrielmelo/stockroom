@@ -16,7 +16,7 @@ PostgreSQL, pinned to major 18 in both Compose files. The app uses its features 
 - CHECK constraints (stock can't go negative);
 - `jsonb` for the audit log's values;
 - `SELECT … FOR UPDATE` for stock;
-- `ILIKE` for case-insensitive search.
+- `ILIKE` and the `unaccent` extension, so searches ignore case and accents (`SearchModel::textMatches()`).
 
 Migrations use the query builder and fall back to SQL for these.
 

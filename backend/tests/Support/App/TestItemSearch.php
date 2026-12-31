@@ -32,7 +32,7 @@ final class TestItemSearch extends SearchModel
         $testItemTableName = TestItem::tableName();
         $query = TestItem::find()->with('tags');
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['ilike', "$testItemTableName.name", $this->q]);
+            $query->andWhere($this->textMatches("$testItemTableName.name"));
         }
         $query->andFilterWhere(["$testItemTableName.active" => $this->active === null || $this->active === '' ? null : (bool) $this->active]);
 

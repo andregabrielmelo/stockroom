@@ -33,7 +33,7 @@ final class CategorySearch extends SearchModel
         $categoryTableName = Category::tableName();
         $query = Category::find();
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['ilike', "$categoryTableName.name", $this->q]);
+            $query->andWhere($this->textMatches("$categoryTableName.name"));
         }
         // Deleted rows only when asked for: `deleted=true`.
         if ($this->deleted === 'true') {

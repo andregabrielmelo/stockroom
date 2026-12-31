@@ -64,21 +64,30 @@ final class ActiveControllerTest extends ApiTestCase
         $this->assertSame([], $response->json()['items']);
     }
 
-    public function testSearchIgnoresCaseButNotAccents(): void
+    public function testSearchIgnoresCaseAndAccents(): void
     {
         $this->signInWith('test-items:read', 'test-items:write');
-        $response = $this->get('/api/test-items', ['q' => 'BOWL']);
-        $this->assertSame(['Açaí bowl'], array_column($response->json()['items'], 'name'));
+        $names = function (string $q): array {
+            $names = array_column($this->get('/api/test-items', ['q' => $q])->json()['items'], 'name');
+            sort($names); // byte order, not the database's collation
 
-        $response = $this->get('/api/test-items', ['q' => 'AC']);
-        $this->assertSame(['Acerola'], array_column($response->json()['items'], 'name'), 'not Açaí');
+            return $names;
+        };
+
+        $this->assertSame(['Açaí bowl'], $names('BOWL'));
+        $this->assertSame(['Acerola', 'Açaí bowl'], $names('AC'));
+        $this->assertSame(['Açaí bowl'], $names('acai'));
+        $this->assertSame(['Pão de queijo'], $names('PAO'));
+        $this->assertSame(['Café'], $names('café'));
     }
 
     public function testSearchMatchesWildcardsLiterally(): void
     {
         $this->signInWith('test-items:read', 'test-items:write');
         $response = $this->get('/api/test-items', ['q' => '%']);
+        $this->assertSame([], $response->json()['items']);
 
+        $response = $this->get('/api/test-items', ['q' => '_']);
         $this->assertSame([], $response->json()['items']);
     }
 

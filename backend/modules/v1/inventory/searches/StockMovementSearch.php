@@ -38,7 +38,7 @@ final class StockMovementSearch extends SearchModel
         // A product's fields include its stock.
         $query = StockMovement::find()->with('product.balance');
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['ilike', "$stockMovementTableName.note", $this->q]);
+            $query->andWhere($this->textMatches("$stockMovementTableName.note"));
         }
         $query->andFilterWhere(["$stockMovementTableName.product_id" => $this->product_id, "$stockMovementTableName.type" => $this->type]);
 

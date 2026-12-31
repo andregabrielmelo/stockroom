@@ -247,7 +247,8 @@ final class ProjectSearch extends SearchModel
         $projectTableName = Project::tableName();
         $query = Project::find()->with('owner');
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['or', ['ilike', "$projectTableName.name", $this->q], ['ilike', "$projectTableName.description", $this->q]]);
+            // Ignores case and accents; `q` reaches the SQL only as a parameter.
+            $query->andWhere($this->textMatches("$projectTableName.name", "$projectTableName.description"));
         }
         if (is_string($this->archived) && $this->archived !== '') {
             $query->andWhere(["$projectTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);

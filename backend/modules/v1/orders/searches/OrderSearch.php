@@ -41,7 +41,7 @@ final class OrderSearch extends SearchModel
         if (is_string($this->q) && $this->q !== '') {
             $number = ltrim($this->q, '#');
             $query->joinWith('customer', false)->andWhere(['or',
-                ['ilike', "$customerTableName.name", $this->q],
+                $this->textMatches("$customerTableName.name"),
                 ctype_digit($number) && strlen($number) < 18 ? ["$orderTableName.id" => (int) $number] : '0=1',
             ]);
         }

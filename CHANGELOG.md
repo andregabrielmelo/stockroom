@@ -4,6 +4,7 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+- **Searches ignore accents:** `q` on every list matches through PostgreSQL's `unaccent` (`SearchModel::textMatches()`), so "sao joao" finds "São João".
 - **Quieter error log:** client errors (4xx, and a stale version's 409) no longer reach `runtime/logs/error/` or `warning/`. `request/` now has every request, failed ones included, at info level, with its status.
 - **CORS without credentials:** the API no longer sends `Access-Control-Allow-Credentials: true`. It reads no cookie, so it allows no credentials.
 - The unused `logout` route is gone; `/api/v1/auth/logout` is still a 404.
