@@ -25,8 +25,6 @@ final class M261229120000CreateStockMovementTable extends Migration
             'reference_type' => $this->string(20),
             'reference_id' => $this->bigInteger(),
             'note' => $this->string(255),
-            // The client's Idempotency-Key: a retried request finds the movement it made.
-            'idempotency_key' => $this->string(64),
             'created_at' => $this->timestamptz()->notNull()->defaultExpression('now()'),
             'created_by' => $this->bigInteger(),
         ]);
@@ -42,7 +40,6 @@ final class M261229120000CreateStockMovementTable extends Migration
             SQL);
         $this->execute("ALTER TABLE {{%stock_movement}} ADD CONSTRAINT stock_movement_adjustment_note_check CHECK (type <> 'adjustment' OR coalesce(trim(note), '') <> '')");
         $this->execute('ALTER TABLE {{%stock_movement}} ADD CONSTRAINT stock_movement_reference_check CHECK ((reference_type IS NULL) = (reference_id IS NULL))');
-        $this->execute('CREATE UNIQUE INDEX stock_movement_idempotency_key_unique ON {{%stock_movement}} (workspace_id, idempotency_key) WHERE idempotency_key IS NOT NULL');
         $this->createIndex('stock_movement_product_id', '{{%stock_movement}}', ['product_id', 'id']);
         $this->createIndex('stock_movement_workspace_id', '{{%stock_movement}}', ['workspace_id', 'id']);
     }

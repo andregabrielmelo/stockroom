@@ -7,7 +7,6 @@ namespace app\modules\v1\inventory\controllers;
 use app\core\exceptions\ValidationException;
 use app\core\rest\ActiveController;
 use app\domain\inventory\models\StockMovement;
-use app\domain\inventory\services\RecordedMovement;
 use app\domain\inventory\services\StockServiceInterface;
 use app\modules\v1\inventory\requests\AdjustmentRequest;
 use app\modules\v1\inventory\requests\ReceiptRequest;
@@ -20,9 +19,6 @@ use yii\helpers\Url;
  * The stock ledger: GET /api/v1/stock-movements (`?product_id=` for one product) and
  * /api/v1/stock-movements/{id} behind stock:read; POST .../receipts and .../adjustments behind
  * stock:write. StockService records the movement and updates the balance in one transaction.
- *
- * Both POSTs take an optional `Idempotency-Key` header: a retry with the same key answers 200
- * with the movement the first request made (201) and changes nothing.
  *
  * @extends ActiveController<StockMovement>
  */
@@ -63,11 +59,10 @@ final class StockMovementsController extends ActiveController
     {
         $request = $this->validate(new ReceiptRequest(), Yii::$app->request->bodyParams);
 
-        return $this->respond($this->stockService->receive(
+        return $this->created($this->stockService->receive(
             (int) $request->product_id,
             (int) $request->quantity,
             is_string($request->note) ? $request->note : null,
-            $this->idempotencyKey(),
         ));
     }
 
@@ -78,11 +73,10 @@ final class StockMovementsController extends ActiveController
     {
         $request = $this->validate(new AdjustmentRequest(), Yii::$app->request->bodyParams);
 
-        return $this->respond($this->stockService->adjust(
+        return $this->created($this->stockService->adjust(
             (int) $request->product_id,
             (int) $request->quantity_delta,
             (string) $request->note,
-            $this->idempotencyKey(),
         ));
     }
 
@@ -109,32 +103,11 @@ final class StockMovementsController extends ActiveController
         ];
     }
 
-    private function respond(RecordedMovement $recorded): StockMovement
+    private function created(StockMovement $movement): StockMovement
     {
-        if ($recorded->replayed) {
-            // A replay creates nothing, so there's no new resource for a Location to name.
-            Yii::$app->response->setStatusCode(200);
-        } else {
-            Yii::$app->response->setStatusCode(201);
-            Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $recorded->movement->id], true));
-        }
+        Yii::$app->response->setStatusCode(201);
+        Yii::$app->response->getHeaders()->set('Location', Url::toRoute(['view', 'id' => $movement->id], true));
 
-        return $recorded->movement;
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function idempotencyKey(): ?string
-    {
-        $key = Yii::$app->request->headers->get('Idempotency-Key');
-        if (!is_string($key) || $key === '') {
-            return null;
-        }
-        if (strlen($key) > 64 || preg_match('/^[\x21-\x7e]+$/', $key) !== 1) {
-            throw new ValidationException(['idempotency_key' => [Yii::t('app/error', 'The Idempotency-Key header must be 1 to 64 visible ASCII characters.')]]);
-        }
-
-        return $key;
+        return $movement;
     }
 }
