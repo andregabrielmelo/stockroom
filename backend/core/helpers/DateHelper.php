@@ -13,7 +13,7 @@ use Yii;
 
 /**
  * Dates between the database and the API: models format their date columns as ISO 8601 in
- * fields() (`2026-12-27T03:05:52+00:00`), and requests' ISO 8601 dates become column values.
+ * fields() (`2026-12-27T03:05:52+00:00`).
  */
 final class DateHelper
 {
@@ -23,14 +23,6 @@ final class DateHelper
     public static function now(): string
     {
         return new DateTimeImmutable()->format('Y-m-d H:i:s.uP');
-    }
-
-    /**
-     * @throws Exception
-     */
-    public static function iso8601ToDatetime(string $iso8601): string
-    {
-        return new DateTime($iso8601, new DateTimeZone(Yii::$app->timeZone))->format('Y-m-d H:i:s');
     }
 
     /**
