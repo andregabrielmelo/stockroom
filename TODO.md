@@ -118,7 +118,7 @@ The design, when it's worth doing:
 - **Lock order.** PostgreSQL takes the locks in `ORDER BY` order. The caller orders by key, so two transactions that lock overlapping rows wait for each other instead of deadlocking. The behavior's doc comment says so.
 - **Stock uses it.** A `StockBalanceQuery` attaches the behavior, and `lockBalances()` becomes `StockBalance::find()->andWhere(...)->orderBy(...)->lockAll()`, keeping its check for a product without a balance.
 - **A query behavior, not a model one.** Yii's `OptimisticLockBehavior` works on one record. A model `lock()` that re-reads one row `FOR UPDATE` would cost stock one query per product, with the order left to the caller. Add it when a single-record lock has a caller.
-- **What it doesn't replace.** The `Idempotency-Key` on receipts and adjustments stays: a lock puts concurrent changes in order, but can't tell a retry from a new request.
+- **What it doesn't replace.** An `Idempotency-Key` (see "Idempotent receipts and adjustments" below): a lock puts concurrent changes in order, but can't tell a retry from a new request.
 - **Docs and tests.** A unit test on a test model in `tests/Support/App`: `lockAll()` returns the rows in order, the SQL ends with `FOR UPDATE`, and it throws outside a transaction. `ConcurrentConfirmTest` must still pass. Update `backend/README.md`'s `behaviors/` row and ADR 022's `StockService` line.
 
 To decide: do it when a second table needs row locks (an order's transitions, say) or when `lockBalances()` changes. `NOWAIT` and `SKIP LOCKED` only when a caller needs them.
