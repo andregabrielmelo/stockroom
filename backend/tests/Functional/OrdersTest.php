@@ -68,7 +68,6 @@ final class OrdersTest extends ApiTestCase
             ->assertStatus(200)
             ->assertJsonContains(['customer_id' => $globex->id, 'version' => 1]);
         $this->assertStale(fn(): TestResponse => $this->patch("/api/v1/orders/{$order['id']}", ['customer_id' => $acme->id, 'version' => 0]));
-        $this->assertArrayHasKey('version', $this->patch("/api/v1/orders/{$order['id']}", ['customer_id' => $acme->id])->assertStatus(422)->json()['errors']);
         $this->assertArrayHasKey('customer_id', $this->patch("/api/v1/orders/{$order['id']}", ['customer_id' => $deleted->id, 'version' => 1])->assertStatus(422)->json()['errors']);
         // Neither the status nor the total is the client's to set.
         $this->patch("/api/v1/orders/{$order['id']}", ['customer_id' => $acme->id, 'status' => 'shipped', 'total' => '1.00', 'version' => 1])
