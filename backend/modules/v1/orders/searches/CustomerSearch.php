@@ -34,11 +34,7 @@ final class CustomerSearch extends SearchModel
         $customerTableName = Customer::tableName();
         $query = Customer::find();
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['or',
-                ['ilike', "$customerTableName.name", $this->q],
-                ['ilike', "$customerTableName.email", $this->q],
-                ['ilike', "$customerTableName.document", $this->q],
-            ]);
+            $query->andWhere($this->textMatches("$customerTableName.name", "$customerTableName.email", "$customerTableName.document"));
         }
         // Deleted rows only when asked for: `deleted=true`.
         if ($this->deleted === 'true') {

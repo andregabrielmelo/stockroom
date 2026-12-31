@@ -11,7 +11,7 @@ use tests\Support\ApiTestCase;
 use Yii;
 
 /**
- * Workspaces (ADR 021): users belong to one, and the users admin sees only its own.
+ * Workspaces (ADR 017): users belong to one, and the users admin sees only its own.
  */
 final class WorkspaceTest extends ApiTestCase
 {

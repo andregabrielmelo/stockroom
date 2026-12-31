@@ -9,14 +9,15 @@ use app\domain\catalog\models\Product;
 use app\domain\inventory\enums\StockMovementType;
 use app\domain\inventory\models\StockBalance;
 use app\domain\inventory\models\StockMovement;
+use app\domain\inventory\models\StockReservation;
 use LogicException;
 use Override;
 use Yii;
 use yii\db\Connection;
 
 /**
- * The stock ledger (StockServiceInterface says what each method does). A plain class, built by
- * config/common.php with the database (ADR 003).
+ * The stock ledger and the reservations (StockServiceInterface says what each method does). A
+ * plain class, built by config/common.php with the database (ADR 006).
  */
 final readonly class StockService implements StockServiceInterface
 {
@@ -37,7 +38,92 @@ final readonly class StockService implements StockServiceInterface
     }
 
     #[Override]
-    public function lockBalances(array $productIds): array
+    public function reserve(int $orderId, array $quantities): void
+    {
+        $balances = $this->lockBalances(array_keys($quantities));
+        $short = array_filter(
+            $quantities,
+            static fn(int $quantity, int $productId): bool => $balances[$productId]->getAvailable() < $quantity,
+            ARRAY_FILTER_USE_BOTH,
+        );
+        if ($short !== []) {
+            $skus = Product::find()
+                ->select(['sku', 'id'])
+                ->andWhere([Product::tableName() . '.id' => array_keys($short)])
+                ->indexBy('id')
+                ->column();
+            $shortages = [];
+            foreach ($short as $productId => $quantity) {
+                $shortages[] = Yii::t('app/error', '{sku}: {available} available, {quantity} ordered.', [
+                    'sku' => $skus[$productId] ?? $productId,
+                    'available' => $balances[$productId]->getAvailable(),
+                    'quantity' => $quantity,
+                ]);
+            }
+
+            throw new ValidationException(['lines' => [Yii::t('app/error', 'Not enough stock to confirm this order.'), ...$shortages]]);
+        }
+
+        foreach ($quantities as $productId => $quantity) {
+            $reservation = new StockReservation(['order_id' => $orderId, 'product_id' => $productId, 'quantity' => $quantity]);
+            if (!$reservation->save(false)) {
+                throw new LogicException('The stock reservation was not saved.');
+            }
+            $balance = $balances[$productId];
+            $balance->reserved += $quantity;
+            $this->saveBalance($balance);
+        }
+    }
+
+    #[Override]
+    public function release(int $orderId): void
+    {
+        $this->releaseReservations($orderId, shipped: false);
+    }
+
+    #[Override]
+    public function ship(int $orderId): void
+    {
+        $this->releaseReservations($orderId, shipped: true);
+    }
+
+    /**
+     * Deletes an order's reservations and lowers `reserved` by each; when $shipped, the units also
+     * leave on hand, each product as a shipment movement referencing the order.
+     */
+    private function releaseReservations(int $orderId, bool $shipped): void
+    {
+        $reservations = StockReservation::find()
+            ->andWhere([StockReservation::tableName() . '.order_id' => $orderId])
+            ->orderBy([StockReservation::tableName() . '.product_id' => SORT_ASC])
+            ->all();
+        $balances = $this->lockBalances(array_column($reservations, 'product_id'));
+        foreach ($reservations as $reservation) {
+            $balance = $balances[$reservation->product_id];
+            $balance->reserved -= $reservation->quantity;
+            if ($shipped) {
+                // move() saves the balance, the release above with it.
+                $this->move($balance, StockMovementType::Shipment, -$reservation->quantity, null, ['order', $orderId]);
+            } else {
+                $this->saveBalance($balance);
+            }
+            if ($reservation->delete() === false) {
+                throw new LogicException('The stock reservation was not deleted.');
+            }
+        }
+    }
+
+    /**
+     * Locks the products' balances (SELECT ... FOR UPDATE) in ascending product id, so two
+     * transactions that lock overlapping products wait for each other instead of deadlocking.
+     *
+     * @param list<int> $productIds
+     *
+     * @return array<int, StockBalance> by product id
+     *
+     * @throws LogicException outside a transaction, or for a product without a balance
+     */
+    private function lockBalances(array $productIds): array
     {
         if ($this->db->getTransaction() === null) {
             throw new LogicException('Lock stock balances inside a transaction.');
@@ -63,14 +149,16 @@ final readonly class StockService implements StockServiceInterface
         return $balances;
     }
 
-    #[Override]
-    public function move(
-        StockBalance $balance,
-        StockMovementType $type,
-        int $delta,
-        ?string $note,
-        ?array $reference = null,
-    ): StockMovement {
+    /**
+     * Records a movement and applies it to a balance lockBalances() locked, saving the balance
+     * with any other change made to it.
+     *
+     * @param array{string, int}|null $reference what caused it: [type, id]
+     *
+     * @throws ValidationException the stock would go under what's reserved
+     */
+    private function move(StockBalance $balance, StockMovementType $type, int $delta, ?string $note, ?array $reference = null): StockMovement
+    {
         $onHand = $balance->on_hand + $delta;
         if ($onHand < $balance->reserved) {
             throw new ValidationException(['quantity_delta' => [Yii::t('app/error', 'Only {available} can be removed: {reserved} of the {onHand} on hand are reserved for confirmed orders.', [
@@ -91,9 +179,16 @@ final readonly class StockService implements StockServiceInterface
             throw new LogicException('The stock movement was not saved.');
         }
         $balance->on_hand = $onHand;
-        $balance->save(false);
+        $this->saveBalance($balance);
 
         return $movement;
+    }
+
+    private function saveBalance(StockBalance $balance): void
+    {
+        if (!$balance->save(false)) {
+            throw new LogicException('The stock balance was not saved.');
+        }
     }
 
     /**

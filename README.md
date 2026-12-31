@@ -24,7 +24,7 @@ docker compose exec api ./yii user/assign-role you@example.com admin
 
 ## Trying it
 
-**Try it as a guest** on the sign-in page needs no account: it makes a workspace of your own, filled with fictional sample data (25 products in 5 categories, customers, and orders in every status), and signs you in there as a Manager. Nobody else sees it, and it's deleted after 24 hours ([ADR 021](docs/adr/021-workspaces-for-guests.md)). One address gets 5 guests an hour, and at most 100 are alive at once.
+**Try it as a guest** on the sign-in page needs no account: it makes a workspace of your own, filled with fictional sample data (25 products in 5 categories, customers, and orders in every status), and signs you in there as a Manager. Nobody else sees it, and it's deleted after 24 hours ([ADR 017](docs/adr/017-workspaces-for-guests.md)). One address gets 5 guests an hour, and at most 100 are alive at once.
 
 The same sample data can fill the shared workspace, while it has no products:
 

@@ -9,13 +9,13 @@ use app\domain\orders\models\Order;
 use yii\db\StaleObjectException;
 
 /**
- * The order transitions that move stock (ADR 023, ADR 029). Each runs in one transaction and saves
+ * The order transitions that move stock (ADR 020). Each runs in one transaction and saves
  * the order first: Order's rules refuse a transition its status doesn't allow (a 422 on `status`),
  * and the save matches only the `version` the client read, so an order changed since throws Yii's
  * StaleObjectException (a 409) before any stock is touched, whichever request changed it first (a
  * double click, a retry, another tab).
  *
- * Bound to OrderService in config/common.php (ADR 003); inject this interface.
+ * Bound to OrderService in config/common.php (ADR 006); inject this interface.
  */
 interface OrderServiceInterface
 {

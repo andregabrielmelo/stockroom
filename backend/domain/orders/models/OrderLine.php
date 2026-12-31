@@ -17,7 +17,7 @@ use yii\db\ActiveQuery;
 use yii\db\StaleObjectException;
 
 /**
- * One product of an order, and how many (ADR 029). Added, changed and removed while the order is
+ * One product of an order, and how many (ADR 020). Added, changed and removed while the order is
  * a draft (/api/v1/orders/{id}/lines), at the product's current price; OrderService freezes the
  * price when the order is confirmed. Each write updates the order in the same transaction (its
  * total and version), which refuses an order that isn't a draft.

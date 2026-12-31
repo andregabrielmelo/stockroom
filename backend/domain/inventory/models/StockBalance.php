@@ -12,7 +12,7 @@ use yii\behaviors\TimestampBehavior;
 /**
  * A product's stock: what is physically on hand, and how much of it confirmed orders have
  * reserved. Available to promise is the difference. Created with its product; StockService and
- * OrderService change it, inside the transaction that records why (ADR 022). Not audited: the
+ * OrderService change it, inside the transaction that records why (ADR 019). Not audited: the
  * stock movements are its ledger.
  *
  * @property int $product_id

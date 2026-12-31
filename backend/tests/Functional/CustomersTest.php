@@ -80,6 +80,7 @@ final class CustomersTest extends ApiTestCase
         $this->customer('Acme Ltd.');
         $this->customer('Globex');
         $this->customer('Acme Deleted', deleted: true);
+        $this->customer('Padaria São João');
         $this->signInAs(Role::Clerk);
 
         $names = fn(array $query): array => array_column($this->get('/api/v1/customers', ['q' => 'acme', ...$query])->assertStatus(200)->json()['items'], 'name');
@@ -87,6 +88,8 @@ final class CustomersTest extends ApiTestCase
         $this->assertSame(['Acme Ltd.'], $names([]));
         $this->assertSame(['Acme Ltd.'], $names(['deleted' => 'false']));
         $this->assertSame(['Acme Deleted'], $names(['deleted' => 'true']));
+        // Accents don't matter: Brazilian names are typed without them as often as with.
+        $this->assertSame(['Padaria São João'], $names(['q' => 'sao joao']));
         $this->assertArrayHasKey('deleted', $this->get('/api/v1/customers', ['deleted' => '1'])->assertStatus(422)->json()['errors']);
         $this->post('/api/v1/customers', ['name' => 'New'])->assertStatus(403);
     }

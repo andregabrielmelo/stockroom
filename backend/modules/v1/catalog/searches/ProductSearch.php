@@ -39,7 +39,7 @@ final class ProductSearch extends SearchModel
         $productTableName = Product::tableName();
         $query = Product::find()->with('category', 'balance');
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['or', ['ilike', "$productTableName.sku", $this->q], ['ilike', "$productTableName.name", $this->q]]);
+            $query->andWhere($this->textMatches("$productTableName.sku", "$productTableName.name"));
         }
         $query->andFilterWhere(["$productTableName.category_id" => $this->category_id]);
         // Deleted rows only when asked for: `deleted=true`.

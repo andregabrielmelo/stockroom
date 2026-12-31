@@ -15,7 +15,7 @@ use yii\base\InvalidConfigException;
 
 /**
  * Someone who orders. Orders point at them, so deleting one only soft-deletes it (`deleted_at`
- * set, ADR 027), which keeps them out of the choices for new orders; restore() brings them back.
+ * set, ADR 018), which keeps them out of the choices for new orders; restore() brings them back.
  *
  * @property int $id
  * @property int $workspace_id

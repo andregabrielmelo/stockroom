@@ -18,7 +18,7 @@ use yii\web\NotFoundHttpException;
  * A draft's lines, behind orders:write: POST /api/v1/orders/{orderId}/lines adds one (a product and
  * a quantity), PATCH .../lines/{id} changes its quantity, DELETE .../lines/{id} removes it. Each
  * write updates the order's total and raises its version, in the line's transaction; an order
- * that isn't a draft is a 422 on `status` (ADR 029). The lines are read with their order
+ * that isn't a draft is a 422 on `status` (ADR 020). The lines are read with their order
  * (`?expand=lines`).
  *
  * @extends ActiveController<OrderLine>

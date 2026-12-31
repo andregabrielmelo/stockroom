@@ -212,6 +212,22 @@ final class CatalogTest extends ApiTestCase
         ]);
     }
 
+    public function testSearchIgnoresCaseAndAccents(): void
+    {
+        $this->signInAs(Role::Manager);
+        $sugar = $this->category('Açúcar');
+        $this->product('PQ-1', 'Pão de queijo', $sugar);
+        $this->product('KB-1', 'Keyboard');
+
+        $skus = fn(string $q): array => array_column($this->get('/api/v1/products', ['q' => $q])->assertStatus(200)->json()['items'], 'sku');
+        $categories = fn(string $q): array => array_column($this->get('/api/v1/categories', ['q' => $q])->assertStatus(200)->json()['items'], 'name');
+
+        $this->assertSame(['PQ-1'], $skus('pao'));
+        $this->assertSame(['PQ-1'], $skus('pq-'));
+        $this->assertSame(['Açúcar'], $categories('ACUCAR'));
+        $this->assertSame([], $skus('%'));
+    }
+
     public function testAListWithFewFieldsStillHasWhatTheyNeed(): void
     {
         $this->signInAs(Role::Manager);

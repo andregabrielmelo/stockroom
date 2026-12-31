@@ -176,7 +176,7 @@ final class Project extends ActiveRecord
 'Description' => 'Descrição',
 ```
 
-Business rules that span more than one model, or that aren't about one record's fields, go in a service in the feature's `domain/` folder (`domain/projects/services/`), never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 003](adr/003-services-behind-interfaces.md)).
+Business rules that span more than one model, or that aren't about one record's fields, go in a service in the feature's `domain/` folder (`domain/projects/services/`), never in a controller: a plain class that takes its components and settings in its constructor, behind an interface that `config/common.php` binds and controllers inject (`UserServiceInterface` and `UserService` are the example, [ADR 006](adr/006-services-behind-interfaces.md)).
 
 ## 3. The permissions
 
@@ -200,11 +200,11 @@ self::ProjectsWrite => 'Create, change and delete projects',
 docker compose exec api ./yii rbac/sync
 ```
 
-(Starting the `api` container and the production `migrate` job run it too.) `rbac/sync` also removes roles and permissions the enums no longer have, along with their assignments: before removing a role, move its users to another one. [ADR 012](adr/012-rbac-roles-in-code.md) explains the design.
+(Starting the `api` container and the production `migrate` job run it too.) `rbac/sync` also removes roles and permissions the enums no longer have, along with their assignments: before removing a role, move its users to another one. [ADR 014](adr/014-rbac-roles-in-code.md) explains the design.
 
 ## 4. The API
 
-The feature's web code lives in a folder of the `v1` module, `modules/v1/projects/`, with `controllers/`, `searches/` and, for actions that aren't CRUD, `requests/` ([ADR 024](adr/024-versioned-urls.md): the module serves the URLs under `/api/v1/`).
+The feature's web code lives in a folder of the `v1` module, `modules/v1/projects/`, with `controllers/`, `searches/` and, for actions that aren't CRUD, `requests/` ([ADR 009](adr/009-versioned-urls.md): the module serves the URLs under `/api/v1/`).
 
 **The search model** turns the list's query string into a query. It extends `app\core\base\SearchModel` (the type of the controller's `$searchModelClass`), which has `q` (a text search, at most 200 characters) and loads and validates the parameters (a 422 when one is invalid). The feature adds its filters (attributes, and rules after `...parent::rules()`) and builds the query in `query()`, with the columns qualified by the table name. The controller handles `page`, `limit` and `sort`, and the serializer handles `fields` and `expand`, which only shape the JSON: the query reads every column. So `query()` eager-loads (`with()`) the relations the list's clients expand, or each row costs a query. A boolean in a query string arrives as `true`/`false` (what the browser sends) or `1`/`0`. The [to-do list](../TODO.md) has the design for narrowing the select from `fields`, which is left for later:
 
@@ -247,7 +247,8 @@ final class ProjectSearch extends SearchModel
         $projectTableName = Project::tableName();
         $query = Project::find()->with('owner');
         if (is_string($this->q) && $this->q !== '') {
-            $query->andWhere(['or', ['ilike', "$projectTableName.name", $this->q], ['ilike', "$projectTableName.description", $this->q]]);
+            // Ignores case and accents; `q` reaches the SQL only as a parameter.
+            $query->andWhere($this->textMatches("$projectTableName.name", "$projectTableName.description"));
         }
         if (is_string($this->archived) && $this->archived !== '') {
             $query->andWhere(["$projectTableName.archived" => filter_var($this->archived, FILTER_VALIDATE_BOOL)]);
@@ -258,9 +259,9 @@ final class ProjectSearch extends SearchModel
 }
 ```
 
-A search on users starts from `User::find()->notDeleted()` ([ADR 027](adr/027-soft-delete-behaviors.md)).
+A search on users starts from `User::find()->notDeleted()` ([ADR 018](adr/018-soft-delete-behaviors.md)).
 
-**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 017](adr/017-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` calls the model's `delete()`, which removes the row unless the model keeps deleted rows ([ADR 027](adr/027-soft-delete-behaviors.md)).
+**The controller.** `ActiveController` gives Yii's `index`, `view`, `create`, `update` and `delete` actions, with the permission checks, pagination, sorting, optimistic locking (`version`, a 409 when stale), and Yii-shaped errors ([ADR 011](adr/011-yii-error-format.md)). It only needs the model, the search model and the resource name. Override `checkAccess()` for a rule about one record, as `UsersController` does to stop admins deleting themselves. `delete` calls the model's `delete()`, which removes the row unless the model keeps deleted rows ([ADR 018](adr/018-soft-delete-behaviors.md)).
 
 `modules/v1/projects/controllers/ProjectsController.php`:
 
@@ -317,7 +318,7 @@ An action that isn't CRUD (`POST /api/v1/projects/{id}/archive`, say) is a metho
 
 ## 5. The API's tests
 
-Functional tests send requests through the whole app, in-process, each inside a transaction that's rolled back ([ADR 018](adr/018-phpunit.md)). They extend `ApiTestCase`: `$this->signInWith('projects:read')` signs in as a new user holding exactly those permissions, `$this->signInAs(Role::Admin)` as an admin, and `get()`, `post()`, `patch()` and `delete()` return a `TestResponse`.
+Functional tests send requests through the whole app, in-process, each inside a transaction that's rolled back ([ADR 008](adr/008-phpunit.md)). They extend `ApiTestCase`: `$this->signInWith('projects:read')` signs in as a new user holding exactly those permissions, `$this->signInAs(Role::Admin)` as an admin, and `get()`, `post()`, `patch()` and `delete()` return a `TestResponse`.
 
 `tests/Functional/ProjectsTest.php`:
 
@@ -412,7 +413,7 @@ Rules a model or service holds on its own get unit tests in `tests/Unit/`.
 
 ## 6. The frontend's types and permissions
 
-The frontend's request and response types are written by hand ([ADR 009](adr/009-snake-case-json-and-hand-written-types.md)): they mirror the model's `fields()` and what its rules accept, with the same snake_case names. Put the shapes the feature uses in its `types/`:
+The frontend's request and response types are written by hand ([ADR 010](adr/010-snake-case-json-and-hand-written-types.md)): they mirror the model's `fields()` and what its rules accept, with the same snake_case names. Put the shapes the feature uses in its `types/`:
 
 `src/app/features/projects/types/projects-model.ts`:
 
@@ -1305,6 +1306,6 @@ These are what CI runs (`.github/workflows/README.md`). Commit on a `feature/<na
 
 - **An ordered list** (a project's tasks): a `position` column (`$this->positionColumn()` and `$this->addPositionConstraint(...)` in the migration), `PositionBehavior` with the parent's id as its group, `position` in the model's rules, and `transactions()` returning `OP_ALL` (the behavior locks the group until the transaction ends). Clients reorder with `PATCH {"position": n}`.
 - **Copying** ("duplicate this project with its tasks"): `CloneableBehavior` on the model, listing the relations to copy, and `$project->cloneActiveRecord([...])` from a service or an action of your own, which throws `ValidationException($copy->errors)` when `$copy->hasErrors()`.
-- **Keeping deleted rows** (others point at them, as at products): a `deleted_at` column; `SoftDeleteBehavior` on the model, with a `delete()` that calls `softDelete()`; a query class with `SoftDeleteQueryBehavior`; `RestoreAction` and a `<resource>:restore` permission on the controller; and a `deleted` filter in the search, as `Category` has ([backend README](../backend/README.md#soft-delete), [ADR 027](adr/027-soft-delete-behaviors.md)).
+- **Keeping deleted rows** (others point at them, as at products): a `deleted_at` column; `SoftDeleteBehavior` on the model, with a `delete()` that calls `softDelete()`; a query class with `SoftDeleteQueryBehavior`; `RestoreAction` and a `<resource>:restore` permission on the controller; and a `deleted` filter in the search, as `Category` has ([backend README](../backend/README.md#soft-delete), [ADR 018](adr/018-soft-delete-behaviors.md)).
 
 The [backend README](../backend/README.md#copying-and-ordering-records) has the details.

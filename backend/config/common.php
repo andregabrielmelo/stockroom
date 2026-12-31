@@ -32,10 +32,14 @@ use yii\rbac\ManagerInterface;
 use yii\symfonymailer\Mailer;
 
 // Read when the configuration loads, not when a factory below first runs, so a missing one stops
-// the app at startup (ADR 006).
+// the app at startup (ADR 003).
 $appName = env('APP_NAME');
 $appUrl = env('APP_URL');
 $mailerFrom = env('MAILER_FROM');
+
+// What Yii's ErrorHandler logs for a client's mistake (a 4xx, a stale version's 409): expected
+// answers, already one line each in the request log, so kept out of the error and warning files.
+$clientErrors = ['yii\\web\\HttpException:4*', 'yii\\db\\StaleObjectException'];
 
 $config = [
     'name' => $appName,
@@ -52,7 +56,7 @@ $config = [
             ManagerInterface::class => static fn(): ManagerInterface => Yii::$app->authManager,
         ],
         // Services: one instance per application, built by a factory that hands the constructor
-        // its components and settings (ADR 003). A factory, not autowiring: Yii builds the jwt and
+        // its components and settings (ADR 006). A factory, not autowiring: Yii builds the jwt and
         // security components through the container, so mapping their classes to them recurses.
         'singletons' => [
             // jwt is a web component (web.php): the console can't build this one.
@@ -87,7 +91,7 @@ $config = [
         'requestId' => [
             'class' => RequestId::class,
         ],
-        // The workspace queries are limited to (ADR 021): the signed-in user's (web.php), or the
+        // The workspace queries are limited to (ADR 017): the signed-in user's (web.php), or the
         // one a command sets.
         'workspace' => [
             'class' => CurrentWorkspace::class,
@@ -129,16 +133,18 @@ $config = [
                 'errorFile' => [
                     'class' => FileTarget::class,
                     'levels' => ['error'],
-                    // Only the query string: bodies hold passwords and tokens (ADR 013).
+                    // Only the query string: bodies hold passwords and tokens (ADR 015).
                     'logVars' => ['_GET'],
+                    'except' => $clientErrors,
                     'logFile' => '@runtime/logs/error/app.log',
                     'enableDatePrefix' => true,
                 ],
                 'warningFile' => [
                     'class' => FileTarget::class,
                     'levels' => ['warning'],
-                    // Only the query string: bodies hold passwords and tokens (ADR 013).
+                    // Only the query string: bodies hold passwords and tokens (ADR 015).
                     'logVars' => ['_GET'],
+                    'except' => $clientErrors,
                     'logFile' => '@runtime/logs/warning/app.log',
                     'enableDatePrefix' => true,
                 ],
@@ -179,7 +185,7 @@ $config = [
 ];
 
 if (YII_ENV_DEV) {
-    // Gii, for the console (./yii gii/model --tableName=project --modelClass=Project --ns='app\core\models')
+    // Gii, for the console (./yii gii/model --tableName=project --modelClass=Project, with the namespaces below)
     // and the web form (http://localhost:8080/gii). Its models extend the core base classes.
     // Any address may open the form: development ports bind to 127.0.0.1 only (compose.yaml).
     $config['bootstrap'][] = 'gii';
@@ -190,7 +196,7 @@ if (YII_ENV_DEV) {
             'model' => [
                 'class' => ModelGenerator::class,
                 // Pass the feature's namespaces: --ns='app\domain\<feature>\models'
-                // --queryNs='app\domain\<feature>\queries' (ADR 028).
+                // --queryNs='app\domain\<feature>\queries' (ADR 005).
                 'ns' => 'app\\domain',
                 'baseClass' => ActiveRecord::class,
                 'queryNs' => 'app\\domain',

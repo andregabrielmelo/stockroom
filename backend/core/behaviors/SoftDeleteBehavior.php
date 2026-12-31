@@ -17,7 +17,7 @@ use yii\db\ActiveRecord;
 /**
  * Soft delete: softDelete() marks a row deleted instead of removing it, restore() marks it back.
  * Only a model that keeps its deleted rows attaches it, with SoftDeleteQueryBehavior on its query
- * for the notDeleted() and deleted() scopes (ADR 027). Ported from yii2tech/ar-softdelete and
+ * for the notDeleted() and deleted() scopes (ADR 018). Ported from yii2tech/ar-softdelete and
  * cornernote/yii2-softdelete, without what nothing here uses (hard and "safe" deletes, a
  * replaced delete()).
  *

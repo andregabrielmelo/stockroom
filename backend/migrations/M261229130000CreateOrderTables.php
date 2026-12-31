@@ -8,9 +8,9 @@ use app\core\db\Migration;
 
 /**
  * Customers, their orders and the order lines, and the stock reservations of confirmed orders
- * (ADR 023). An order moves draft → confirmed → shipped, or to cancelled from draft or confirmed;
+ * (ADR 020). An order moves draft → confirmed → shipped, or to cancelled from draft or confirmed;
  * a confirmed order holds one reservation per line until it ships or is cancelled. Customers are
- * soft-deleted (`deleted_at`, ADR 027), since orders point at them.
+ * soft-deleted (`deleted_at`, ADR 018), since orders point at them.
  */
 final class M261229130000CreateOrderTables extends Migration
 {
