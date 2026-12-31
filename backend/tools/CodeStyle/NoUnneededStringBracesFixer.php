@@ -121,7 +121,7 @@ final class NoUnneededStringBracesFixer implements FixerInterface
         $before = $tokens[$open - 1];
 
         return !$before->isGivenKind(T_ENCAPSED_AND_WHITESPACE)
-            || !str_ends_with($before->getContent(), '{') && !str_ends_with($before->getContent(), '\\');
+            || (!str_ends_with($before->getContent(), '{') && !str_ends_with($before->getContent(), '\\'));
     }
 
     /**

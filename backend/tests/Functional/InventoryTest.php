@@ -179,7 +179,7 @@ final class InventoryTest extends ApiTestCase
 
         $this->get('/api/v1/stock-movements')->assertStatus(403);
         $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 1])->assertStatus(403);
-        $this->put('/api/v1/stock-movements/1', [])->assertStatus(405);
+        $this->put('/api/v1/stock-movements/1')->assertStatus(405);
     }
 
     /**

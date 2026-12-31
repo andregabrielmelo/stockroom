@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\Unit;
 
+use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -39,7 +40,7 @@ final class MessagesTest extends TestCase
         $used = [];
         $root = dirname(__DIR__, 2);
         foreach (['commands', 'config', 'controllers', 'core', 'domain', 'mail', 'modules'] as $dir) {
-            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$dir", RecursiveDirectoryIterator::SKIP_DOTS));
+            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$dir", FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
                 if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php' || str_contains($file->getPathname(), '/messages/')) {
                     continue;

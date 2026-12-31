@@ -36,7 +36,7 @@ final class CustomersTest extends ApiTestCase
 
     public function testADeletedCustomerIsKeptAndCanBeRestored(): void
     {
-        $customer = $this->customer('Acme Ltd.');
+        $customer = $this->customer();
         $this->signInAs(Role::Manager);
 
         $this->delete("/api/v1/customers/$customer->id")->assertStatus(204);
@@ -55,7 +55,7 @@ final class CustomersTest extends ApiTestCase
 
     public function testRestoringNeedsItsOwnPermission(): void
     {
-        $customer = $this->customer('Acme Ltd.', deleted: true);
+        $customer = $this->customer(deleted: true);
 
         $this->signInWith('customers:read', 'customers:write');
         $this->post("/api/v1/customers/$customer->id/restore")->assertStatus(403);
