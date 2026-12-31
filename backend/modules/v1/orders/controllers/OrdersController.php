@@ -25,7 +25,7 @@ use yii\web\NotFoundHttpException;
  * its customer), changing a draft's customer (PATCH, with `version`) and POST
  * /api/v1/orders/{id}/confirm, /ship and /cancel behind orders:write. A draft's lines are
  * OrderLinesController's. Order's rules check each write: a change its status doesn't allow is a
- * 422 on `status`, and a stale `version` a 409. OrderService moves the stock (ADR 023, ADR 029).
+ * 422 on `status`, and a stale `version` a 409. OrderService moves the stock (ADR 020).
  *
  * @extends ActiveController<Order>
  */

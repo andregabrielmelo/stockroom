@@ -18,7 +18,7 @@ use yii\db\ActiveQuery;
 use yii\db\StaleObjectException;
 
 /**
- * A customer's order (ADR 023, ADR 029). A draft is created and edited through the REST actions
+ * A customer's order (ADR 020). A draft is created and edited through the REST actions
  * (its customer here, its lines as OrderLine records); OrderService confirms, ships and cancels it.
  * Every save raises `version` (optimistic locking), and the rules refuse a status the order can't
  * move to, an edit of an order that isn't a draft, and a confirm without valid lines. Never

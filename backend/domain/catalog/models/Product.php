@@ -21,7 +21,7 @@ use yii\db\ActiveQuery;
  * A product: a SKU, unique in its workspace, a category, a unit price (exact, two decimal places,
  * kept as a string so it never passes through a float) and the minimum stock under which it is
  * low. Stock movements and orders point at it, so deleting it only soft-deletes it (`deleted_at`
- * set, ADR 027), which keeps it out of new orders and movements; restore() brings it back.
+ * set, ADR 018), which keeps it out of new orders and movements; restore() brings it back.
  *
  * Its stock is a StockBalance, inserted with it in one transaction; `on_hand`, `reserved` and
  * `available` come from there.

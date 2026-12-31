@@ -9,7 +9,7 @@ use Yii;
 
 /**
  * Where an order is in its life: a draft is edited freely; confirming reserves its stock; shipping
- * takes the stock out; cancelling releases what was reserved (ADR 023).
+ * takes the stock out; cancelling releases what was reserved (ADR 020).
  */
 enum OrderStatus: string
 {

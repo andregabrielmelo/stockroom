@@ -15,7 +15,7 @@ use yii\base\InvalidConfigException;
 
 /**
  * A product category. Products point at it, so deleting it only soft-deletes it (`deleted_at`
- * set, ADR 027), which keeps it out of the choices for new products; restore() brings it back.
+ * set, ADR 018), which keeps it out of the choices for new products; restore() brings it back.
  *
  * @property int $id
  * @property int $workspace_id

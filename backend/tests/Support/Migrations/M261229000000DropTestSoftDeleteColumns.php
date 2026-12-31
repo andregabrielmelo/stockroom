@@ -7,7 +7,7 @@ namespace tests\Support\Migrations;
 use app\core\db\Migration;
 
 /**
- * Removes what the tests of SoftDeleteBehavior needed (ADR 025): `deleted_at` on test_item and
+ * Removes what the tests of SoftDeleteBehavior needed (ADR 018): `deleted_at` on test_item and
  * test_step, test_flag's `status`, and test_flag_child.
  */
 final class M261229000000DropTestSoftDeleteColumns extends Migration

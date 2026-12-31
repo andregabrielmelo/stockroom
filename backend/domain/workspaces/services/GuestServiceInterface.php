@@ -8,9 +8,9 @@ use app\domain\users\models\User;
 use yii\web\TooManyRequestsHttpException;
 
 /**
- * Guests: visitors who try Stockroom without signing up (ADR 021). Each gets a workspace of
+ * Guests: visitors who try Stockroom without signing up (ADR 017). Each gets a workspace of
  * their own, filled with demo data, and a Manager account in it, both deleted after
- * GUEST_HOURS. Bound to GuestService in config/common.php (ADR 003).
+ * GUEST_HOURS. Bound to GuestService in config/common.php (ADR 006).
  */
 interface GuestServiceInterface
 {

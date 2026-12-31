@@ -8,7 +8,7 @@ use LogicException;
 
 /**
  * Fictional sample data for a workspace: what a guest finds when they try Stockroom, and what
- * `./yii demo/seed` puts in an empty workspace. Bound to DemoData in config/common.php (ADR 003).
+ * `./yii demo/seed` puts in an empty workspace. Bound to DemoData in config/common.php (ADR 006).
  */
 interface DemoDataInterface
 {

@@ -11,7 +11,7 @@ use Override;
 use yii\base\InvalidConfigException;
 
 /**
- * A workspace: the shared one, or a guest's own, which expires (ADR 021). Every WorkspaceRecord
+ * A workspace: the shared one, or a guest's own, which expires (ADR 017). Every WorkspaceRecord
  * belongs to one, and so does every user.
  *
  * @property int $id

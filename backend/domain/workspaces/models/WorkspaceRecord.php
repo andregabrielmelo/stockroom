@@ -15,7 +15,7 @@ use yii\db\ActiveQuery;
  * A model whose rows belong to a workspace (a `workspace_id` column): find() returns only the
  * current workspace's rows, and a new record joins it. The column is never a client's to set or
  * see. A model with its own query class builds it through inWorkspace(). Without a current workspace both throw, so no query can reach every workspace by mistake
- * (ADR 021).
+ * (ADR 017).
  *
  * @property int $workspace_id
  */

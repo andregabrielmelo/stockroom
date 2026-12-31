@@ -16,7 +16,7 @@ use yii\db\Connection;
 
 /**
  * The stock ledger (StockServiceInterface says what each method does). A plain class, built by
- * config/common.php with the database (ADR 003).
+ * config/common.php with the database (ADR 006).
  */
 final readonly class StockService implements StockServiceInterface
 {

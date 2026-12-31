@@ -8,7 +8,7 @@ use app\core\db\Migration;
 
 /**
  * Workspaces: the shared one everyone with an account works in, and one per guest, which
- * expires (ADR 021). Users belong to one; deleting a guest workspace deletes its guest user and,
+ * expires (ADR 017). Users belong to one; deleting a guest workspace deletes its guest user and,
  * through their own foreign keys, everything in it.
  */
 final class M261229100000CreateWorkspaceTable extends Migration

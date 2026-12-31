@@ -17,7 +17,7 @@ use yii\db\Connection;
 
 /**
  * The transitions that move stock (OrderServiceInterface says what each does). A plain class,
- * built by config/common.php with the database and the stock service (ADR 003).
+ * built by config/common.php with the database and the stock service (ADR 006).
  */
 final readonly class OrderService implements OrderServiceInterface
 {

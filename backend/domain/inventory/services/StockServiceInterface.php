@@ -11,11 +11,11 @@ use app\domain\inventory\models\StockMovement;
 use LogicException;
 
 /**
- * A product's physical stock (ADR 022): every change is a StockMovement and its effect on the
+ * A product's physical stock (ADR 019): every change is a StockMovement and its effect on the
  * StockBalance, written together in one transaction while the balance row is locked. on_hand never
  * goes under what confirmed orders have reserved.
  *
- * Bound to StockService in config/common.php (ADR 003); inject this interface.
+ * Bound to StockService in config/common.php (ADR 006); inject this interface.
  */
 interface StockServiceInterface
 {

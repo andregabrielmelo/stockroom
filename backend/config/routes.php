@@ -7,7 +7,7 @@ use yii\rest\UrlRule;
 /*
  * The API's URL rules. Every route lives under /api, the prefix nginx and the Angular dev
  * server send to PHP, so nothing rewrites paths; the endpoints under /api/v1, the version of
- * their contract (ADR 024), and the health check, a probe for the infrastructure, outside it.
+ * their contract (ADR 009), and the health check, a probe for the infrastructure, outside it.
  * Parsing is strict: a URL no rule matches is a 404.
  */
 
@@ -22,7 +22,7 @@ return [
     // GET/POST /api/v1/users, GET/PUT/PATCH/DELETE /api/v1/users/{id}, OPTIONS on both.
     ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'controller' => ['users' => 'v1/users']],
     // GET/POST /api/v1/categories, /api/v1/products and /api/v1/customers, GET/PUT/PATCH/DELETE
-    // /api/v1/{...}/{id} (DELETE soft-deletes), and POST /api/v1/{...}/{id}/restore (ADR 027).
+    // /api/v1/{...}/{id} (DELETE soft-deletes), and POST /api/v1/{...}/{id}/restore (ADR 018).
     'POST api/v1/<controller:(categories|products|customers)>/<id:\d+>/restore' => 'v1/<controller>/restore',
     ['class' => UrlRule::class, 'prefix' => 'api/v1', 'pluralize' => false, 'controller' => [
         'categories' => 'v1/categories',

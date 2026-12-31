@@ -110,7 +110,7 @@ final class UsersController extends ActiveController
     }
 
     /**
-     * A user of the current workspace only: the others are guests' (ADR 021).
+     * A user of the current workspace only: the others are guests' (ADR 017).
      *
      * @throws NotFoundHttpException
      * @throws InvalidConfigException
