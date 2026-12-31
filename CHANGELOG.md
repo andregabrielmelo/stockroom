@@ -4,17 +4,37 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.4.0 (2026-12-31)
+
 - **Searches ignore accents:** `q` on every list matches through PostgreSQL's `unaccent` (`SearchModel::textMatches()`), so "sao joao" finds "São João".
 - **Quieter error log:** client errors (4xx, and a stale version's 409) no longer reach `runtime/logs/error/` or `warning/`. `request/` now has every request, failed ones included, at info level, with its status.
 - **CORS without credentials:** the API no longer sends `Access-Control-Allow-Credentials: true`. It reads no cookie, so it allows no credentials.
 - **`StockService` is the only writer of stock:** confirming, shipping and cancelling an order go through `reserve()`, `ship()` and `release()`, and `OrderService` no longer locks balances or writes reservations itself. No change to the API.
 - The unused `logout` route is gone; `/api/v1/auth/logout` is still a 404.
 - **ADRs consolidated** ([`docs/adr/`](docs/adr/README.md)): superseded records were folded into the ones that replaced them, and the 29 records became 21, renumbered by topic. The ADR index maps the old numbers, which the releases below still use.
-- **`domain/` folder** ([ADR 005](docs/adr/005-backend-layout.md)): Stockroom's models, enums and services moved from `backend/core/` to `backend/domain/<feature>/` (`app\domain\orders\Order`); `core/` keeps only the framework layer. No change to the API or the database.
-- **Breaking: versioned URLs** ([ADR 009](docs/adr/009-versioned-urls.md)): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.
+- **Layer dependencies checked:** `composer check` fails when `core/` names a domain class or `core/` or `domain/` uses `modules/` (`disallowedNamespaces` in `phpstan.neon`, [ADR 005](docs/adr/005-backend-layout.md)).
+
+## 0.3.1 (2026-12-31)
+
+- **Row actions:** the categories, products, customers and users lists open a row's actions from a ⋯ menu instead of inline buttons, shown only when the user may take one. Delete is the red item and still asks for confirmation; a deleted row offers Restore.
+- **Filters:** the orders status filter and the stock ledger type filter show "All statuses" and "All types" instead of a blank trigger.
+- **Layout:** the dashboard's summary cards no longer touch the "Recent stock movements" card; the order page's quantities are left-aligned, and "Cancel order" is red.
+
+## 0.3.0 (2026-12-31)
+
+- **Breaking: versioned URLs** ([ADR 024](docs/adr/009-versioned-urls.md), superseding 008): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.
+- **Breaking: soft delete for categories, products and customers** ([ADR 027](docs/adr/018-soft-delete-behaviors.md)): `archived` is gone from the API and the pages, replaced by `deleted_at`. `DELETE /api/v1/{categories,products,customers}/{id}` soft-deletes the record and `POST .../{id}/restore` brings it back, behind the new `categories:restore`, `products:restore` and `customers:restore` (Admin and Manager). Lists leave deleted records out, and `?deleted=true` lists only those; a deleted record can still be read by id. The list pages get a "Deleted only" filter, a Deleted badge, and Delete and Restore actions. A user's deletion is now in the audit log as `updated` (with `deleted_at` set) instead of `soft_deleted`.
+- **Breaking: order lines are their own resource** ([ADR 029](docs/adr/020-orders.md), superseding part of 023): POST and PATCH `/api/v1/orders` no longer take `lines`; `POST /api/v1/orders/{id}/lines` adds one, and `PATCH` or `DELETE .../lines/{lineId}` changes or removes it. The order page edits a draft one line at a time. A transition or edit the order's status doesn't allow (shipping a draft, confirming twice, editing a confirmed order) is now a 422 on `status`, not a 409; a stale `version` is still a 409.
+- **Lists:** unknown `fields` and `expand` names are ignored, as Yii does, instead of a 422. Lists read every column and load the relations they show up front.
+- **Fix:** confirming or cancelling an order now updates the stock balance's `updated_at`.
 - **`Location` on every 201:** creating an order, a receipt or an adjustment now names the new resource, as users, categories, products and customers already did.
-- **No `Idempotency-Key` on stock for now** ([ADR 019](docs/adr/019-physical-and-reserved-stock.md)): receipts and adjustments no longer take the header, and the `stock_movement.idempotency_key` column is gone; a retry records the movement again. The design to bring back is in `TODO.md`. They also no longer write business-log lines: the ledger row already says who changed what, and when.
+- **No `Idempotency-Key` on stock for now** ([ADR 022](docs/adr/019-physical-and-reserved-stock.md)): receipts and adjustments no longer take the header, and the `stock_movement.idempotency_key` column is gone; a retry records the movement again. The design to bring back is in `TODO.md`. Stock movements and orders also no longer write business-log lines: the ledger and `audit_log` already say who changed what, and when.
+- **`domain/` folder** ([ADR 026](docs/adr/005-backend-layout.md), superseding 002, and [ADR 028](docs/adr/005-backend-layout.md)): Stockroom's models, queries, services and enums moved from `backend/core/` to `backend/domain/<feature>/`, a subfolder per kind (`app\domain\orders\models\Order`); `core/` keeps only the framework layer, whose behaviors now depend on Yii alone.
+
+## 0.2.1 (2026-12-29)
+
 - **Fail fast:** the mailer is built at startup, so a bad `MAILER_DSN` (a typo, or a scheme like `resend://` whose bridge isn't installed) stops `migrate`, and with it the deploy, instead of answering every sign-in with a 500.
+- **Forms:** selects show the chosen option's label instead of its value (an id) in the product, order and stock movement dialogs and in the list filters; number inputs leave a space between the value and the spin buttons.
 
 ## 0.2.0 (2026-12-29)
 
