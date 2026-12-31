@@ -45,10 +45,7 @@ interface MovementForm {
 /** The API's limit on one movement. */
 const MAX_QUANTITY = 1_000_000;
 
-/**
- * Receiving stock or adjusting it, in a dialog. Each opening gets a new idempotency key, kept
- * while the dialog is open: submitting again after a lost response records nothing twice.
- */
+/** Receiving stock or adjusting it, in a dialog. */
 @Component({
   selector: 'app-stock-movement-dialog',
   imports: [
@@ -74,7 +71,6 @@ export class StockMovementDialog {
     this.kind() === 'receipt' ? 'Receive stock' : 'Adjust stock',
   );
   protected readonly error = signal<string | null>(null);
-  private idempotencyKey = '';
 
   private readonly productOptions = rxResource({ stream: () => this.service.products() });
   protected readonly products = computed(() =>
@@ -111,7 +107,6 @@ export class StockMovementDialog {
   /** Opens the dialog for one kind of movement, for `productId` when given. */
   open(kind: StockMovementKind, productId?: number): void {
     this.kind.set(kind);
-    this.idempotencyKey = crypto.randomUUID();
     this.form().reset({
       product_id: productId ?? 0,
       quantity: kind === 'receipt' ? 1 : 0,
@@ -131,14 +126,12 @@ export class StockMovementDialog {
       const { product_id, quantity, note } = this.model();
       const request =
         this.kind() === 'receipt'
-          ? this.service.receive(
-              { product_id, quantity, ...(note.trim() === '' ? {} : { note: note.trim() }) },
-              this.idempotencyKey,
-            )
-          : this.service.adjust(
-              { product_id, quantity_delta: quantity, note: note.trim() },
-              this.idempotencyKey,
-            );
+          ? this.service.receive({
+              product_id,
+              quantity,
+              ...(note.trim() === '' ? {} : { note: note.trim() }),
+            })
+          : this.service.adjust({ product_id, quantity_delta: quantity, note: note.trim() });
       this.error.set(null);
       try {
         const movement = await firstValueFrom(request);
