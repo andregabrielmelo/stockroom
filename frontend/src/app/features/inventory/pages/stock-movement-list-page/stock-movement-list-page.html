@@ -49,7 +49,7 @@
         </hlm-select-content>
       </hlm-select>
       <hlm-select
-        [value]="type() ?? ''"
+        [value]="type() ?? all"
         [itemToString]="typeLabel"
         (valueChange)="filterType($event)"
       >
@@ -57,7 +57,7 @@
           <hlm-select-value />
         </hlm-select-trigger>
         <hlm-select-content *hlmSelectPortal>
-          <hlm-select-item value="">All types</hlm-select-item>
+          <hlm-select-item [value]="all">All types</hlm-select-item>
           @for (option of types; track option.value) {
             <hlm-select-item [value]="option.value">{{ option.label }}</hlm-select-item>
           }

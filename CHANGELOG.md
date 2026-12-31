@@ -4,6 +4,12 @@ Releases follow [Semantic Versioning](https://semver.org/); each is a `release/<
 
 ## Unreleased
 
+## 0.3.1 (2026-12-31)
+
+- **Row actions:** the categories, products, customers and users lists open a row's actions from a ⋯ menu instead of inline buttons, shown only when the user may take one. Delete is the red item and still asks for confirmation; a deleted row offers Restore.
+- **Filters:** the orders status filter and the stock ledger type filter show "All statuses" and "All types" instead of a blank trigger.
+- **Layout:** the dashboard's summary cards no longer touch the "Recent stock movements" card; the order page's quantities are left-aligned, and "Cancel order" is red.
+
 ## 0.3.0 (2026-12-31)
 
 - **Breaking: versioned URLs** ([ADR 024](docs/adr/024-versioned-urls.md), superseding 008): the endpoints moved from `/api/...` to `/api/v1/...` (`/api/v1/auth/login`, `/api/v1/orders/{id}/confirm`); the health check stays at `/api/health-check`. nginx's auth rate limit moved with them, and the smoke test checks it.

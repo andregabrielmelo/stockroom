@@ -44,6 +44,12 @@ const column = createColumnHelper<DataTableFeatures, StockMovement>();
 // Ids grow with time: sorting by id is sorting by when, with no ties.
 const SortFieldsByColumn: SortFields = { created_at: 'id', quantity_delta: 'quantity_delta' };
 
+/**
+ * The type filter's "All types" value. Not `''`: the select shows an empty value as its
+ * placeholder, not as an option's label. `toType` reads it as no type.
+ */
+const ALL = 'all';
+
 const TYPES: readonly { value: StockMovementType; label: string }[] = [
   { value: 'receipt', label: 'Receipt' },
   { value: 'shipment', label: 'Shipment' },
@@ -95,9 +101,10 @@ export class StockMovementListPage {
   /** `?type=receipt`: one kind of movement. */
   readonly type = input(undefined, { transform: toType });
 
+  protected readonly all = ALL;
   protected readonly types = TYPES;
   protected readonly typeLabel = selectLabels(
-    TYPES,
+    [{ value: ALL, label: 'All types' }, ...TYPES],
     (type) => type.value,
     (type) => type.label,
   );
