@@ -39,46 +39,6 @@ final class InventoryTest extends ApiTestCase
         $this->get("/api/v1/products/$product->id")->assertJsonContains(['on_hand' => 20, 'available' => 20]);
     }
 
-    public function testARetriedRequestWithTheSameKeyChangesTheStockOnce(): void
-    {
-        $product = $this->product('KB-01');
-        $this->signInAs(Role::Clerk);
-        $this->withHeader('Idempotency-Key', 'c3f1a0e2-receipt');
-
-        $first = $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])->assertStatus(201)->json();
-        $retry = $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])
-            ->assertStatus(200)
-            ->assertHeaderMissing('Location')
-            ->json();
-
-        $this->assertSame($first['id'], $retry['id']);
-        $this->assertSame(1, (int) StockMovement::find()->count());
-        $this->assertSame(5, $this->balance($product)->on_hand);
-    }
-
-    public function testAKeyCantBeReusedForADifferentRequest(): void
-    {
-        $product = $this->product('KB-01');
-        $this->signInAs(Role::Clerk);
-        $this->withHeader('Idempotency-Key', 'reused');
-        $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])->assertStatus(201);
-
-        $response = $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 6])->assertStatus(422);
-
-        $this->assertArrayHasKey('idempotency_key', $response->json()['errors']);
-        $this->assertSame(5, $this->balance($product)->on_hand);
-    }
-
-    public function testAnInvalidKeyIsRejected(): void
-    {
-        $product = $this->product('KB-01');
-        $this->signInAs(Role::Clerk);
-        $this->withHeader('Idempotency-Key', str_repeat('k', 65));
-
-        $this->post('/api/v1/stock-movements/receipts', ['product_id' => $product->id, 'quantity' => 5])->assertStatus(422);
-        $this->assertSame(0, $this->balance($product)->on_hand);
-    }
-
     public function testAnAdjustmentChangesTheStockEitherWayAndSaysWhy(): void
     {
         $product = $this->product('KB-01');

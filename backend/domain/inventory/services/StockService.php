@@ -13,7 +13,6 @@ use LogicException;
 use Override;
 use Yii;
 use yii\db\Connection;
-use yii\db\IntegrityException;
 
 /**
  * The stock ledger (StockServiceInterface says what each method does). A plain class, built by
@@ -26,15 +25,15 @@ final readonly class StockService implements StockServiceInterface
     ) {}
 
     #[Override]
-    public function receive(int $productId, int $quantity, ?string $note, ?string $idempotencyKey): RecordedMovement
+    public function receive(int $productId, int $quantity, ?string $note): StockMovement
     {
-        return $this->record(StockMovementType::Receipt, $productId, $quantity, $note, $idempotencyKey);
+        return $this->record(StockMovementType::Receipt, $productId, $quantity, $note);
     }
 
     #[Override]
-    public function adjust(int $productId, int $delta, string $note, ?string $idempotencyKey): RecordedMovement
+    public function adjust(int $productId, int $delta, string $note): StockMovement
     {
-        return $this->record(StockMovementType::Adjustment, $productId, $delta, $note, $idempotencyKey);
+        return $this->record(StockMovementType::Adjustment, $productId, $delta, $note);
     }
 
     #[Override]
@@ -71,7 +70,6 @@ final readonly class StockService implements StockServiceInterface
         int $delta,
         ?string $note,
         ?array $reference = null,
-        ?string $idempotencyKey = null,
     ): StockMovement {
         $onHand = $balance->on_hand + $delta;
         if ($onHand < $balance->reserved) {
@@ -88,7 +86,6 @@ final readonly class StockService implements StockServiceInterface
             'note' => $note,
             'reference_type' => $reference[0] ?? null,
             'reference_id' => $reference[1] ?? null,
-            'idempotency_key' => $idempotencyKey,
         ]);
         if (!$movement->save(false)) {
             throw new LogicException('The stock movement was not saved.');
@@ -102,62 +99,17 @@ final readonly class StockService implements StockServiceInterface
     /**
      * @throws ValidationException
      */
-    private function record(StockMovementType $type, int $productId, int $delta, ?string $note, ?string $idempotencyKey): RecordedMovement
+    private function record(StockMovementType $type, int $productId, int $delta, ?string $note): StockMovement
     {
-        $replay = $this->replay($idempotencyKey, $type, $productId, $delta);
-        if ($replay instanceof RecordedMovement) {
-            return $replay;
-        }
-        try {
-            /** @var StockMovement $movement */
-            $movement = $this->db->transaction(function () use ($type, $productId, $delta, $note, $idempotencyKey): StockMovement {
-                $product = Product::find()->notDeleted()->andWhere([Product::tableName() . '.id' => $productId])->exists();
-                if (!$product) {
-                    throw new ValidationException(['product_id' => [Yii::t('app/error', 'Choose a product that exists and isn\'t deleted.')]]);
-                }
-                $balance = $this->lockBalances([$productId])[$productId];
-
-                return $this->move($balance, $type, $delta, $note, null, $idempotencyKey);
-            });
-        } catch (IntegrityException $exception) {
-            // Another request with the same key committed first: answer with its movement.
-            $replay = $this->replay($idempotencyKey, $type, $productId, $delta);
-            if ($replay instanceof RecordedMovement) {
-                return $replay;
+        /** @var StockMovement */
+        return $this->db->transaction(function () use ($type, $productId, $delta, $note): StockMovement {
+            $product = Product::find()->notDeleted()->andWhere([Product::tableName() . '.id' => $productId])->exists();
+            if (!$product) {
+                throw new ValidationException(['product_id' => [Yii::t('app/error', 'Choose a product that exists and isn\'t deleted.')]]);
             }
+            $balance = $this->lockBalances([$productId])[$productId];
 
-            throw $exception;
-        }
-        Yii::info([
-            'message' => 'Stock ' . ($type === StockMovementType::Receipt ? 'received' : 'adjusted'),
-            'movement_id' => $movement->id,
-            'product_id' => $productId,
-            'quantity_delta' => $delta,
-            'workspace_id' => $movement->workspace_id,
-        ], 'business');
-
-        return new RecordedMovement($movement, false);
-    }
-
-    /**
-     * The movement an earlier request with this key recorded, if any. The same key for a
-     * different change is a client bug, and a 422.
-     *
-     * @throws ValidationException
-     */
-    private function replay(?string $idempotencyKey, StockMovementType $type, int $productId, int $delta): ?RecordedMovement
-    {
-        if ($idempotencyKey === null) {
-            return null;
-        }
-        $movement = StockMovement::find()->andWhere([StockMovement::tableName() . '.idempotency_key' => $idempotencyKey])->one();
-        if ($movement === null) {
-            return null;
-        }
-        if ($movement->type !== $type->value || $movement->product_id !== $productId || $movement->quantity_delta !== $delta) {
-            throw new ValidationException(['idempotency_key' => [Yii::t('app/error', 'This Idempotency-Key was already used for a different request.')]]);
-        }
-
-        return new RecordedMovement($movement, true);
+            return $this->move($balance, $type, $delta, $note);
+        });
     }
 }

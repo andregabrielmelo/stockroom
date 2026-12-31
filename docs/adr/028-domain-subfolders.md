@@ -11,7 +11,7 @@ Status: Accepted (2026-12-30). Supersedes the flat-folder part of [026](026-doma
 - Each `domain/<feature>/` folder is split by kind, and the namespace follows the folder (`app\domain\orders\models\Order`):
   - `models/`: Active Record classes, including the `WorkspaceRecord` base;
   - `queries/`: their query classes;
-  - `services/`: a service, its interface next to it, and the value objects it returns (`RecordedMovement`);
+  - `services/`: a service, its interface next to it, and any value objects it returns;
   - `enums/`, `exceptions/`;
   - `components/`: application components (`CurrentWorkspace`).
 - A feature has only the folders it needs.

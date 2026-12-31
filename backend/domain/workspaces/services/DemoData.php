@@ -107,11 +107,11 @@ final readonly class DemoData implements DemoDataInterface
             foreach ($products as $product) {
                 $received = $this->received($product->sku);
                 if ($received > 0) {
-                    $this->stock->receive($product->id, $received, 'Opening stock', null);
+                    $this->stock->receive($product->id, $received, 'Opening stock');
                 }
             }
             foreach (self::ADJUSTMENTS as [$sku, $delta, $note]) {
-                $this->stock->adjust($products[$sku]->id, $delta, $note, null);
+                $this->stock->adjust($products[$sku]->id, $delta, $note);
             }
             $customers = $this->customers();
             foreach (self::ORDERS as [$customer, $quantities, $status]) {

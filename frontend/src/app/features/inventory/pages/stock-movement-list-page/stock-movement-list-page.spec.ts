@@ -111,7 +111,7 @@ describe('StockMovementListPage', () => {
     );
   });
 
-  it('receives stock for the filtered product with an idempotency key, then reloads', async () => {
+  it('receives stock for the filtered product, then reloads', async () => {
     const { fixture, httpMock, element } = await setup(
       [Permission.StockRead, Permission.StockWrite],
       [],
@@ -129,7 +129,6 @@ describe('StockMovementListPage', () => {
     button(dialog('Receive stock')!, 'Receive')!.click();
     const receive = httpMock.expectOne('api/v1/stock-movements/receipts');
     expect(receive.request.body).toEqual({ product_id: 7, quantity: 20, note: 'PO 42' });
-    expect(receive.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
     receive.flush(aMovement(3, { quantity_delta: 20 }));
     await settle();
     httpMock.expectOne(`${LIST_URL}&product_id=7`).flush(aPage([aMovement(3)]));
@@ -138,29 +137,6 @@ describe('StockMovementListPage', () => {
 
     expect(dialog('Receive stock')).toBeUndefined();
     expect(toastTitles()).toEqual(['+20 KB-1']);
-  });
-
-  it('sends a retry with the same key', async () => {
-    const { fixture, httpMock, element } = await setup(
-      [Permission.StockRead, Permission.StockWrite],
-      [],
-      7,
-    );
-
-    button(element, 'Receive stock')!.click();
-    await fixture.whenStable();
-    button(dialog('Receive stock')!, 'Receive')!.click();
-    const first = httpMock.expectOne('api/v1/stock-movements/receipts');
-    const key = first.request.headers.get('Idempotency-Key');
-    first.flush(null, { status: 502, statusText: 'Bad Gateway' });
-    await settle();
-    fixture.detectChanges();
-    expect(dialog('Receive stock')?.textContent).toContain('Could not record the movement.');
-
-    button(dialog('Receive stock')!, 'Receive')!.click();
-    const retry = httpMock.expectOne('api/v1/stock-movements/receipts');
-
-    expect(retry.request.headers.get('Idempotency-Key')).toBe(key);
   });
 
   it('asks an adjustment for a change and a reason before sending it', async () => {

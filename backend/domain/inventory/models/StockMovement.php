@@ -28,7 +28,6 @@ use yii\db\ActiveQuery;
  * @property string|null $reference_type
  * @property int|null $reference_id
  * @property string|null $note
- * @property string|null $idempotency_key
  * @property string $created_at
  * @property int|null $created_by
  * @property-read Product|null $product

@@ -17,8 +17,6 @@ const BASE = `${API_BASE}/stock-movements`;
 
 /**
  * The stock ledger, /api/v1/stock-movements (stock:read to list, stock:write to receive and adjust).
- * Receipts and adjustments send an `Idempotency-Key`: sending the same request again with the
- * same key returns the movement it recorded instead of recording another.
  */
 @Injectable({ providedIn: 'root' })
 export class StockService {
@@ -36,16 +34,12 @@ export class StockService {
     });
   }
 
-  receive(request: ReceiptRequest, idempotencyKey: string): Observable<StockMovement> {
-    return this.http.post<StockMovement>(`${BASE}/receipts`, request, {
-      headers: { 'Idempotency-Key': idempotencyKey },
-    });
+  receive(request: ReceiptRequest): Observable<StockMovement> {
+    return this.http.post<StockMovement>(`${BASE}/receipts`, request);
   }
 
-  adjust(request: AdjustmentRequest, idempotencyKey: string): Observable<StockMovement> {
-    return this.http.post<StockMovement>(`${BASE}/adjustments`, request, {
-      headers: { 'Idempotency-Key': idempotencyKey },
-    });
+  adjust(request: AdjustmentRequest): Observable<StockMovement> {
+    return this.http.post<StockMovement>(`${BASE}/adjustments`, request);
   }
 
   /** The active products to choose from, by SKU, with their stock (the first 100). */

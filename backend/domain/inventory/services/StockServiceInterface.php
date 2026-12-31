@@ -20,21 +20,19 @@ use LogicException;
 interface StockServiceInterface
 {
     /**
-     * Goods arrived: adds $quantity to the product's stock. A request with an idempotency key
-     * already used gets the movement that key recorded, and changes nothing.
+     * Goods arrived: adds $quantity to the product's stock.
      *
-     * @throws ValidationException the product doesn't exist or is deleted, or the key was used
-     *                             for something else
+     * @throws ValidationException the product doesn't exist or is deleted
      */
-    public function receive(int $productId, int $quantity, ?string $note, ?string $idempotencyKey): RecordedMovement;
+    public function receive(int $productId, int $quantity, ?string $note): StockMovement;
 
     /**
      * A count corrected the stock: adds $delta (negative to remove), with the reason in $note.
      *
-     * @throws ValidationException the product doesn't exist or is deleted, the stock would go
-     *                             under what's reserved, or the key was used for something else
+     * @throws ValidationException the product doesn't exist or is deleted, or the stock would go
+     *                             under what's reserved
      */
-    public function adjust(int $productId, int $delta, string $note, ?string $idempotencyKey): RecordedMovement;
+    public function adjust(int $productId, int $delta, string $note): StockMovement;
 
     /**
      * Locks the products' balances (SELECT ... FOR UPDATE) in ascending product id, so two
@@ -62,6 +60,5 @@ interface StockServiceInterface
         int $delta,
         ?string $note,
         ?array $reference = null,
-        ?string $idempotencyKey = null,
     ): StockMovement;
 }
